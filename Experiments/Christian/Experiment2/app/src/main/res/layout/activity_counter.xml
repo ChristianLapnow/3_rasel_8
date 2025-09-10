@@ -11,25 +11,24 @@
         android:id="@+id/number"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="100dp"
+        android:layout_marginTop="50dp"
         android:layout_gravity="center"
         android:textSize="150sp"
-        android:textColor="#E91E63"
-        android:text="0" >
+        android:textColor="#FF00"
+        android:text="Movie Tinder" >
     </TextView>
 
     <Button
         android:id="@+id/counter_increase_btn"
-        android:layout_width="600dp"
-        android:layout_height="500dp"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
         android:layout_gravity="center"
-        android:layout_marginTop="100dp"
-        android:text="Increase">
-    </Button>
+        android:layout_marginTop="20dp"
+        android:text="Increase"></Button>
 
     <Button
         android:id="@+id/counter_decrease_btn"
-        android:layout_width="250dp"
+        android:layout_width="80dp"
         android:layout_height="80dp"
         android:layout_gravity="center"
         android:layout_marginTop="10dp"
