@@ -1,9 +1,8 @@
-package coms309.people;
+package coms309.movie;
 
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
