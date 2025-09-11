@@ -73,7 +73,7 @@ public class PeopleController {
         return res;
     }
 
-    //PRIMARY SHOWCASE FOR EXPERIMENT 2
+    //PRIMARY SHOWCASE FOR EXPERIMENT 2 for Akshat
     @GetMapping("/people/search")
     public List<Person> searchPeople(
             @RequestParam(required = false) String city,
