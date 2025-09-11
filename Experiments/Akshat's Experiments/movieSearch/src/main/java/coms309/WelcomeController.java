@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Simple Hello World Controller to display the string returned
  *
- * @author Vivek Bengre
+ * @author Akshat Sachin Valse
  */
 
 @RestController
@@ -14,6 +14,6 @@ class WelcomeController {
 
     @GetMapping("/")
     public String welcome() {
-        return "Hello and welcome to COMS 309, this application is designed to work properly.";
+        return "Hello and welcome to my Movie Search Application! Create movie objects and retrieve them via my search function!";
     }
 }
