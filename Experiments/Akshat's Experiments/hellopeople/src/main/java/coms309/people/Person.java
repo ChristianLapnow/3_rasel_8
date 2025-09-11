@@ -1,6 +1,7 @@
 package coms309.people;
 
 
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -22,10 +23,6 @@ public class Person {
     private String address;
 
     private String telephone;
-
-//    public Person(){
-//
-//    }
 
     public Person(String firstName, String lastName, String address, String telephone){
         this.firstName = firstName;
