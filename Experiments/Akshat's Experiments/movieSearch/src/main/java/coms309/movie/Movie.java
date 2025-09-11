@@ -8,7 +8,7 @@ import lombok.Setter;
 /**
  * Provides the Definition/Structure for the people row
  *
- * @author Akshat Sachin Valse
+ * @author Akshat Sachin Valserad
  */
 @Getter // Lombok Shortcut for generating getter methods (Matches variable names set ie firstName -> getFirstName)
 @Setter // Similarly for setters as well
