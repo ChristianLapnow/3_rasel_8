@@ -73,6 +73,21 @@ public class PeopleController {
         return res;
     }
 
+    //PRIMARY SHOWCASE FOR EXPERIMENT 2 for Akshat
+    @GetMapping("/people/search")
+    public List<Person> searchPeople(
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String lastNameContains) {
+
+        return peopleList.values().stream()
+                .filter(p -> city == null
+                        || (p.getAddress() != null && p.getAddress().toLowerCase().contains(city.toLowerCase())))
+                .filter(p -> lastNameContains == null
+                        || (p.getLastName() != null && p.getLastName().toLowerCase().contains(lastNameContains.toLowerCase())))
+                .toList();
+    }
+
+
     // THIS IS THE UPDATE OPERATION
     // We extract the person from the HashMap and modify it.
     // Springboot automatically converts the Person to JSON format
