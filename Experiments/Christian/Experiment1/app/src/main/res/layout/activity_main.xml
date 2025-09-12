@@ -26,8 +26,19 @@
         android:layout_marginTop="0dp"
         android:layout_marginBottom="0dp"
         android:textSize="20dp"
-        android:textColor="#FF0000"
-        android:text="Best way to find what movie to watch!" >
+        android:textColor="#000FFF"
+        android:text="Best way to find what movie to watch!"
+        tools:ignore="DuplicateIds">
     </TextView>
+    <RatingBar
+        android:id="@+id/rating_bar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:numStars="5"
+        android:stepSize="1"
+        android:rating="3"
+        android:isIndicator="false"
+        android:layout_gravity="center"
+        android:layout_marginTop="50dp"/>
 
 </androidx.appcompat.widget.LinearLayoutCompat>
