@@ -17,8 +17,9 @@ import cinematch.Persons.PersonRepository;
 
 /**
  * 
- * @author Vivek Bengre
- * 
+ * @author Akshat and Trevor
+ *
+ * TODO - CHnage this to apply to our project
  */ 
 
 @RestController

@@ -17,8 +17,8 @@ import cinematch.Laptops.LaptopRepository;
 
 /**
  * 
- * @author Vivek Bengre
- * 
+ * @author Akshat and Trevor
+ * TODO - Change where necessary
  */ 
 
 @RestController

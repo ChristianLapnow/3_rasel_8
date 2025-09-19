@@ -12,7 +12,7 @@ import cinematch.Persons.PersonRepository;
 
 /**
  * 
- * @author Vivek Bengre
+ * @author Trevor and Akshat
  * 
  */ 
 

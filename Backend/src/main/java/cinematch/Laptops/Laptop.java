@@ -9,13 +9,20 @@ import jakarta.persistence.OneToOne;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import cinematch.Persons.Person;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * 
- * @author Vivek Bengre
+ * @author Akshat and Trevor
  */ 
 
 @Entity
+@Getter
+@Setter
+@AllArgsConstructor
 public class Laptop {
     
     /* 
@@ -50,62 +57,6 @@ public class Laptop {
     public Laptop() {
     }
 
-    // =============================== Getters and Setters for each field ================================== //
 
-    public int getId(){
-        return id;
-    }
-
-    public void setId(int id){
-        this.id = id;
-    }
-
-    public double getCpuClock(){
-        return cpuClock;
-    }
-
-    public void setCpuClock(double cpuClock){
-        this.cpuClock = cpuClock;
-    }
-
-    public int getCpuCores(){
-        return cpuCores;
-    }
-
-    public void setCpuCores(int cpuCores){
-        this.cpuCores = cpuCores;
-    }
-
-    public String getManufacturer(){
-        return manufacturer;
-    }
-
-    public void setManufacturer(String manufacturer){
-        this.manufacturer = manufacturer;
-    }
-
-    public int getCost(){
-        return cost;
-    }
-
-    public void setCost(int cost){
-        this.cost = cost;
-    }
-
-    public Person getPerson(){
-        return Person;
-    }
-
-    public void setPerson(Person Person){
-        this.Person = Person;
-    }
-
-    public int getRam(){
-        return ram;
-    }
-
-    public void setRam(int ram){
-        this.ram = ram;
-    }
 
 }
