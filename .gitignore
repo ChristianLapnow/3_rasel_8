@@ -201,5 +201,5 @@ fabric.properties
 !/gradle/wrapper/gradle-wrapper.jar
 .DS_Store
 
-# JAR files that will be copied to the remote server
-*.jar
+# Target 
+Backend/target
