@@ -1,7 +1,9 @@
-package cinematch.Persons;
+package cinematch.Users;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
+
+import cinematch.Users.User;
 
 /**
  * 
@@ -9,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 
  */ 
 
-public interface UserRepository extends JpaRepository<Person, Long> {
+public interface UserRepository extends JpaRepository<User, Long> {
     
     User findById(int id);
 
