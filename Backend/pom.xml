@@ -19,6 +19,7 @@
 
   <properties>
 
+
     <!-- Generic properties -->
 <!--    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>-->
 <!--    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>-->
@@ -33,12 +34,12 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
-    
-    <!-- The H2 database dependency -->
+
+    <!-- https://mvnrepository.com/artifact/org.mariadb.jdbc/mariadb-java-client -->
     <dependency>
-        <groupId>com.h2database</groupId>
-        <artifactId>h2</artifactId>
-        <scope>runtime</scope>
+        <groupId>org.mariadb.jdbc</groupId>
+        <artifactId>mariadb-java-client</artifactId>
+        <version>3.5.6</version>
     </dependency>
 
     <!-- The ORM JPA specs/hibernate impl -->
