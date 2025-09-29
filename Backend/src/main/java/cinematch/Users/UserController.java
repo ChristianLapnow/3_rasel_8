@@ -51,7 +51,7 @@ public class UserController {
     }
 
     // Allows the user to fully update their information
-    @PutMapping
+    @PutMapping("/id")
     String updateUser(@RequestBody User user) {
         if (user == null){
             return failure;
