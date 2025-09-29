@@ -50,7 +50,7 @@ public class UserController {
         return success;
     }
 
-    // Allows the user to fully update their information except username
+    // Allows the user to fully update their information except username VERIFIED
     @PutMapping("/{id}")
     public String updateUser(@PathVariable int id, @RequestBody User updatedUser) {
         User existingUser = UserRepository.findById(id);
@@ -64,8 +64,6 @@ public class UserController {
         UserRepository.save(existingUser);
         return success;
     }
-
-    // TODO - Try to see how to implement patch mapping
 
     @DeleteMapping("/{id}")
     String deleteUser(@PathVariable int id){
