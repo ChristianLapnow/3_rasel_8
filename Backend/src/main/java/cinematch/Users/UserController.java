@@ -65,6 +65,8 @@ public class UserController {
         return success;
     }
 
+    // TODO - Try to see how to implement patch mapping
+
     @DeleteMapping("/{id}")
     String deleteUser(@PathVariable int id){
         UserRepository.deleteById(id);
