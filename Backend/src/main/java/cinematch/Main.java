@@ -5,11 +5,6 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
-import cinematch.Laptops.Laptop;
-import cinematch.Laptops.LaptopRepository;
-import cinematch.Persons.Person;
-import cinematch.Persons.PersonRepository;
-
 /**
  * 
  * @author Trevor and Akshat
