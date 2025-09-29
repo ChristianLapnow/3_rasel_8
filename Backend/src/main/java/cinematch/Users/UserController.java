@@ -45,18 +45,23 @@ public class UserController {
     String createUser(@RequestBody User user){
         if (user == null)
             return failure;
-        
+
         UserRepository.save(user);
         return success;
     }
 
-    // Allows the user to fully update their information
-    @PutMapping("/id")
-    String updateUser(@RequestBody User user) {
-        if (user == null){
+    // Allows the user to fully update their information except username
+    @PutMapping("/{id}")
+    public String updateUser(@PathVariable int id, @RequestBody User updatedUser) {
+        User existingUser = UserRepository.findById(id);
+        if (existingUser == null) {
             return failure;
         }
-        UserRepository.save(user);
+
+        existingUser.setName(updatedUser.getName());
+        existingUser.setEmail(updatedUser.getEmail());
+
+        UserRepository.save(existingUser);
         return success;
     }
 
