@@ -50,6 +50,16 @@ public class UserController {
         return success;
     }
 
+    // Allows the user to fully update their information
+    @PutMapping
+    String updateUser(@RequestBody User user) {
+        if (user == null){
+            return failure;
+        }
+        UserRepository.save(user);
+        return success;
+    }
+
     @DeleteMapping("/{id}")
     String deleteUser(@PathVariable int id){
         UserRepository.deleteById(id);
