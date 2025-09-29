@@ -51,7 +51,7 @@ public class UserController {
     }
 
     // Allows the user to fully update their information except username VERIFIED
-    @PutMapping("/{id}")
+    @PutMapping("/updateInfo/{id}")
     public String updateUser(@PathVariable int id, @RequestBody User updatedUser) {
         User existingUser = UserRepository.findById(id);
         if (existingUser == null) {
@@ -60,6 +60,19 @@ public class UserController {
 
         existingUser.setName(updatedUser.getName());
         existingUser.setEmail(updatedUser.getEmail());
+
+        UserRepository.save(existingUser);
+        return success;
+    }
+
+    @PutMapping("/deactivate/{id}")
+    public String updateActivity(@PathVariable int id, @RequestBody User updatedUser) {
+        User existingUser = UserRepository.findById(id);
+        if (existingUser == null) {
+            return failure;
+        }
+
+        existingUser.setActive(updatedUser.getActive());
 
         UserRepository.save(existingUser);
         return success;
