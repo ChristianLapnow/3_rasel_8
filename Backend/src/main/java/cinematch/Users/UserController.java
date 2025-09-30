@@ -1,21 +1,9 @@
 package cinematch.Users;
 
 import java.util.List;
-import java.util.ArrayList;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
-
-import cinematch.Users.User;
-import cinematch.Users.UserRepository;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * @author Akshat and Trevor
@@ -41,6 +29,22 @@ public class UserController {
         return UserRepository.findById(id);
     }
 
+    // This implements the login functionality for our app
+    @GetMapping("/login")
+    User loginUser(@RequestParam String username, @RequestParam String password){
+        User u = UserRepository.findByName(username);
+
+        if(u == null){
+            return null;
+        }
+
+        if(u.getPassword().equals(password)){
+            return u;
+        }
+
+        return null;
+    }
+
     @PostMapping("/")
     String createUser(@RequestBody User user){
         if (user == null)
@@ -50,9 +54,9 @@ public class UserController {
         return success;
     }
 
-    // Allows the user to fully update their information except username VERIFIED
+    // Allows the user to fully update their information except username
     @PutMapping("/updateInfo/{id}")
-    public String updateUser(@PathVariable int id, @RequestBody User updatedUser) {
+     String updateUser(@PathVariable int id, @RequestBody User updatedUser) {
         User existingUser = UserRepository.findById(id);
         if (existingUser == null) {
             return failure;
@@ -65,8 +69,9 @@ public class UserController {
         return success;
     }
 
+    // Allows the user to deactivate update their account
     @PutMapping("/deactivate/{id}")
-    public String updateActivity(@PathVariable int id, @RequestBody User updatedUser) {
+     String updateActivity(@PathVariable int id, @RequestBody User updatedUser) {
         User existingUser = UserRepository.findById(id);
         if (existingUser == null) {
             return failure;
