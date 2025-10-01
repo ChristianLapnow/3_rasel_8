@@ -43,6 +43,8 @@ public class User {
 
     private boolean active;
 
+    private String password;
+
     public boolean getActive() {
         return active;
     }
