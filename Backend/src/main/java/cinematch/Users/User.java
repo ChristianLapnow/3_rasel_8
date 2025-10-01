@@ -41,11 +41,11 @@ public class User {
 
     private String email;
 
-    private boolean active;
+    private boolean admin;
+
+    private boolean manager;
 
     private String password;
 
-    public boolean getActive() {
-        return active;
-    }
+
 }
