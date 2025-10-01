@@ -5,8 +5,10 @@
     tools:context=".MainActivity"
     android:layout_height="match_parent"
     android:layout_width="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="#9D4EDD">
 
+    <!-- Title -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -15,7 +17,7 @@
         android:layout_marginTop="100dp"
         android:layout_marginBottom="10dp"
         android:textSize="60sp"
-        android:textColor="#131FB8">
+        android:textColor="#3C096C">
     </TextView>
 
     <!-- Clock -->
@@ -26,14 +28,14 @@
         android:layout_gravity="center"
         android:layout_marginTop="0dp"
         android:textSize="15sp"
-        android:textColor="#F2390A"
+        android:textColor="#FF9100"
         android:layout_marginBottom="100dp"/>
 
+    <!-- Username -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginBottom="30dp"
         android:orientation="horizontal">
 
         <TextView
@@ -42,7 +44,7 @@
             android:layout_height="wrap_content"
             android:text="Username: "
             android:textSize="25dp"
-            android:textColor="#FF5722">
+            android:textColor="#5A189A">
         </TextView>
 
         <EditText
@@ -51,9 +53,33 @@
             android:layout_height="50dp"
             android:hint="Enter username here">
         </EditText>
-
     </LinearLayout>
 
+    <!-- Email -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/email_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Email: "
+            android:textSize="25dp"
+            android:textColor="#5A189A">
+        </TextView>
+
+        <EditText
+            android:id="@+id/signup_email_edt"
+            android:layout_width="wrap_content"
+            android:layout_height="50dp"
+            android:hint="Enter email here">
+        </EditText>
+    </LinearLayout>
+
+    <!-- Password -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -65,8 +91,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Password: "
-            android:textSize="20dp"
-            android:textColor="#B40DDE">
+            android:textSize="25dp"
+            android:textColor="#5A189A">
         </TextView>
 
         <EditText
@@ -76,9 +102,9 @@
             android:layout_height="50dp"
             android:hint="Enter password here">
         </EditText>
-
     </LinearLayout>
 
+    <!-- Confirm Password -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -90,20 +116,19 @@
             android:layout_width="wrap_content"
             android:layout_height="70sp"
             android:text="Confirm\nPassword: "
-            android:textSize="17dp"
-            android:textColor="#C11CD5">
+            android:textColor="#5A189A"
+            android:textSize="25dp">
         </TextView>
 
         <EditText
             android:id="@+id/signup_confirm_edt"
             android:layout_width="wrap_content"
-            android:inputType="textPassword"
             android:layout_height="70dp"
-            android:hint="Enter password here">
-        </EditText>
-
+            android:hint="Enter password here"
+            android:inputType="textPassword"></EditText>
     </LinearLayout>
 
+    <!-- Back and Signup buttons -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -112,14 +137,14 @@
         android:orientation="horizontal">
 
         <Button
-            android:id="@+id/signup_login_btn"
+            android:id="@+id/signup_back_btn"
             android:layout_width="150dp"
             android:layout_height="wrap_content"
             android:layout_marginRight="10dp"
-            android:text="Login"
+            android:text="Back"
             android:textSize="25sp"
             android:textColor="#ffffff"
-            android:backgroundTint="#2196F3">
+            android:backgroundTint="#FFC880">
         </Button>
 
         <Button
@@ -130,21 +155,10 @@
             android:text="Signup"
             android:textSize="25sp"
             android:textColor="#ffffff"
-            android:backgroundTint="#0B349E">
+            android:backgroundTint="#FF9100">
         </Button>
 
     </LinearLayout>
-
-    <Button
-        android:id="@+id/signup_back_btn"
-        android:layout_width="100dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="back"
-        android:textSize="20sp"
-        android:textColor="#ffffff"
-        android:backgroundTint="#FF5722">
-    </Button>
 
 
 </androidx.appcompat.widget.LinearLayoutCompat>

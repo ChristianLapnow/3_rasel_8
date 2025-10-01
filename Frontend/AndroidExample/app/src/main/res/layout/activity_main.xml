@@ -13,7 +13,7 @@
         android:layout_marginTop="100dp"
         android:layout_gravity="center"
         android:textSize="40sp"
-        android:text="Cinematch">
+        android:text="🎥 Cinematch 🍿">
     </TextView>
 
 
@@ -27,6 +27,6 @@
         android:layout_marginBottom="20dp"
         android:text="SIGN-UP"
         android:layout_marginTop="200dp"
-        android:backgroundTint="#4EA5B6"/>
+        android:backgroundTint="#9D4EDD"/>
 
 </androidx.appcompat.widget.LinearLayoutCompat>
