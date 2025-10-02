@@ -132,6 +132,14 @@ public class SignupPage extends AppCompatActivity {
                 } else {
                     // if valid will trigger API
                     toastMsg = "Signing up...";
+
+                    // SAVE CREDENTIALS LOCALLY FOR LOGIN SCREEN
+                    getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                            .edit()
+                            .putString("USERNAME", username)
+                            .putString("PASSWORD", password)
+                            .apply();
+
                     createUser(username, email, password);
                 }
                 //Gives toast after checking cases
