@@ -63,4 +63,26 @@ public class MovieController {
         return MovieRepository.findByGenre(genre);
     }
 
+    // Deletes movie by ID
+    @DeleteMapping("/{id}")
+    Movie deleteMovie(@PathVariable int id){
+        Movie movie = MovieRepository.findById(id);
+        if(movie == null){
+            return null;
+        }
+        MovieRepository.delete(movie);
+        return movie;
+    }
+    // and remember your girlfriend always loves you <3
+
+    //Deletes movie by title
+    @DeleteMapping("/{title}")
+    Movie deleteMovieByTitle(@PathVariable String title){
+        Movie movie = MovieRepository.findByTitle(title);
+        if(movie == null){
+            return null;
+        }
+        MovieRepository.delete(movie);
+        return movie;
+    }
 }
