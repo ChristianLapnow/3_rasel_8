@@ -32,4 +32,35 @@ public class MovieController {
         return MovieRepository.save(movie);
     }
 
+    // Lists all movies added to the database
+    @GetMapping("/")
+    List<Movie> getAllMovies(){
+        return MovieRepository.findAll();
+    }
+
+
+    // Finds a movie by its ID
+    @GetMapping("/{id}")
+    Movie getMovieById(@PathVariable int id){
+        return MovieRepository.findById(id);
+    }
+
+    // Finds a movie by its Title
+    @GetMapping("/{title}")
+    Movie getMovieByTitle(@PathVariable String title){
+        return MovieRepository.findByTitle(title);
+    }
+
+    // Finds all movies with the same director
+    @GetMapping("/{director}")
+    List<Movie> getMovieByDirector(@PathVariable String director){
+        return MovieRepository.findByDirector(director);
+    }
+
+    // Finds all movies in the same Genre
+    @GetMapping("/{genre}")
+    List<Movie> getMovieByGenre(@PathVariable String genre){
+        return MovieRepository.findByGenre(genre);
+    }
+
 }
