@@ -39,39 +39,38 @@ public class MovieController {
     }
 
 
-    // Finds a movie by its ID
-    @GetMapping("/{id}")
-    Movie getMovieById(@PathVariable int id){
-        return MovieRepository.findById(id);
+    @GetMapping("/id/{id}")
+    Movie getMovieById(@PathVariable Long id){
+        return MovieRepository.findById(id).orElse(null);
     }
 
     // Finds a movie by its Title
-    @GetMapping("/{title}")
+    @GetMapping("/title/{title}")
     Movie getMovieByTitle(@PathVariable String title){
         return MovieRepository.findByTitle(title);
     }
 
     // Finds all movies with the same director
-    @GetMapping("/{director}")
+    @GetMapping("/director/{director}")
     List<Movie> getMovieByDirector(@PathVariable String director){
         return MovieRepository.findByDirector(director);
     }
 
     // Finds all movies in the same Genre
-    @GetMapping("/{genre}")
+    @GetMapping("/genre/{genre}")
     List<Movie> getMovieByGenre(@PathVariable String genre){
         return MovieRepository.findByGenre(genre);
     }
 
     // Deletes movie by ID
-    @DeleteMapping("/{id}")
-    Movie deleteMovie(@PathVariable int id){
-        Movie movie = MovieRepository.findById(id);
-        if(movie == null){
-            return null;
-        }
-        MovieRepository.delete(movie);
-        return movie;
+    @DeleteMapping("/id/{id}")
+    public Movie deleteMovieById(@PathVariable Long id) {
+        return MovieRepository.findById(id)
+                .map(movie -> {
+                    MovieRepository.delete(movie);
+                    return movie;
+                })
+                .orElse(null);
     }
     // and remember your girlfriend always loves you <3
 

@@ -10,9 +10,7 @@ import java.util.List;
 
 public interface MovieRepository extends JpaRepository<Movie, Long> {
 
-    Movie findById(int id);
-
-    Movie findByTitle(String name);
+    Movie findByTitle(String title);
 
     List<Movie> findByDirector(String director);
 
