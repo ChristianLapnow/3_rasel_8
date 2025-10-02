@@ -2,6 +2,8 @@ package cinematch.Movies;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
+
 /**
  * @author Akshat Sachin Valse
  */
@@ -12,9 +14,12 @@ public interface MovieRepository extends JpaRepository<Movie, Long> {
 
     Movie findByTitle(String name);
 
-    void deleteById(int id);
+    List<Movie> findByDirector(String director);
+
+    List<Movie> findByGenre(String genre);
+
+    void deleteByID(int id);
 
     void deleteByTitle(String title);
-
 
 }
