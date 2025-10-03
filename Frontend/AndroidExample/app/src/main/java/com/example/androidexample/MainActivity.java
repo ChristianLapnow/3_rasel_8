@@ -10,7 +10,8 @@ import android.widget.Button;
 public class MainActivity extends AppCompatActivity implements View.OnClickListener {
 
     // Declare button variables
-    private Button strBtn, jsonObjBtn, jsonArrBtn, imgBtn;
+    private Button signupBtn;
+    private Button loginBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -18,16 +19,12 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         setContentView(R.layout.activity_main); // Set the UI layout for the activity
 
         // Initialize buttons by finding them using their IDs from XML layout
-        strBtn = findViewById(R.id.btnStringRequest);
-        jsonObjBtn = findViewById(R.id.btnJsonObjRequest);
-        jsonArrBtn = findViewById(R.id.btnJsonArrRequest);
-        imgBtn = findViewById(R.id.btnImageRequest);
+        signupBtn = findViewById(R.id.btnSignup);
+        loginBtn = findViewById(R.id.btnLogin);
 
         /* Set click listeners for each button */
-        strBtn.setOnClickListener(this);
-        jsonObjBtn.setOnClickListener(this);
-        jsonArrBtn.setOnClickListener(this);
-        imgBtn.setOnClickListener(this);
+        signupBtn.setOnClickListener(this);
+        loginBtn.setOnClickListener(this);
     }
 
     @Override
@@ -35,14 +32,13 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         int id = v.getId(); // Get the ID of the clicked button
 
         // Check which button was clicked and start the corresponding activity
-        if (id == R.id.btnStringRequest) {
-            startActivity(new Intent(MainActivity.this, StringReqActivity.class));
-        } else if (id == R.id.btnJsonObjRequest) {
-            startActivity(new Intent(MainActivity.this, JsonObjReqActivity.class));
-        } else if (id == R.id.btnJsonArrRequest) {
-            startActivity(new Intent(MainActivity.this, JsonArrReqActivity.class));
-        } else if (id == R.id.btnImageRequest) {
-            startActivity(new Intent(MainActivity.this, ImageReqActivity.class));
+        if (id == R.id.btnSignup) {
+            startActivity(new Intent(MainActivity.this, SignupPage.class));
+        }
+        else if (id == R.id.btnLogin) {
+            // Make sure LoginActivity exists and is in the manifest
+            Intent loginIntent = new Intent(MainActivity.this, LoginActivity.class);
+            startActivity(loginIntent);
         }
     }
 }

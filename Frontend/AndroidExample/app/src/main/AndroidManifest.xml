@@ -15,16 +15,22 @@
         android:theme="@style/Theme.AndroidExample"
         tools:targetApi="31">
         <activity
-            android:name=".JsonArrReqActivity"
+            android:name=".SignupPage"
             android:exported="false" />
         <activity
-            android:name=".JsonObjReqActivity"
+            android:name=".LoginActivity"
             android:exported="false" />
         <activity
-            android:name=".ImageReqActivity"
+            android:name=".UpdateInfoActivity"
             android:exported="false" />
         <activity
-            android:name=".StringReqActivity"
+            android:name=".WelcomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".MovieListActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AddMovieActivity"
             android:exported="false" />
         <activity
             android:name=".MainActivity"
