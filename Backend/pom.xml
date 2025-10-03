@@ -18,7 +18,7 @@
   <name>cinematch</name>
 
   <properties>
-      <java.version>21</java.version>
+      <java.version>17</java.version>
       <lombok.version>1.18.38</lombok.version>
   </properties>
 
@@ -71,7 +71,7 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
 
-      <plugin>        
+      <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-compiler-plugin</artifactId>
           <version>${maven-compiler-plugin.version}</version>
