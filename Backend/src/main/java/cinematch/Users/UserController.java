@@ -68,6 +68,7 @@ public class UserController {
 
         existingUser.setName(updatedUser.getName());
         existingUser.setEmail(updatedUser.getEmail());
+        existingUser.setPassword(updatedUser.getPassword());
 
         UserRepository.save(existingUser);
         return success;
