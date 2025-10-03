@@ -62,6 +62,12 @@ public class MovieController {
         return MovieRepository.findByGenre(genre);
     }
 
+    // Edits movie fields based on what is provided
+    @PutMapping("/editMovie")
+    Movie editMovie(@RequestBody Movie movie){
+        return MovieRepository.save(movie);
+    }
+
     // Deletes movie by ID
     @DeleteMapping("/id/{id}")
     public Movie deleteMovieById(@PathVariable Long id) {
