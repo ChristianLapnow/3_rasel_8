@@ -133,12 +133,6 @@ public class SignupPage extends AppCompatActivity {
                     // if valid will trigger API
                     toastMsg = "Signing up...";
 
-                    // SAVE CREDENTIALS LOCALLY FOR LOGIN SCREEN
-                    getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                            .edit()
-                            .putString("USERNAME", username)
-                            .putString("PASSWORD", password)
-                            .apply();
 
                     createUser(username, email, password);
                 }
@@ -151,24 +145,42 @@ public class SignupPage extends AppCompatActivity {
 
     // Function for making api calls
 
-    private static final String URL_SIGNUP = "https://45f06184-a119-442e-9eb2-d1d09ee0bc7c.mock.pstmn.io/signup";
+    String URL_SIGNUP = ApiConfig.CREATE_USER;
     private void createUser(String username, String email, String password) {
         try {
+            //generate local ID for mock user deletion
+            int randomId = new java.util.Random().nextInt(900) + 100;
+            String generatedUserId = String.valueOf(randomId);
+
             JSONObject body = new JSONObject();
             body.put("username", username);
             body.put("email", email);
             body.put("password", password);
+            body.put("userId", generatedUserId);
 
             JsonObjectRequest req = new JsonObjectRequest(
                     Request.Method.POST,
                     URL_SIGNUP,
                     body,
                     response -> {
+
+                        // SAVE CREDENTIALS LOCALLY FOR LOGIN SCREEN
+                        getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                                .edit()
+                                .putString("USERNAME", username)
+                                .putString("PASSWORD", password)
+                                .putString("USER_ID", generatedUserId)
+                                .apply();
+
                         //success response
                         Toast.makeText(SignupPage.this, "Account created!", Toast.LENGTH_LONG).show();
 
                         //log API response
                         Log.d("Signup", "Response: " + response.toString());
+
+                        //go to welcome screen
+                        Intent intent = new Intent(SignupPage.this, WelcomeActivity.class);
+                        startActivity(intent);
                     },
                     error -> {
                         String message = "Signup failed";
