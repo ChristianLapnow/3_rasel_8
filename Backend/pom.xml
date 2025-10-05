@@ -68,6 +68,7 @@
         <artifactId>hibernate-processor</artifactId>
         <version>${hibernate-processor.version}</version>
         <scope>provided</scope>
+    </dependency>
 
     <!-- https://mvnrepository.com/artifact/org.springdoc/springdoc-openapi-starter-webmvc-ui -->
     <dependency>
@@ -107,7 +108,9 @@
               </path>
             </annotationProcessorPaths>
 
-            <generatedSourcesDirectory>target/generated-sources/annotations</generatedSourcesDirectory>
+            <generatedSourcesDirectory>
+                target/generated-sources/annotations
+            </generatedSourcesDirectory>
 
           </configuration>
       </plugin>
