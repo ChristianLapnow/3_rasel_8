@@ -30,6 +30,12 @@
         android:layout_height="wrap_content"
         android:text="Add Movies"
         android:layout_marginBottom="20dp"/>
+    <Button
+        android:id="@+id/view_account_btn"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:text="View Information"
+        android:layout_marginBottom="20dp"/>
 
     <!-- this is a placeholder spot for account deletion -->
     <Button

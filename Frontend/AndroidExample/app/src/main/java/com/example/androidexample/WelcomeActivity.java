@@ -18,6 +18,7 @@ public class WelcomeActivity extends AppCompatActivity {
     private Button addFriendsBtn;
     private Button addMoviesBtn;
     private Button deleteAccountBtn;
+    private Button viewAccountBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,6 +30,7 @@ public class WelcomeActivity extends AppCompatActivity {
         addFriendsBtn = findViewById(R.id.add_friends_btn);
         addMoviesBtn  = findViewById(R.id.add_movies_btn);
         deleteAccountBtn = findViewById(R.id.delete_account_btn);
+        viewAccountBtn = findViewById(R.id.view_account_btn);
 
         // Optional: personalize
         String username = getIntent().getStringExtra("USERNAME");
@@ -41,7 +43,7 @@ public class WelcomeActivity extends AppCompatActivity {
             // TODO: implement later
         });
 
-        // ✅ Go to MovieListActivity
+        // Go to MovieListActivity
         addMoviesBtn.setOnClickListener(v -> {
             Intent intent = new Intent(WelcomeActivity.this, MovieListActivity.class);
             startActivity(intent);
@@ -50,6 +52,11 @@ public class WelcomeActivity extends AppCompatActivity {
         // delete account button prompts user for confirmation before deleting the account
         deleteAccountBtn.setOnClickListener(v -> {
             showDeleteDialog();
+        });
+        viewAccountBtn.setOnClickListener(v -> {
+            Intent intent = new Intent(WelcomeActivity.this, AccountInfoActivity.class);
+            intent.putExtra("USERNAME", username); // 👈 pass username
+            startActivity(intent);
         });
     }
 
