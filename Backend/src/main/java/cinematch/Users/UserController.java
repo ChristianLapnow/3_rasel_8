@@ -55,12 +55,12 @@ public class UserController {
 
     // Creates the user
     @PostMapping("/")
-    String createUser(@RequestBody User user){
+    USer createUser(@RequestBody User user){
         if (user == null)
             return failure;
 
         UserRepository.save(user);
-        return success;
+        return user;
     }
 
     // Allows the user to fully update their information except username
