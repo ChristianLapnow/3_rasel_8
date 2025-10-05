@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.HashSet;
 import java.util.stream.Collectors;
 
+import jakarta.transaction.Transactional;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -132,6 +134,7 @@ public class UserController {
 
 
     // Deletes a user
+    @Transactional
     @DeleteMapping("/{id}")
     String deleteUser(@PathVariable int id){
         UserRepository.deleteById(id);
