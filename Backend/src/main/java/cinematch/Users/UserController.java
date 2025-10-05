@@ -1,7 +1,14 @@
 package cinematch.Users;
 
+import cinematch.Friends.Friendship;
+
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.stream.Collectors;
+
+import jakarta.transaction.Transactional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -50,12 +57,12 @@ public class UserController {
 
     // Creates the user
     @PostMapping("/")
-    String createUser(@RequestBody User user){
+    User createUser(@RequestBody User user){
         if (user == null)
-            return failure;
+            return null;
 
         UserRepository.save(user);
-        return success;
+        return user;
     }
 
     // Allows the user to fully update their information except username
@@ -113,7 +120,21 @@ public class UserController {
         return success;
     }
 
-    // Deletes an user
+    // returns all users that user with given id is friends with
+    @GetMapping("/friends/{id}")
+    List<User> getAllFriends(@PathVariable int id) {
+        User user = UserRepository.findById(id);
+
+        Set<User> friends = new HashSet<User>();
+        user.getFriendships().stream().forEach(friendship -> {
+            friendship.getUsers().stream().forEach( (friendshipUser) -> friends.add(friendshipUser) );
+        });
+        return friends.stream().collect(Collectors.toList());
+    }
+
+
+    // Deletes a user
+    @Transactional
     @DeleteMapping("/{id}")
     String deleteUser(@PathVariable int id){
         UserRepository.deleteById(id);
