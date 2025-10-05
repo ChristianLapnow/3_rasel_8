@@ -55,9 +55,9 @@ public class UserController {
 
     // Creates the user
     @PostMapping("/")
-    USer createUser(@RequestBody User user){
+    User createUser(@RequestBody User user){
         if (user == null)
-            return failure;
+            return null;
 
         UserRepository.save(user);
         return user;
