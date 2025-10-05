@@ -74,7 +74,7 @@ public class WelcomeActivity extends AppCompatActivity {
             return;
         }
 
-        String url = ApiConfig.DELETE_USER + "/" + userID;
+        String url = ApiConfig.DELETE_USER + userID;
 
         //log for debugging
         android.util.Log.d("Delete", "Deleting userId=" + userID + " url=" + url);

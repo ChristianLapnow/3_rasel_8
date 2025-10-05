@@ -148,15 +148,10 @@ public class SignupPage extends AppCompatActivity {
     String URL_SIGNUP = ApiConfig.CREATE_USER;
     private void createUser(String username, String email, String password) {
         try {
-            //generate local ID for mock user deletion
-            int randomId = new java.util.Random().nextInt(900) + 100;
-            String generatedUserId = String.valueOf(randomId);
-
             JSONObject body = new JSONObject();
-            body.put("username", username);
+            body.put("name", username);
             body.put("email", email);
             body.put("password", password);
-            body.put("userId", generatedUserId);
 
             JsonObjectRequest req = new JsonObjectRequest(
                     Request.Method.POST,
@@ -164,13 +159,19 @@ public class SignupPage extends AppCompatActivity {
                     body,
                     response -> {
 
-                        // SAVE CREDENTIALS LOCALLY FOR LOGIN SCREEN
-                        getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                                .edit()
-                                .putString("USERNAME", username)
-                                .putString("PASSWORD", password)
-                                .putString("USER_ID", generatedUserId)
-                                .apply();
+                        String userId = response.optString("id", null);
+
+                            // SAVE CREDENTIALS LOCALLY FOR LOGIN SCREEN
+                            getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                                    .edit()
+                                    .putString("USERNAME", username)
+                                    //.putString("PASSWORD", password)
+                                    .putString("USER_ID", userId)
+                                    .apply();
+                        if (userId == null) {
+                            Toast.makeText(this, "No user id in response", Toast.LENGTH_LONG).show();
+                            return;
+                        }
 
                         //success response
                         Toast.makeText(SignupPage.this, "Account created!", Toast.LENGTH_LONG).show();
