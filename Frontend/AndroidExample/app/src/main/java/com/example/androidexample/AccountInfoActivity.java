@@ -4,6 +4,8 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
+import android.widget.Button;
+import androidx.appcompat.app.AppCompatActivity;
 
 public class AccountInfoActivity extends AppCompatActivity {
 
@@ -15,6 +17,7 @@ public class AccountInfoActivity extends AppCompatActivity {
         TextView usernameText = findViewById(R.id.usernameText);
         TextView passwordText = findViewById(R.id.passwordText);
         TextView friendsText = findViewById(R.id.friendsText);
+        Button backButton = findViewById(R.id.back_btn);
 
         // 🔑 Get saved user info from SharedPreferences
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
@@ -33,5 +36,6 @@ public class AccountInfoActivity extends AppCompatActivity {
 
         // If you want to store & show friends later, pull them from SharedPreferences or a database
         friendsText.setText("Friends: (none yet)");
+        backButton.setOnClickListener(v -> finish());
     }
 }

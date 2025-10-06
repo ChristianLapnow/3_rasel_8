@@ -17,4 +17,10 @@
         android:layout_height="wrap_content"
         android:text="Add New Movie"
         android:layout_marginTop="20dp"/>
+    <Button
+        android:id="@+id/back_btn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Back"
+        android:layout_marginTop="16dp" />
 </LinearLayout>

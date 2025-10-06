@@ -13,6 +13,7 @@ public class MovieListActivity extends AppCompatActivity {
     private MovieAdapter adapter;
     private ListView movieListView;
     private Button addMovieBtn;
+    private Button backButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -21,8 +22,10 @@ public class MovieListActivity extends AppCompatActivity {
 
         movieListView = findViewById(R.id.movie_list_view);
         addMovieBtn = findViewById(R.id.add_movie_btn);
+        backButton = findViewById(R.id.back_btn);
 
-        // 📽️ Create movie list with description
+        // Create movie list with description
+        // still need to grab random 10 from the list from backend
         movies = new ArrayList<>();
         movies.add(new Movie("The Matrix", "Sci-Fi", "A hacker discovers the truth about reality."));
         movies.add(new Movie("Inception", "Thriller", "A thief enters people's dreams to steal secrets."));
@@ -31,14 +34,15 @@ public class MovieListActivity extends AppCompatActivity {
         adapter = new MovieAdapter(this, movies);
         movieListView.setAdapter(adapter);
 
-        // ➕ Go to AddMovieActivity
+        // Go to AddMovieActivity
         addMovieBtn.setOnClickListener(v -> {
             Intent intent = new Intent(MovieListActivity.this, AddMovieActivity.class);
             startActivityForResult(intent, 1);
         });
+        backButton.setOnClickListener(v -> finish());
     }
 
-    // ✅ Receive added movie data from AddMovieActivity
+    // Receive added movie data from AddMovieActivity
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
