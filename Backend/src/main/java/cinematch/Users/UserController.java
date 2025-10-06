@@ -41,7 +41,7 @@ public class UserController {
 
     // This implements the login functionality for our app
     @GetMapping("/login")
-    User loginUser(@RequestParam String username, @RequestParam String password){
+    String loginUser(@RequestParam String username, @RequestParam String password){
         User u = UserRepository.findByName(username);
 
         if(u == null){
@@ -49,7 +49,7 @@ public class UserController {
         }
 
         if(u.getPassword().equals(password)){
-            return u;
+            return success;
         }
 
         return null;
@@ -72,9 +72,7 @@ public class UserController {
         if (existingUser == null) {
             return failure;
         }
-
         existingUser.setName(updatedUser.getName());
-        existingUser.setEmail(updatedUser.getEmail());
         existingUser.setPassword(updatedUser.getPassword());
 
         UserRepository.save(existingUser);
