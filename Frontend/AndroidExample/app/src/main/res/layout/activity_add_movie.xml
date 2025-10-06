@@ -18,6 +18,12 @@
         android:layout_height="wrap_content"
         android:hint="Genre"
         android:layout_marginTop="16dp" />
+    <EditText
+        android:id="@+id/movie_description_edt"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Enter description"
+        android:layout_marginTop="16dp" />
 
     <Button
         android:id="@+id/save_movie_btn"
@@ -32,4 +38,5 @@
         android:layout_height="wrap_content"
         android:text="Cancel"
         android:layout_marginTop="12dp" />
+
 </LinearLayout>

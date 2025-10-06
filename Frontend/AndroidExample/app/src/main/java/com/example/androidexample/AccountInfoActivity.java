@@ -1,5 +1,6 @@
 package com.example.androidexample;
 
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
@@ -11,14 +12,26 @@ public class AccountInfoActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_account_info);
 
-        // Example of displaying static user info
         TextView usernameText = findViewById(R.id.usernameText);
         TextView passwordText = findViewById(R.id.passwordText);
         TextView friendsText = findViewById(R.id.friendsText);
 
-        // In a real app, you’d pull this from a database or SharedPreferences
-        usernameText.setText("Username: JohnDoe123");
-        passwordText.setText("Password: ********");
-        friendsText.setText("Friends: Alice, Bob, Charlie");
+        // 🔑 Get saved user info from SharedPreferences
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        String savedUsername = prefs.getString("USERNAME", "N/A");
+        String savedPassword = prefs.getString("PASSWORD", "N/A");
+
+        // 🖼️ Display real values instead of placeholders
+        usernameText.setText("Username: " + savedUsername);
+
+        // Don’t show raw password in plain text!
+        // Option 1: Mask it with stars (like ********)
+        passwordText.setText("Password: " + savedPassword.replaceAll(".", "*"));
+        /* Option 2: show actual password
+        passwordText.setText("Password: " + savedPassword);
+         */
+
+        // If you want to store & show friends later, pull them from SharedPreferences or a database
+        friendsText.setText("Friends: (none yet)");
     }
 }

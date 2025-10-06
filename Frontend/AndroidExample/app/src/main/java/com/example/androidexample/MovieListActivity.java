@@ -3,16 +3,14 @@ package com.example.androidexample;
 import androidx.appcompat.app.AppCompatActivity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ListView;
 import java.util.ArrayList;
 
 public class MovieListActivity extends AppCompatActivity {
 
-    private ArrayList<String> movies;
-    private ArrayAdapter<String> adapter;
+    private ArrayList<Movie> movies;
+    private MovieAdapter adapter;
     private ListView movieListView;
     private Button addMovieBtn;
 
@@ -24,19 +22,19 @@ public class MovieListActivity extends AppCompatActivity {
         movieListView = findViewById(R.id.movie_list_view);
         addMovieBtn = findViewById(R.id.add_movie_btn);
 
-        // Sample movie list
+        // 📽️ Create movie list with description
         movies = new ArrayList<>();
-        movies.add("The Matrix - Sci-Fi");
-        movies.add("Inception - Thriller");
-        movies.add("Interstellar - Sci-Fi");
+        movies.add(new Movie("The Matrix", "Sci-Fi", "A hacker discovers the truth about reality."));
+        movies.add(new Movie("Inception", "Thriller", "A thief enters people's dreams to steal secrets."));
+        movies.add(new Movie("Interstellar", "Sci-Fi", "Astronauts travel through a wormhole to save humanity."));
 
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, movies);
+        adapter = new MovieAdapter(this, movies);
         movieListView.setAdapter(adapter);
 
-        // Navigate to AddMovieActivity
+        // ➕ Go to AddMovieActivity
         addMovieBtn.setOnClickListener(v -> {
             Intent intent = new Intent(MovieListActivity.this, AddMovieActivity.class);
-            startActivityForResult(intent, 1); // ✅ We'll handle the result
+            startActivityForResult(intent, 1);
         });
     }
 
@@ -47,8 +45,11 @@ public class MovieListActivity extends AppCompatActivity {
         if (requestCode == 1 && resultCode == RESULT_OK && data != null) {
             String newTitle = data.getStringExtra("MOVIE_TITLE");
             String newGenre = data.getStringExtra("MOVIE_GENRE");
-            movies.add(newTitle + " - " + newGenre);
+            String newDescription = data.getStringExtra("MOVIE_DESCRIPTION");
+
+            movies.add(new Movie(newTitle, newGenre, newDescription));
             adapter.notifyDataSetChanged();
         }
     }
 }
+

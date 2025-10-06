@@ -40,7 +40,7 @@ public class UpdateInfoActivity extends AppCompatActivity {
                     .apply();
 
             Toast.makeText(this, "Information updated!", Toast.LENGTH_SHORT).show();
-            startActivity(new Intent(UpdateInfoActivity.this, LoginActivity.class));
+            startActivity(new Intent(UpdateInfoActivity.this, WelcomeActivity.class));
             finish();
         });
 

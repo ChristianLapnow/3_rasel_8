@@ -15,7 +15,7 @@ public class LoginActivity extends AppCompatActivity {
     private EditText usernameEditText;
     private EditText passwordEditText;
     private Button loginButton;
-    private Button updateInfoButton;
+    private Button backButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,7 +26,7 @@ public class LoginActivity extends AppCompatActivity {
         usernameEditText = findViewById(R.id.login_username_edt);
         passwordEditText = findViewById(R.id.login_password_edt);
         loginButton = findViewById(R.id.login_btn);
-        updateInfoButton = findViewById(R.id.update_info_btn);
+        backButton = findViewById(R.id.back_btn);
 
         // ✅ Login button logic
         loginButton.setOnClickListener(v -> {
@@ -44,7 +44,7 @@ public class LoginActivity extends AppCompatActivity {
                 return;
             }
 
-            // ✅ Check credentials
+            // Check credentials
             if (enteredUsername.equals(savedUsername) && enteredPassword.equals(savedPassword)) {
                 Toast.makeText(this, "✅ Login successful!", Toast.LENGTH_SHORT).show();
 
@@ -57,11 +57,12 @@ public class LoginActivity extends AppCompatActivity {
                 Toast.makeText(this, "❌ Invalid username or password", Toast.LENGTH_SHORT).show();
             }
         });
+        backButton.setOnClickListener(v -> {
+            // Option 1: Simply finish() to go back to the previous screen
+            finish();
 
-        // ✅ Update info button logic
-        updateInfoButton.setOnClickListener(v -> {
-            Intent intent = new Intent(LoginActivity.this, UpdateInfoActivity.class);
-            startActivity(intent);
+            // Option 2: Explicitly go back to MainActivity (if you want)
+            // startActivity(new Intent(LoginActivity.this, MainActivity.class));
         });
     }
 }

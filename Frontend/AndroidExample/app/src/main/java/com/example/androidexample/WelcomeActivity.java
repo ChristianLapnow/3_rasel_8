@@ -19,6 +19,7 @@ public class WelcomeActivity extends AppCompatActivity {
     private Button addMoviesBtn;
     private Button deleteAccountBtn;
     private Button viewAccountBtn;
+    private Button updateInfoBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,6 +32,7 @@ public class WelcomeActivity extends AppCompatActivity {
         addMoviesBtn  = findViewById(R.id.add_movies_btn);
         deleteAccountBtn = findViewById(R.id.delete_account_btn);
         viewAccountBtn = findViewById(R.id.view_account_btn);
+        updateInfoBtn = findViewById(R.id.update_info_btn);
 
         // Optional: personalize
         String username = getIntent().getStringExtra("USERNAME");
@@ -56,6 +58,10 @@ public class WelcomeActivity extends AppCompatActivity {
         viewAccountBtn.setOnClickListener(v -> {
             Intent intent = new Intent(WelcomeActivity.this, AccountInfoActivity.class);
             intent.putExtra("USERNAME", username); // 👈 pass username
+            startActivity(intent);
+        });
+        updateInfoBtn.setOnClickListener(v -> {
+            Intent intent = new Intent(WelcomeActivity.this, UpdateInfoActivity.class);
             startActivity(intent);
         });
     }
