@@ -3,12 +3,16 @@ package com.example.androidexample;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -22,47 +26,77 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
 
-        // 🔗 Link UI elements
         usernameEditText = findViewById(R.id.login_username_edt);
         passwordEditText = findViewById(R.id.login_password_edt);
         loginButton = findViewById(R.id.login_btn);
         backButton = findViewById(R.id.back_btn);
 
-        // ✅ Login button logic
-        loginButton.setOnClickListener(v -> {
-            String enteredUsername = usernameEditText.getText().toString().trim();
-            String enteredPassword = passwordEditText.getText().toString().trim();
+        // ✅ Login button logic with backend
+        loginButton.setOnClickListener(v -> loginUser());
 
-            // Get saved credentials (default to empty)
-            SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
-            String savedUsername = prefs.getString("USERNAME", "");
-            String savedPassword = prefs.getString("PASSWORD", "");
+        // 🔙 Back button
+        backButton.setOnClickListener(v -> finish());
+    }
 
-            // If nothing is saved yet
-            if (savedUsername.isEmpty() || savedPassword.isEmpty()) {
-                Toast.makeText(this, "No account found. Please sign up first.", Toast.LENGTH_SHORT).show();
-                return;
-            }
+    private void loginUser() {
+        String username = usernameEditText.getText().toString().trim();
+        String password = passwordEditText.getText().toString().trim();
 
-            // Check credentials
-            if (enteredUsername.equals(savedUsername) && enteredPassword.equals(savedPassword)) {
-                Toast.makeText(this, "✅ Login successful!", Toast.LENGTH_SHORT).show();
+        if (username.isEmpty() || password.isEmpty()) {
+            Toast.makeText(this, "Please enter both fields", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-                // 👉 Go to a simple welcome page
-                Intent intent = new Intent(LoginActivity.this, WelcomeActivity.class);
-                intent.putExtra("USERNAME", enteredUsername);
-                startActivity(intent);
-                finish();
-            } else {
-                Toast.makeText(this, "❌ Invalid username or password", Toast.LENGTH_SHORT).show();
-            }
-        });
-        backButton.setOnClickListener(v -> {
-            // Option 1: Simply finish() to go back to the previous screen
-            finish();
+        // 📡 Build JSON payload for POST request
+        JSONObject loginData = new JSONObject();
+        try {
+            loginData.put("username", username);
+            loginData.put("password", password);
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
 
-            // Option 2: Explicitly go back to MainActivity (if you want)
-            // startActivity(new Intent(LoginActivity.this, MainActivity.class));
-        });
+        // 🌐 Send POST request to backend
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.POST,
+                ApiConfig.LOGIN_URL,
+                loginData,
+                response -> {
+                    // Handle success
+                    try {
+                        boolean success = response.getBoolean("success");
+                        if (success) {
+                            Toast.makeText(this, "✅ Login successful!", Toast.LENGTH_SHORT).show();
+
+                            // Save token or user info if provided
+                            String token = response.optString("token", "");
+                            getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                                    .edit()
+                                    .putString("TOKEN", token)
+                                    .putString("USERNAME", username)
+                                    .apply();
+
+                            // Go to WelcomeActivity
+                            Intent intent = new Intent(LoginActivity.this, WelcomeActivity.class);
+                            intent.putExtra("USERNAME", username);
+                            startActivity(intent);
+                            finish();
+                        } else {
+                            String message = response.optString("message", "Invalid credentials");
+                            Toast.makeText(this, "❌ " + message, Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                },
+                error -> {
+                    // Handle error
+                    Toast.makeText(this, "⚠️ Login failed. Check your connection or credentials.", Toast.LENGTH_LONG).show();
+                    error.printStackTrace();
+                }
+        );
+
+        // Add to Volley queue
+        VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 }
