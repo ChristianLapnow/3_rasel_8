@@ -47,56 +47,38 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // 📡 Build JSON payload for POST request
-        JSONObject loginData = new JSONObject();
-        try {
-            loginData.put("username", username);
-            loginData.put("password", password);
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
+        // Build URL: /api/users/login?username=...&password=...
+        String url = android.net.Uri.parse(ApiConfig.LOGIN_URL)
+                .buildUpon()
+                .appendQueryParameter("username", username)
+                .appendQueryParameter("password", password)
+                .build()
+                .toString();
 
-        // 🌐 Send POST request to backend
-        JsonObjectRequest request = new JsonObjectRequest(
-                Request.Method.POST,
-                ApiConfig.LOGIN_URL,
-                loginData,
-                response -> {
-                    // Handle success
-                    try {
-                        boolean success = response.getBoolean("success");
-                        if (success) {
-                            Toast.makeText(this, "✅ Login successful!", Toast.LENGTH_SHORT).show();
-
-                            // Save token or user info if provided
-                            String token = response.optString("token", "");
+        com.android.volley.toolbox.StringRequest request =
+                new com.android.volley.toolbox.StringRequest(
+                        Request.Method.GET,
+                        url,
+                        response -> {
+                            // If your server returns a token string, save it:
                             getSharedPreferences("UserPrefs", MODE_PRIVATE)
                                     .edit()
-                                    .putString("TOKEN", token)
+                                    .putString("TOKEN", response)
                                     .putString("USERNAME", username)
                                     .apply();
 
-                            // Go to WelcomeActivity
+                            Toast.makeText(this, "✅ Login successful!", Toast.LENGTH_SHORT).show();
                             Intent intent = new Intent(LoginActivity.this, WelcomeActivity.class);
                             intent.putExtra("USERNAME", username);
                             startActivity(intent);
                             finish();
-                        } else {
-                            String message = response.optString("message", "Invalid credentials");
-                            Toast.makeText(this, "❌ " + message, Toast.LENGTH_SHORT).show();
+                        },
+                        error -> {
+                            Toast.makeText(this, "⚠️ Login failed. Check credentials or network.", Toast.LENGTH_LONG).show();
+                            error.printStackTrace();
                         }
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                },
-                error -> {
-                    // Handle error
-                    Toast.makeText(this, "⚠️ Login failed. Check your connection or credentials.", Toast.LENGTH_LONG).show();
-                    error.printStackTrace();
-                }
-        );
+                );
 
-        // Add to Volley queue
         VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 }
