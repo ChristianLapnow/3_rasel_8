@@ -7,7 +7,7 @@ public class ApiConfig {
     public static final String CREATE_USER = BASE_URL + "users/";
     public static final String DELETE_USER = BASE_URL + "users/"; // need to add id to delete as well
 
-
+    public static final String UPDATE_USERNAME = BASE_URL + "users/updateInfo";
 
     public static final String LOGIN_URL = BASE_URL + "users/login";
 

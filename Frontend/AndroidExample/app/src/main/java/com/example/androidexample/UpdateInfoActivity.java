@@ -47,3 +47,5 @@ public class UpdateInfoActivity extends AppCompatActivity {
         cancelButton.setOnClickListener(v -> finish());
     }
 }
+
+
