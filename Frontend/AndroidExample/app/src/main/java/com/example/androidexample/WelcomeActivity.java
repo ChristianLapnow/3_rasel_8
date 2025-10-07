@@ -26,7 +26,7 @@ public class WelcomeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_welcome);
 
-        // Link views (IDs must match the XML above)
+        // Link views from XML
         welcomeText   = findViewById(R.id.welcome_text);
         addFriendsBtn = findViewById(R.id.add_friends_btn);
         addMoviesBtn  = findViewById(R.id.add_movies_btn);
@@ -34,7 +34,7 @@ public class WelcomeActivity extends AppCompatActivity {
         viewAccountBtn = findViewById(R.id.view_account_btn);
         updateInfoBtn = findViewById(R.id.update_info_btn);
 
-        // Optional: personalize
+        // Show username on welcome
         String username = getIntent().getStringExtra("USERNAME");
         if (username != null && !username.isEmpty()) {
             welcomeText.setText("Welcome, " + username + " 👋");
@@ -55,9 +55,10 @@ public class WelcomeActivity extends AppCompatActivity {
         deleteAccountBtn.setOnClickListener(v -> {
             showDeleteDialog();
         });
+        // viewing the account gets the username
         viewAccountBtn.setOnClickListener(v -> {
             Intent intent = new Intent(WelcomeActivity.this, AccountInfoActivity.class);
-            intent.putExtra("USERNAME", username); // 👈 pass username
+            intent.putExtra("USERNAME", username);
             startActivity(intent);
         });
         updateInfoBtn.setOnClickListener(v -> {
@@ -66,9 +67,31 @@ public class WelcomeActivity extends AppCompatActivity {
         });
     }
 
+    // For updating the username when returning to screen
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Always refresh when returning from UpdateInfoActivity
+        updateWelcomeFromPrefsOrIntent();
+    }
+
+    private void updateWelcomeFromPrefsOrIntent() {
+        String name = getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                .getString("USERNAME", null);
+
+        if (name == null || name.isEmpty()) {
+            // Fallback once if prefs not set yet
+            name = getIntent().getStringExtra("USERNAME");
+        }
+
+        if (name != null && !name.isEmpty()) {
+            welcomeText.setText("Welcome, " + name + " 👋");
+        }
+    }
+
     //Gives a popup that requires the user to confirm that they want to delete their account
     private void showDeleteDialog() {
-        //user ID for deleteing account, this is temp solution till connect to backend
+        //user ID for deleting account, this is temp solution till connect to backend
         String userID = getSharedPreferences("UserPrefs", MODE_PRIVATE)
                 .getString("USER_ID", null);
 

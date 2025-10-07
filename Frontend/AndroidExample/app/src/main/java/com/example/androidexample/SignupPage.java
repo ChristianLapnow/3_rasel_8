@@ -1,7 +1,5 @@
 package com.example.androidexample;
-
 import androidx.appcompat.app.AppCompatActivity;
-
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
@@ -13,15 +11,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.view.animation.Animation;
 import android.view.animation.ScaleAnimation;
-
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
-
 import org.json.JSONObject;
-
 import java.util.HashMap;
 import java.util.Map;
 
@@ -104,7 +99,6 @@ public class SignupPage extends AppCompatActivity {
             }
         });
 
-
         /* click listener on signup button pressed */
         signupButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -133,7 +127,6 @@ public class SignupPage extends AppCompatActivity {
                     // if valid will trigger API
                     toastMsg = "Signing up...";
 
-
                     createUser(username, email, password);
                 }
                 //Gives toast after checking cases
@@ -144,7 +137,6 @@ public class SignupPage extends AppCompatActivity {
     }
 
     // Function for making api calls
-
     String URL_SIGNUP = ApiConfig.CREATE_USER;
     private void createUser(String username, String email, String password) {
         try {
@@ -161,11 +153,10 @@ public class SignupPage extends AppCompatActivity {
 
                         String userId = response.optString("id", null);
 
-                            // SAVE CREDENTIALS LOCALLY FOR LOGIN SCREEN
+                            // Local values for welcome screen
                             getSharedPreferences("UserPrefs", MODE_PRIVATE)
                                     .edit()
                                     .putString("USERNAME", username)
-                                    //.putString("PASSWORD", password)
                                     .putString("USER_ID", userId)
                                     .apply();
                         if (userId == null) {
@@ -197,9 +188,6 @@ public class SignupPage extends AppCompatActivity {
                 public Map<String, String> getHeaders() throws AuthFailureError {
                     // Define headers if needed
                     HashMap<String, String> headers = new HashMap<>();
-                    // Example headers (uncomment if needed)
-                    // headers.put("Authorization", "Bearer YOUR_ACCESS_TOKEN");
-                    // headers.put("Content-Type", "application/json");
                     return headers;
                 }
 
@@ -207,7 +195,7 @@ public class SignupPage extends AppCompatActivity {
                 protected Map<String, String> getParams() {
                     // Define parameters if needed
                     Map<String, String> params = new HashMap<>();
-                    // Example parameters (uncomment if needed)
+                    // Example parameters
                     // params.put("param1", "value1");
                     // params.put("param2", "value2");
                     return params;
