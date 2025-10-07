@@ -115,3 +115,5 @@ public class UpdateInfoActivity extends AppCompatActivity {
         VolleySingleton.getInstance(this).addToRequestQueue(req);
     }
 }
+
+
