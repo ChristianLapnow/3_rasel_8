@@ -30,7 +30,7 @@ public class FriendshipController {
 
     // create a friendship between the given users
     @PostMapping("/create")
-    String createFriendship(@RequestBody List<User> users){
+    Friendship createFriendship(@RequestBody List<User> users){
         users.forEach(user -> {
             if (user == null)
                 throw new NullPointerException("got null user while creating friendship");
@@ -38,7 +38,7 @@ public class FriendshipController {
 
         Friendship friendship = new Friendship(users);
         FriendshipRepository.save(friendship);
-        return success;
+        return friendship;
     }
 
     // get all of the friendships that a user is a part of
