@@ -78,7 +78,6 @@ public class MovieController {
                 })
                 .orElse(null);
     }
-    // and remember your girlfriend always loves you <3
 
     //Deletes movie by title
     @DeleteMapping("/{title}")
