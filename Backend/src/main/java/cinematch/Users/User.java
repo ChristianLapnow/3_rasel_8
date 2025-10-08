@@ -2,6 +2,8 @@ package cinematch.Users;
 
 import cinematch.Friends.Friendship;
 import cinematch.Friends.Friendship_;
+import cinematch.Friends.FriendRequest;
+import cinematch.Friends.FriendRequest_;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -9,7 +11,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.ManyToMany;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
@@ -52,7 +57,16 @@ public class User {
     private String password;
 
     // non-owning side
+    @JsonIgnore
     @ManyToMany(mappedBy=Friendship_.USERS)
     private Set<Friendship> friendships;
+
+    @JsonIgnore
+    @OneToMany(mappedBy=FriendRequest_.SENDER)
+    private Set<FriendRequest> sentFriendRequests;
+
+    @JsonIgnore
+    @OneToMany(mappedBy=FriendRequest_.RECIPIENT)
+    private Set<FriendRequest> recievedFriendRequests;
 
 }
