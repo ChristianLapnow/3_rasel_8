@@ -1,5 +1,6 @@
 package cinematch.Users;
 
+import cinematch.FavoriteMovies.FavoriteMovie;
 import cinematch.Friends.Friendship;
 import cinematch.Friends.Friendship_;
 import cinematch.Friends.FriendRequest;
