@@ -76,7 +76,8 @@ public class WelcomeActivity extends AppCompatActivity {
             editor.clear();  // removes all keys and values in this SharedPreferences file
             editor.apply();
 
-            finish(); // goes back to main homepage
+            Intent intent = new Intent(WelcomeActivity.this, MainActivity.class);
+            startActivity(intent); // goes back to main homepage
         });
     }
 

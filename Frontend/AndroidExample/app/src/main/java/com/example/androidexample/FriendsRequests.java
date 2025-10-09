@@ -50,12 +50,12 @@ public class FriendsRequests extends AppCompatActivity {
                 FriendRequestAdapter.Mode.RECEIVED, currentUserId,
                 new FriendRequestAdapter.Listener() {
                     @Override public void onAccept(RequestItem item) {
-                        // TODO: call your ACCEPT endpoint, then refresh lists
-                        Toast.makeText(FriendsRequests.this, "Accepted " + item.senderName, Toast.LENGTH_SHORT).show();
+                        // TODO: hide the row
+                        // then make the API call
+                        acceptFriendRequest(item);
                     }
                     @Override public void onDecline(RequestItem item) {
-                        // TODO: call your DECLINE endpoint, then refresh lists
-                        Toast.makeText(FriendsRequests.this, "Declined " + item.senderName, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(FriendsRequests.this, "Decline not implemented yet", Toast.LENGTH_SHORT).show();
                     }
                 });
 
@@ -64,7 +64,7 @@ public class FriendsRequests extends AppCompatActivity {
                 new FriendRequestAdapter.Listener() {
                     @Override public void onAccept(RequestItem item) { /* not used in SENT */ }
                     @Override public void onDecline(RequestItem item) {
-                        // TODO: call your CANCEL endpoint, then refresh lists
+                        // TODO: call CANCEL endpoint, then refresh lists
                         Toast.makeText(FriendsRequests.this, "Canceled request to " + item.recipientName, Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -170,4 +170,51 @@ public class FriendsRequests extends AppCompatActivity {
     private String safeMsg(com.android.volley.VolleyError e) {
         return e != null && e.getMessage() != null ? e.getMessage() : "Unknown error";
     }
+
+    /** Accept a pending request by creating a friendship between the two users. */
+    private void acceptFriendRequest(RequestItem item) {
+        try {
+            long otherUserId = (item.senderId == currentUserId) ? item.recipientId : item.senderId;
+
+            // Build top-level array: [ {"id": currentUserId}, {"id": otherUserId} ]
+            org.json.JSONArray bodyArray = new org.json.JSONArray();
+            bodyArray.put(new org.json.JSONObject().put("id", currentUserId));
+            bodyArray.put(new org.json.JSONObject().put("id", otherUserId));
+
+            Log.d(TAG, "Accepting request; POST " + ApiConfig.CREATE_FRIEND + " body=" + bodyArray);
+
+            com.android.volley.toolbox.JsonObjectRequest post =
+                    new com.android.volley.toolbox.JsonObjectRequest(
+                            com.android.volley.Request.Method.POST,
+                            ApiConfig.CREATE_FRIEND,
+                            /* jsonRequest = */ null,
+                            resp -> {
+                                Log.d(TAG, "Accept success: " + resp);
+                                Toast.makeText(this, "Friend added!", Toast.LENGTH_SHORT).show();
+                                fetchReceived();
+                                fetchSent();
+                            },
+                            err -> {
+                                Toast.makeText(this, "Failed to accept", Toast.LENGTH_LONG).show();
+                            }
+                    ) {
+                        @Override
+                        public byte[] getBody() { // send the array as raw body
+                            return bodyArray.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                        }
+                        @Override
+                        public String getBodyContentType() {
+                            return "application/json; charset=UTF-8";
+                        }
+                    };
+
+            VolleySingleton.getInstance(this).add(post);
+
+        } catch (Exception e) {
+            Log.e(TAG, "acceptFriendRequest JSON error: " + e.getMessage(), e);
+            Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+
 }
