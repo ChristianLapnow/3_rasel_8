@@ -57,6 +57,10 @@ public class VolleySingleton {
         getRequestQueue().add(req);
     }
 
+    public <T> void add(Request<T> req) {
+        requestQueue.add(req);
+    }
+
     public ImageLoader getImageLoader() {
         return imageLoader;
     }
