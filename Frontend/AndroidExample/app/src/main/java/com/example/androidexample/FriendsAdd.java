@@ -32,7 +32,6 @@ public class FriendsAdd extends AppCompatActivity {
 
     private FriendsAdapter adapter;
     private final List<User> allUsers = new ArrayList<>();
-    private String UserID;
     private Long currentUserId;
 
     @Override
@@ -46,15 +45,12 @@ public class FriendsAdd extends AppCompatActivity {
         tvEmpty    = findViewById(R.id.tvEmpty);
 
         // get id of current user
-        UserID = getSharedPreferences("UserPrefs", MODE_PRIVATE)
+        String UserID = getSharedPreferences("UserPrefs", MODE_PRIVATE)
                 .getString("USER_ID", null);
         currentUserId = Long.parseLong(UserID);
 
         // Back arrow
-        topAppBar.setNavigationOnClickListener(v -> {
-            startActivity(new Intent(FriendsAdd.this, FriendsHome.class));
-            finish();
-        });
+        topAppBar.setOnClickListener(v -> finish());
 
         recycler.setLayoutManager(new LinearLayoutManager(this));
         adapter = new FriendsAdapter(user -> sendFriendRequest(user));
@@ -125,7 +121,7 @@ public class FriendsAdd extends AppCompatActivity {
         try {
             // Prepare JSON body
             JSONObject body = new JSONObject();
-            body.put("friendshipId", 0);
+            body.put("friendshipId", -1);
             body.put("senderId", currentUserId); // logged-in user's ID
             body.put("recipientId", target.id);  // ID of the user being added
 

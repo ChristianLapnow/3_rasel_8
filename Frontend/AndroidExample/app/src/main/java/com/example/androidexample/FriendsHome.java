@@ -27,7 +27,7 @@ public class FriendsHome extends AppCompatActivity implements View.OnClickListen
         /* Set click listeners for each button */
         AddFriendsBtn.setOnClickListener(this);
         FriendRequestsBtn.setOnClickListener(this);
-        backBtn.setOnClickListener(this);
+        backBtn.setOnClickListener(v -> finish());
     }
 
     @Override
@@ -40,9 +40,6 @@ public class FriendsHome extends AppCompatActivity implements View.OnClickListen
         }
         else if (id == R.id.friend_requests_btn) {
             startActivity(new Intent(FriendsHome.this, FriendsRequests.class));
-        }
-        else if (id == R.id.back_btn) {
-            startActivity(new Intent(FriendsHome.this, WelcomeActivity.class));
         }
     }
 }

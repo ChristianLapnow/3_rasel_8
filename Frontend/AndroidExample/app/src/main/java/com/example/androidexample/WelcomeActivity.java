@@ -76,8 +76,7 @@ public class WelcomeActivity extends AppCompatActivity {
             editor.clear();  // removes all keys and values in this SharedPreferences file
             editor.apply();
 
-            Intent intent = new Intent(WelcomeActivity.this, MainActivity.class);
-            startActivity(intent);
+            finish(); // goes back to main homepage
         });
     }
 
@@ -92,12 +91,10 @@ public class WelcomeActivity extends AppCompatActivity {
     private void updateWelcomeFromPrefsOrIntent() {
         String name = getSharedPreferences("UserPrefs", MODE_PRIVATE)
                 .getString("USERNAME", null);
-
         if (name == null || name.isEmpty()) {
             // Fallback once if prefs not set yet
             name = getIntent().getStringExtra("USERNAME");
         }
-
         if (name != null && !name.isEmpty()) {
             welcomeText.setText("Welcome, " + name + " 👋");
         }

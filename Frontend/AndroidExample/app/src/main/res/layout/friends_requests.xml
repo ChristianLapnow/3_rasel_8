@@ -1,50 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.appcompat.widget.LinearLayoutCompat
-    xmlns:tools="http://schemas.android.com/tools"
+<androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    tools:context=".MainActivity"
-    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="100dp"
-        android:layout_gravity="center"
-        android:textSize="40sp"
-        android:text="Friends Requests">
-    </TextView>
+    <!-- Fixed toolbar at the top -->
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
 
-    <Button
-        android:id="@+id/add_friends_btn"
-        android:layout_width="200dp"
-        android:layout_height="80dp"
-        android:layout_gravity="center"
-        android:layout_marginBottom="-200dp"
-        android:text="Add Friends"
-        android:layout_marginTop="100dp"
-        android:backgroundTint="#9D4EDD"/>
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/topAppBar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:title="Friend Requests"
+            app:titleCentered="true"
+            app:titleTextColor="@color/black"
+            app:navigationIcon="@drawable/ic_arrow_back_24"
+            app:backgroundTint="#9D4EDD"/>
+    </com.google.android.material.appbar.AppBarLayout>
 
+    <!-- Content set to stay below toolbar and two fixed regions using weights -->
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-    <Button
-        android:id="@+id/friend_requests_btn"
-        android:layout_width="200dp"
-        android:layout_height="80dp"
-        android:layout_gravity="center"
-        android:layout_marginBottom="20dp"
-        android:text="Friend Requests"
-        android:layout_marginTop="200dp"
-        android:backgroundTint="#9D4EDD"/>
+        <!-- RECEIVED section -->
+        <TextView
+            android:id="@+id/labelReceived"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="8dp"
+            android:text="Received"
+            android:textStyle="bold"
+            android:textSize="16sp"/>
 
-    <Button
-        android:id="@+id/back_btn"
-        android:layout_width="200dp"
-        android:layout_height="80dp"
-        android:layout_gravity="center"
-        android:layout_marginBottom="20dp"
-        android:text="Back"
-        android:layout_marginTop="20dp"
-        android:backgroundTint="#9D4EDD"/>
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvReceived"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:clipToPadding="false" />
 
-</androidx.appcompat.widget.LinearLayoutCompat>
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#E5E5E5" />
+
+        <!-- SENT section -->
+        <TextView
+            android:id="@+id/labelSent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="8dp"
+            android:text="Sent"
+            android:textStyle="bold"
+            android:textSize="16sp"/>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvSent"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:clipToPadding="false" />
+    </LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
