@@ -6,5 +6,8 @@ public class ApiConfig {
     public static final String DELETE_USER = BASE_URL + "users/"; // need to add id to delete as well
     public static final String UPDATE_USER = BASE_URL + "users/updateInfo/";
     public static final String LOGIN_URL = BASE_URL + "users/login";
+    public static final String GET_ALL_MOVIES = BASE_URL + "movie/";
+    public static final String ADD_MOVIE = BASE_URL + "movie/";
+    public static final String DELETE_MOVIE_BY_ID = BASE_URL + "movie/id/";
 
 }
