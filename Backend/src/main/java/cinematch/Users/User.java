@@ -1,15 +1,10 @@
 package cinematch.Users;
 
+import cinematch.FavoriteMovies.FavoriteMovie;
 import cinematch.Friends.Friendship;
 import cinematch.Friends.Friendship_;
 
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToMany;
+import jakarta.persistence.*;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
@@ -54,5 +49,8 @@ public class User {
     // non-owning side
     @ManyToMany(mappedBy=Friendship_.USERS)
     private Set<Friendship> friendships;
+
+    @OneToMany
+    private Set<FavoriteMovie> favoriteMovies;
 
 }
