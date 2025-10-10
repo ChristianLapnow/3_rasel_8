@@ -33,8 +33,20 @@
             android:name=".AddMovieActivity"
             android:exported="false" />
         <activity
+            android:name=".FriendsHome"
+            android:exported="false" />
+        <activity
+            android:name=".FriendsAdd"
+            android:exported="false" />
+        <activity
+            android:name=".FriendsRequests"
+            android:exported="false" />
+        <activity
         android:name=".AccountInfoActivity"
         android:exported="false" />
+        <activity
+            android:name=".FriendsList"
+            android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

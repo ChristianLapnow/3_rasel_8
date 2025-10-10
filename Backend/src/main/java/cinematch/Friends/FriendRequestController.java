@@ -61,13 +61,10 @@ public class FriendRequestController {
         if (recipient == null)
             throw new RuntimeException("Could not find valid recipient for FriendRequest - user of id: " + recipientId + " not found"); 
 
-        Friendship friendship;
-        if (friendshipId == -1)
+        // don't create friendship unless friendship id != 1
+        Friendship friendship = null;
+        if (friendshipId != -1)
         {
-            friendship = new Friendship(List.of(sender, recipient));
-            FriendshipRepository.save(friendship);
-
-        } else { // only search the database for the friendship if the id is not -1
             friendship = FriendshipRepository.findById(friendshipId);
             if (friendship == null)
                 throw new RuntimeException("Could not find valid Friendship entity when creating FriendRequest. Could not find Friendship of id: " + friendshipId);
@@ -101,7 +98,7 @@ public class FriendRequestController {
      * Deletes the FriendRequest of the given id
      */
     @DeleteMapping("/delete/{friendRequestId}")
-    String deleteFriendRequest(@PathVariable int friendRequestId) {
+    String deleteFriendRequest(@PathVariable long friendRequestId) {
         FriendRequestRepository.deleteById(friendRequestId);
         return success;
     }

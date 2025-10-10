@@ -27,13 +27,25 @@ public class AccountInfoActivity extends AppCompatActivity {
 
         TextView usernameText = findViewById(R.id.usernameText);
         TextView passwordText = findViewById(R.id.passwordText);
-        TextView friendsText = findViewById(R.id.friendsText);
         Button backButton = findViewById(R.id.back_btn);
         favoritesContainer = findViewById(R.id.favorites_container);
 
+<<<<<<< HEAD
         usernameText.setText("Username: test");
         passwordText.setText("Password: ********");
         friendsText.setText("Friends: (none yet)");
+=======
+        // Get saved user info from SharedPreferences
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        String savedUsername = prefs.getString("USERNAME", "N/A");
+        String savedPassword = prefs.getString("PASSWORD", "N/A");
+
+        // Display real values instead of placeholders
+        usernameText.setText("Username: " + savedUsername);
+
+        // Mask it with stars (like ********)
+        passwordText.setText("Password: " + savedPassword.replaceAll(".", "*"));
+>>>>>>> origin/Frontend-Friends
 
         backButton.setOnClickListener(v -> finish());
 

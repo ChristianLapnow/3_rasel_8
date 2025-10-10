@@ -3,6 +3,7 @@ package com.example.androidexample;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Button;
@@ -15,11 +16,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public class WelcomeActivity extends AppCompatActivity {
 
     private TextView welcomeText;
-    private Button addFriendsBtn;
+    private Button FriendsBtn;
     private Button addMoviesBtn;
     private Button deleteAccountBtn;
     private Button viewAccountBtn;
     private Button updateInfoBtn;
+    private Button logoutBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,11 +30,12 @@ public class WelcomeActivity extends AppCompatActivity {
 
         // Link views from XML
         welcomeText   = findViewById(R.id.welcome_text);
-        addFriendsBtn = findViewById(R.id.add_friends_btn);
+        FriendsBtn = findViewById(R.id.friends_btn);
         addMoviesBtn  = findViewById(R.id.add_movies_btn);
         deleteAccountBtn = findViewById(R.id.delete_account_btn);
         viewAccountBtn = findViewById(R.id.view_account_btn);
         updateInfoBtn = findViewById(R.id.update_info_btn);
+        logoutBtn = findViewById(R.id.logout_btn);
 
         // Show username on welcome
         String username = getIntent().getStringExtra("USERNAME");
@@ -40,9 +43,9 @@ public class WelcomeActivity extends AppCompatActivity {
             welcomeText.setText("Welcome, " + username + " 👋");
         }
 
-        // Placeholder
-        addFriendsBtn.setOnClickListener(v -> {
-            // TODO: implement later
+        // Go to Friends Home page
+        FriendsBtn.setOnClickListener(v -> {
+            startActivity(new Intent(WelcomeActivity.this, FriendsHome.class));
         });
 
         // Go to MovieListActivity
@@ -61,9 +64,20 @@ public class WelcomeActivity extends AppCompatActivity {
             intent.putExtra("USERNAME", username);
             startActivity(intent);
         });
+        // update info button
         updateInfoBtn.setOnClickListener(v -> {
             Intent intent = new Intent(WelcomeActivity.this, UpdateInfoActivity.class);
             startActivity(intent);
+        });
+        // logging out of account logs out of user and goes back to the main homepage
+        logoutBtn.setOnClickListener(v -> {
+            SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+            SharedPreferences.Editor editor = prefs.edit();
+            editor.clear();  // removes all keys and values in this SharedPreferences file
+            editor.apply();
+
+            Intent intent = new Intent(WelcomeActivity.this, MainActivity.class);
+            startActivity(intent); // goes back to main homepage
         });
     }
 
@@ -78,12 +92,10 @@ public class WelcomeActivity extends AppCompatActivity {
     private void updateWelcomeFromPrefsOrIntent() {
         String name = getSharedPreferences("UserPrefs", MODE_PRIVATE)
                 .getString("USERNAME", null);
-
         if (name == null || name.isEmpty()) {
             // Fallback once if prefs not set yet
             name = getIntent().getStringExtra("USERNAME");
         }
-
         if (name != null && !name.isEmpty()) {
             welcomeText.setText("Welcome, " + name + " 👋");
         }
