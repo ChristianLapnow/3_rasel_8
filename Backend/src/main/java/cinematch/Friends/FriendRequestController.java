@@ -98,7 +98,7 @@ public class FriendRequestController {
      * Deletes the FriendRequest of the given id
      */
     @DeleteMapping("/delete/{friendRequestId}")
-    String deleteFriendRequest(@PathVariable int friendRequestId) {
+    String deleteFriendRequest(@PathVariable long friendRequestId) {
         FriendRequestRepository.deleteById(friendRequestId);
         return success;
     }
