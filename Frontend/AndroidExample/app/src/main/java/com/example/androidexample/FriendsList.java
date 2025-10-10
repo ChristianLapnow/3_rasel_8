@@ -1,0 +1,126 @@
+package com.example.androidexample;
+
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.TextView;
+import android.widget.Button;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.StringRequest;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.List;
+
+public class FriendsList extends AppCompatActivity {
+
+    private static final String TAG = "FriendsList";
+    private androidx.recyclerview.widget.RecyclerView rvFriends;
+    private FriendsListAdapter adapter;
+    private long currentUserId;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.friends_list);
+
+        rvFriends    = findViewById(R.id.rvFriends);
+        Button backButton = findViewById(R.id.back_btn);
+
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        String UserID = prefs.getString("USER_ID", null);
+        currentUserId = Long.parseLong(UserID);
+
+        rvFriends.setLayoutManager(new LinearLayoutManager(this));
+        rvFriends.setHasFixedSize(true);
+        adapter = new FriendsListAdapter(this::deleteFriend);
+        rvFriends.setAdapter(adapter);
+
+        fetchFriends();
+        backButton.setOnClickListener(v -> finish());
+    }
+
+    private void fetchFriends() {
+        String url = ApiConfig.GET_FRIENDS_BY_USER + currentUserId;
+        JsonArrayRequest req = new JsonArrayRequest(
+                Request.Method.GET, url, null,
+                resp -> adapter.setItems(parseFriendRows(resp, currentUserId)),
+                err  -> Log.e(TAG, "friends GET error: " + (err.getMessage()==null?"":err.getMessage()), err)
+        );
+        VolleySingleton.getInstance(this).add(req);
+    }
+
+    // Build rows with friendshipId + other user's name/id
+    private List<FriendRow> parseFriendRows(JSONArray arr, long me) {
+        List<FriendRow> out = new ArrayList<>();
+        if (arr == null) return out;
+
+        for (int i = 0; i < arr.length(); i++) {
+            try {
+                JSONObject item = arr.getJSONObject(i);
+                long friendshipId = item.optLong("id", item.optLong("friendshipId", 0));
+                JSONArray users = item.optJSONArray("users");
+                if (users == null) continue;
+
+                for (int j = 0; j < users.length(); j++) {
+                    JSONObject u = users.optJSONObject(j);
+                    if (u == null) continue;
+                    long uid = u.optLong("id");
+                    if (uid != me) {
+                        String name = u.optString("name", "");
+                        Log.d(TAG, "Friendship row parsed -> friendshipId=" + friendshipId + ", otherId=" + uid + ", name=" + name);
+                        out.add(new FriendRow(friendshipId, uid, name));
+                    }
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "parseFriendRows error idx=" + i + " " + e.getMessage(), e);
+            }
+        }
+        return out;
+    }
+
+
+    /** DELETE /api/friends/delete/{friendshipId} */
+    private void deleteFriend(FriendRow row, int position) {
+        long friendshipId = row.friendshipId;
+        long friendUserId = row.userId;
+
+        Log.d(TAG, "Requesting delete -> friendshipId=" + friendshipId + ", friendUserId=" + friendUserId + ", me=" + currentUserId);
+
+        String url = ApiConfig.DELETE_FRIEND + friendshipId;
+
+        tryDelete(row, position, url);
+    }
+
+    private void tryDelete(FriendRow row, int position, String url) {
+        Log.d(TAG, "Trying DELETE: " + url);
+
+        com.android.volley.toolbox.StringRequest del = new com.android.volley.toolbox.StringRequest(
+                com.android.volley.Request.Method.DELETE,
+                url,
+                resp -> {
+                    Log.d(TAG, "Delete OK at: " + url + " resp=" + resp);
+                    adapter.removeAt(position);
+                },
+                err -> {
+                    int code = (err != null && err.networkResponse != null) ? err.networkResponse.statusCode : -1;
+                    Log.e(TAG, "Delete failed at: " + url + "  status=" + code + "  error=" + err);
+                }
+        ) {
+            @Override public String getBodyContentType() { return "application/json; charset=UTF-8"; }
+            @Override public java.util.Map<String,String> getHeaders() {
+                java.util.Map<String,String> h = new java.util.HashMap<>();
+                h.put("Accept", "*/*");
+                return h;
+            }
+        };
+
+        del.setRetryPolicy(new com.android.volley.DefaultRetryPolicy(8000, 0, 1f));
+        VolleySingleton.getInstance(this).add(del);
+    }
+
+
+}

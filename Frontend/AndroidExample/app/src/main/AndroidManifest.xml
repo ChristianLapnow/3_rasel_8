@@ -45,6 +45,9 @@
         android:name=".AccountInfoActivity"
         android:exported="false" />
         <activity
+            android:name=".FriendsList"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
 

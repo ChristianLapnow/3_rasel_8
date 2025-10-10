@@ -10,9 +10,7 @@ import android.widget.Button;
 public class FriendsHome extends AppCompatActivity implements View.OnClickListener {
 
     // Declare button variables
-    private Button AddFriendsBtn;
-    private Button FriendRequestsBtn;
-    private Button backBtn;
+    private Button AddFriendsBtn, FriendRequestsBtn, FriendsListBtn, backBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,11 +20,13 @@ public class FriendsHome extends AppCompatActivity implements View.OnClickListen
         // Initialize buttons by finding them using their IDs from XML layout
         AddFriendsBtn = findViewById(R.id.add_friends_btn);
         FriendRequestsBtn = findViewById(R.id.friend_requests_btn);
+        FriendsListBtn = findViewById(R.id.friends_list_btn);
         backBtn = findViewById(R.id.back_btn);
 
         /* Set click listeners for each button */
         AddFriendsBtn.setOnClickListener(this);
         FriendRequestsBtn.setOnClickListener(this);
+        FriendsListBtn.setOnClickListener(this);
         backBtn.setOnClickListener(v -> finish());
     }
 
@@ -40,6 +40,9 @@ public class FriendsHome extends AppCompatActivity implements View.OnClickListen
         }
         else if (id == R.id.friend_requests_btn) {
             startActivity(new Intent(FriendsHome.this, FriendsRequests.class));
+        }
+        else if (id == R.id.friends_list_btn) {
+            startActivity(new Intent(FriendsHome.this, FriendsList.class));
         }
     }
 }

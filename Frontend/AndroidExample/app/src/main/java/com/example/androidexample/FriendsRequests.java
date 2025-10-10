@@ -55,17 +55,17 @@ public class FriendsRequests extends AppCompatActivity {
                         acceptFriendRequest(item);
                     }
                     @Override public void onDecline(RequestItem item) {
-                        Toast.makeText(FriendsRequests.this, "Decline not implemented yet", Toast.LENGTH_SHORT).show();
+                        deleteFriendRequest(item.requestId);
                     }
                 });
 
         sentAdapter = new FriendRequestAdapter(
                 FriendRequestAdapter.Mode.SENT, currentUserId,
                 new FriendRequestAdapter.Listener() {
-                    @Override public void onAccept(RequestItem item) { /* not used in SENT */ }
+                    @Override public void onAccept(RequestItem item) { /* not used */ }
                     @Override public void onDecline(RequestItem item) {
-                        // TODO: call CANCEL endpoint, then refresh lists
-                        Toast.makeText(FriendsRequests.this, "Canceled request to " + item.recipientName, Toast.LENGTH_SHORT).show();
+                        // cancel your own outgoing request
+                        deleteFriendRequest(item.requestId);
                     }
                 });
 
@@ -114,7 +114,7 @@ public class FriendsRequests extends AppCompatActivity {
                     List<RequestItem> items = parseRequestsArray(resp);
                     Log.d(TAG, "Parsed SENT requests: " + items.size());
                     for (RequestItem item : items) {
-                        Log.d(TAG, "Sent Request → from: " + item.senderName +
+                        Log.d(TAG, "Sent Request -> from: " + item.senderName +
                                 " to: " + item.recipientName +
                                 " (id=" + item.friendshipId + ")");
                     }
@@ -132,40 +132,31 @@ public class FriendsRequests extends AppCompatActivity {
     /** Parse array -> List<RequestItem>. Designed to be tolerant of fields. */
     private List<RequestItem> parseRequestsArray(JSONArray arr) {
         List<RequestItem> list = new ArrayList<>();
-        if (arr == null) {
-            Log.w(TAG, "parseRequestsArray: response array is null");
-            return list;
-        }
-
-        Log.d(TAG, "parseRequestsArray: parsing " + arr.length() + " items");
+        if (arr == null) return list;
 
         for (int i = 0; i < arr.length(); i++) {
             try {
                 JSONObject o = arr.getJSONObject(i);
 
-                long friendshipId = o.optLong("friendshipId", o.optLong("id", 0));
-                JSONObject sender = o.optJSONObject("sender");
-                long senderId = sender != null ? sender.optLong("id", 0) : o.optLong("senderId", 0);
-                String senderName = sender != null ? sender.optString("name", "") : o.optString("senderName", "");
-                JSONObject recipient = o.optJSONObject("recipient");
-                long recipientId = recipient != null ? recipient.optLong("id", 0) : o.optLong("recipientId", 0);
-                String recipientName = recipient != null ? recipient.optString("name", "") : o.optString("recipientName", "");
+                long requestId = o.optLong("id", 0);  // this friendshipId is needed for delete
+                long friendshipId = 0;
+                JSONObject fr = o.optJSONObject("friendship");
+                if (fr != null) friendshipId = fr.optLong("id", 0);
+                else friendshipId = o.optLong("friendshipId", 0);
 
-                Log.d(TAG, "Parsed item " + i + ": friendshipId=" + friendshipId +
-                        ", sender=" + senderName + " (" + senderId + ")" +
-                        ", recipient=" + recipientName + " (" + recipientId + ")");
+                JSONObject s = o.optJSONObject("sender");
+                long senderId = s != null ? s.optLong("id", 0) : o.optLong("senderId", 0);
+                String senderName = s != null ? s.optString("name", "") : o.optString("senderName", "");
 
-                list.add(new RequestItem(friendshipId, senderId, senderName, recipientId, recipientName));
+                JSONObject r = o.optJSONObject("recipient");
+                long recipientId = r != null ? r.optLong("id", 0) : o.optLong("recipientId", 0);
+                String recipientName = r != null ? r.optString("name", "") : o.optString("recipientName", "");
 
-            } catch (Exception e) {
-                Log.e(TAG, "Error parsing item at index " + i + ": " + e.getMessage(), e);
-            }
+                list.add(new RequestItem(requestId, friendshipId, senderId, senderName, recipientId, recipientName));
+            } catch (Exception ignored) {}
         }
-
-        Log.d(TAG, "parseRequestsArray: returning " + list.size() + " items");
         return list;
     }
-
 
     private String safeMsg(com.android.volley.VolleyError e) {
         return e != null && e.getMessage() != null ? e.getMessage() : "Unknown error";
@@ -216,5 +207,33 @@ public class FriendsRequests extends AppCompatActivity {
         }
     }
 
+    /** DELETE /api/friends/requests/delete/{friendRequestId} */
+    private void deleteFriendRequest(long requestId) {
+        String url = ApiConfig.DELETE_FRIEND_REQUEST + requestId;
+        Log.d(TAG, "Deleting friend request: " + url);
 
+        com.android.volley.toolbox.StringRequest del =
+                new com.android.volley.toolbox.StringRequest(
+                        com.android.volley.Request.Method.DELETE,
+                        url,
+                        resp -> {
+                            Log.d(TAG, "Delete friend request OK: " + resp);
+                            Toast.makeText(this, "Request deleted", Toast.LENGTH_SHORT).show();
+                            // need to update list here
+                            fetchReceived();
+                            fetchSent();
+                        },
+                        err -> {
+                            int code = (err != null && err.networkResponse != null) ? err.networkResponse.statusCode : -1;
+                            String body = (err != null && err.networkResponse != null && err.networkResponse.data != null)
+                                    ? new String(err.networkResponse.data) : "(no body)";
+                            Log.e(TAG, "Delete friend request error status=" + code + " body=" + body, err);
+                            Toast.makeText(this, "Failed to delete", Toast.LENGTH_LONG).show();
+                        }
+                );
+
+        // slightly longer timeout
+        del.setRetryPolicy(new com.android.volley.DefaultRetryPolicy(6000, 0, 1f));
+        VolleySingleton.getInstance(this).add(del);
+    }
 }

@@ -157,5 +157,4 @@ public class FriendsAdd extends AppCompatActivity {
             Toast.makeText(this, "JSON Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
-
 }
