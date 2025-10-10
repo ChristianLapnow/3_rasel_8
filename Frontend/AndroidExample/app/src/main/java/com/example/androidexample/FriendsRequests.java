@@ -46,26 +46,27 @@ public class FriendsRequests extends AppCompatActivity {
         rvReceived.setLayoutManager(new LinearLayoutManager(this));
         rvSent.setLayoutManager(new LinearLayoutManager(this));
 
+        // for received requests
         receivedAdapter = new FriendRequestAdapter(
                 FriendRequestAdapter.Mode.RECEIVED, currentUserId,
                 new FriendRequestAdapter.Listener() {
                     @Override public void onAccept(RequestItem item) {
-                        // TODO: hide the row
-                        // then make the API call
                         acceptFriendRequest(item);
+                        deleteFriendRequest(item.requestId, false);  // backend doesn't delete the request if accepted to deleting here
                     }
                     @Override public void onDecline(RequestItem item) {
-                        deleteFriendRequest(item.requestId);
+                        deleteFriendRequest(item.requestId, true);
                     }
                 });
 
+        // for sent requests
         sentAdapter = new FriendRequestAdapter(
                 FriendRequestAdapter.Mode.SENT, currentUserId,
                 new FriendRequestAdapter.Listener() {
                     @Override public void onAccept(RequestItem item) { /* not used */ }
                     @Override public void onDecline(RequestItem item) {
                         // cancel your own outgoing request
-                        deleteFriendRequest(item.requestId);
+                        deleteFriendRequest(item.requestId, true);
                     }
                 });
 
@@ -208,7 +209,7 @@ public class FriendsRequests extends AppCompatActivity {
     }
 
     /** DELETE /api/friends/requests/delete/{friendRequestId} */
-    private void deleteFriendRequest(long requestId) {
+    private void deleteFriendRequest(long requestId, boolean realDelete) {
         String url = ApiConfig.DELETE_FRIEND_REQUEST + requestId;
         Log.d(TAG, "Deleting friend request: " + url);
 
@@ -218,7 +219,8 @@ public class FriendsRequests extends AppCompatActivity {
                         url,
                         resp -> {
                             Log.d(TAG, "Delete friend request OK: " + resp);
-                            Toast.makeText(this, "Request deleted", Toast.LENGTH_SHORT).show();
+                            if (realDelete)
+                                Toast.makeText(this, "Request deleted", Toast.LENGTH_SHORT).show();
                             // need to update list here
                             fetchReceived();
                             fetchSent();
@@ -231,9 +233,6 @@ public class FriendsRequests extends AppCompatActivity {
                             Toast.makeText(this, "Failed to delete", Toast.LENGTH_LONG).show();
                         }
                 );
-
-        // slightly longer timeout
-        del.setRetryPolicy(new com.android.volley.DefaultRetryPolicy(6000, 0, 1f));
         VolleySingleton.getInstance(this).add(del);
     }
 }

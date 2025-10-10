@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.util.Log;
 import android.widget.TextView;
 import android.widget.Button;
+import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.android.volley.Request;
@@ -103,6 +105,7 @@ public class FriendsList extends AppCompatActivity {
                 url,
                 resp -> {
                     Log.d(TAG, "Delete OK at: " + url + " resp=" + resp);
+                    Toast.makeText(this, "Deleted Friend!", Toast.LENGTH_LONG).show();
                     adapter.removeAt(position);
                 },
                 err -> {
