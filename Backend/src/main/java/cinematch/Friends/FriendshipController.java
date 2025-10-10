@@ -50,8 +50,8 @@ public class FriendshipController {
     }
 
     // deletes the friendship of given id
-    @DeleteMapping("/delete/{id}")
-    String deleteUser(@PathVariable int friendshipId){
+    @DeleteMapping("/delete/{friendshipId}")
+    String deleteUser(@PathVariable long friendshipId){
         FriendshipRepository.deleteById(friendshipId);
         return success;
     }
