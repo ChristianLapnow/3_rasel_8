@@ -26,7 +26,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textSize="20sp"
-<<<<<<< HEAD
         android:layout_marginTop="8dp" />
 
     <!-- Section header for favorites -->
@@ -56,22 +55,13 @@
     </ScrollView>
 
     <!-- Back Button -->
-=======
-        android:layout_marginTop="8dp"/>
-
->>>>>>> origin/Frontend-Friends
     <Button
         android:id="@+id/back_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Back"
-<<<<<<< HEAD
         android:layout_marginTop="16dp"
         android:backgroundTint="@android:color/holo_purple"
         android:textColor="@android:color/white" />
 
 </LinearLayout>
-=======
-        android:layout_marginTop="200dp" />
-</LinearLayout>
->>>>>>> origin/Frontend-Friends
