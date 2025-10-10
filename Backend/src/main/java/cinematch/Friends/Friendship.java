@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Id;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
@@ -55,6 +56,10 @@ public class Friendship {
     // owning side
     @ManyToMany
     private Set<User> users;
+
+    @JsonIgnore
+    @OneToMany
+    private Set<FriendRequest> friendRequests;
 
     @Temporal(TemporalType.TIME)
     private Date createdAt;

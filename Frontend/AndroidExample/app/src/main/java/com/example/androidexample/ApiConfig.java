@@ -14,6 +14,8 @@ public class ApiConfig {
     public static final String GET_FRIENDS_BY_USER = BASE_URL + "friends/user/"; // need to add id to end
     public static final String DELETE_FRIEND = BASE_URL + "friends/delete/"; // add friendshipId to end
     public static final String DELETE_FRIEND_REQUEST = BASE_URL + "friends/requests/delete/"; // add friendRequestId to end
-
+    public static final String GET_ALL_MOVIES = BASE_URL + "movie/";
+    public static final String ADD_MOVIE = BASE_URL + "movie/";
+    public static final String DELETE_MOVIE_BY_ID = BASE_URL + "movie/id/";
 
 }
