@@ -12,10 +12,11 @@ build:
   image: maven:3.8.4
   stage: build
   script:
+    - cd Backend/
     - mvn $MAVEN_CLI_OPTS clean package
   artifacts:
     paths:
-      - target/*.jar
+      - Backend/target/*.jar
 
 deploy:
   stage: deploy
