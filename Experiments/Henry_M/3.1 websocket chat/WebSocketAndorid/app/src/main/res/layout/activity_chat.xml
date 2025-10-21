@@ -21,7 +21,7 @@ android:background="?android:attr/colorBackground">
             android:id="@+id/tx1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="The coversation will appear here:"
+            android:text="The conversation will appear here:"
             android:textSize="18sp"
             android:textColor="@color/black"
             android:padding="10dp"
@@ -31,6 +31,14 @@ android:background="?android:attr/colorBackground">
     </ScrollView>
 
     <!--Message Input and Send button-->
+    <Button
+        android:id="@+id/chat_clear_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:backgroundTint="#B60D0D"
+        android:text="Clear Chat" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -50,11 +58,12 @@ android:background="?android:attr/colorBackground">
 
         <Button
             android:id="@+id/sendBtn"
-        android:layout_height="50dp"
+            android:layout_height="50dp"
             android:layout_width="wrap_content"
             android:text="Send"
-            android:textSize="16sp"
-            android:padding="10dp"
+            android:textSize="20sp"
+            android:padding="5dp"
+            android:backgroundTint="#FF9800"
             android:layout_marginLeft="10dp"/>
     </LinearLayout>
 

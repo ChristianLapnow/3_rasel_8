@@ -2,11 +2,18 @@ package com.example.androidexample;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.java_websocket.handshake.ServerHandshake;
 
@@ -19,6 +26,7 @@ import java.util.Iterator;
 public class ChatActivity extends AppCompatActivity implements WebSocketListener{
 
     private Button sendBtn;
+    private Button clearBtn;
     private EditText msgEtx;
     private TextView msgTv;
 
@@ -29,6 +37,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketListener
 
         /* initialize UI elements */
         sendBtn = (Button) findViewById(R.id.sendBtn);
+        clearBtn = (Button) findViewById(R.id.chat_clear_button);
         msgEtx = (EditText) findViewById(R.id.msgEdt);
         msgTv = (TextView) findViewById(R.id.tx1);
 
@@ -46,6 +55,11 @@ public class ChatActivity extends AppCompatActivity implements WebSocketListener
                 Log.d("ExceptionSendMessage:", e.getMessage().toString());
             }
         });
+
+        /* clear button listener */
+        clearBtn.setOnClickListener(v -> {
+            msgTv.setText("The conversation will appear here:");
+        });
     }
 
 
@@ -61,9 +75,25 @@ public class ChatActivity extends AppCompatActivity implements WebSocketListener
          * is used to post a runnable to the UI thread's message queue, allowing UI updates
          * to occur safely from a background or non-UI thread.
          */
+
+
         runOnUiThread(() -> {
-            String s = msgTv.getText().toString();
-            msgTv.setText(s + "\n"+message);
+            CharSequence newMsgSpannable = makeSpannableMessage(message);
+
+            CharSequence s = msgTv.getText();
+            SpannableStringBuilder builder;
+            if (s instanceof SpannableStringBuilder) {
+                builder = (SpannableStringBuilder) s;
+            } else {
+                builder = new SpannableStringBuilder(s);
+            }
+
+            if (builder.length() > 0 )
+                builder.append("\n");
+
+            builder.append(newMsgSpannable);
+            msgTv.setText(builder, TextView.BufferType.SPANNABLE); // preserve spans
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         });
     }
 
@@ -89,4 +119,22 @@ public class ChatActivity extends AppCompatActivity implements WebSocketListener
 
     @Override
     public void onWebSocketError(Exception ex) {}
+
+    private CharSequence makeSpannableMessage(String message){
+        SpannableStringBuilder spannable = new SpannableStringBuilder();
+        // Color just the name of the sender
+        int start = 0; //Start of message
+        int end = message.indexOf(":"); // end color at colin
+        String justName = message.substring(start, end);
+        String justMessage = message.substring(end);
+
+        spannable.append(justName);
+        spannable.setSpan(
+                new ForegroundColorSpan(Color.parseColor("#ff7105")),
+                start, end,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        );
+        spannable.append(justMessage);
+        return spannable;
+    }
 }
