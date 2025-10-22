@@ -1,0 +1,32 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end"
+
+before_script:
+  - export MAVEN_OPTS="-Xmx1024m"
+
+build:
+  image: maven:3.8.4
+  stage: build
+  script:
+    - cd Backend/
+    - mvn $MAVEN_CLI_OPTS clean package
+  artifacts:
+    paths:
+      - Backend/target/*.jar
+
+deploy:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - apk add --no-cache openssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H coms-3090-053.class.las.iastate.edu >> ~/.ssh/known_hosts
+    - scp -o StrictHostKeyChecking=no target/*.jar tbraico@coms-3090-053.class.las.iastate.edu:/opt/cinematch/cinematch.jar
+    - ssh -o StrictHostKeyChecking=no tbraico@coms-3090-053.class.las.iastate.edu "sudo systemctl restart cinematch.service"
+  only:
+    - main
