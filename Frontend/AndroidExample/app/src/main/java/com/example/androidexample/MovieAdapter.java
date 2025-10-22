@@ -2,6 +2,7 @@ package com.example.androidexample;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,12 +14,17 @@ import android.widget.Toast;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MovieAdapter extends BaseAdapter {
 
-    private Context context;
-    private ArrayList<Movie> movies;
+    private final Context context;
+    private final ArrayList<Movie> movies;
 
     public MovieAdapter(Context context, ArrayList<Movie> movies) {
         this.context = context;
@@ -48,23 +54,27 @@ public class MovieAdapter extends BaseAdapter {
 
         TextView titleGenreText = convertView.findViewById(R.id.movie_title_genre);
         TextView descriptionText = convertView.findViewById(R.id.movie_description);
-        Button removeButton = convertView.findViewById(R.id.remove_movie_btn); // 👈 Make sure this matches the ID in item_movie.xml
+        Button favoriteButton = convertView.findViewById(R.id.favorite_movie_btn);
+        Button removeButton = convertView.findViewById(R.id.remove_movie_btn);
 
         Movie movie = movies.get(position);
         titleGenreText.setText(movie.getTitle() + " - " + movie.getGenre());
         descriptionText.setText(movie.getDescription());
 
-        // 👇 Step 2: Show or hide description + button based on expanded state
+        // Expand/collapse functionality
         descriptionText.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
+        favoriteButton.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
         removeButton.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
 
-        // ✅ Expand/collapse movie details when clicked
         convertView.setOnClickListener(v -> {
             movie.setExpanded(!movie.isExpanded());
             notifyDataSetChanged();
         });
 
-        // 🗑 Delete movie when the button is clicked
+        // Add to favorites button
+        favoriteButton.setOnClickListener(v -> addMovieToFavorites(movie));
+
+        // Delete movie button
         removeButton.setOnClickListener(v -> {
             new AlertDialog.Builder(context)
                     .setTitle("Remove Movie")
@@ -76,38 +86,102 @@ public class MovieAdapter extends BaseAdapter {
 
         return convertView;
     }
+
+    /**
+     * Adds a movie to the user's favorites list (sends POST request to backend)
+     */
+
+    private void addMovieToFavorites(Movie movie) {
+        try {
+            // Build the JSON body
+            JSONObject json = new JSONObject();
+            json.put("title", movie.getTitle() != null ? movie.getTitle() : "Untitled");
+            json.put("director", movie.getDirector() != null ? movie.getDirector() : "Unknown");
+            json.put("genre", movie.getGenre() != null ? movie.getGenre() : "Unknown");
+            json.put("description", movie.getDescription() != null ? movie.getDescription() : "No description");
+
+            String url = ApiConfig.ADD_FAVORITE_MOVIE;
+
+            Log.d("ADD_FAVORITE", "POST URL: " + url);
+            Log.d("ADD_FAVORITE", "Request JSON: " + json.toString());
+
+            JsonObjectRequest request = new JsonObjectRequest(
+                    Request.Method.POST,
+                    url,
+                    json,
+                    response -> {
+                        Log.d("ADD_FAVORITE", "Response: " + response.toString());
+                        Toast.makeText(context, "\"" + movie.getTitle() + "\" added to favorites!", Toast.LENGTH_SHORT).show();
+                    },
+                    error -> {
+                        error.printStackTrace();
+
+                        String message = "Failed to add favorite";
+                        if (error.networkResponse != null) {
+                            int code = error.networkResponse.statusCode;
+                            String data = new String(error.networkResponse.data);
+                            Log.e("ADD_FAVORITE", "Error code: " + code);
+                            Log.e("ADD_FAVORITE", "Error data: " + data);
+
+                            if (code == 400) message = "Movie already in favorites!";
+                            if (code == 404) message = "Movie not found!";
+                            if (code == 500) message = "Server error — check backend!";
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+                    }
+            ) {
+                @Override
+                public Map<String, String> getHeaders() {
+                    Map<String, String> headers = new HashMap<>();
+                    headers.put("Content-Type", "application/json");
+                    return headers;
+                }
+            };
+
+            request.setShouldCache(false);
+            VolleySingleton.getInstance(context).addToRequestQueue(request);
+
+        } catch (JSONException e) {
+            e.printStackTrace();
+            Toast.makeText(context, "Error creating favorite JSON", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+
+
+    /**
+     * Deletes a movie from the backend
+     */
     private void deleteMovieFromBackend(int movieId, int position) {
         if (movieId == -1) {
             Toast.makeText(context, "Invalid movie ID. Cannot delete.", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // 🛑 Ask the user before deleting
-        new AlertDialog.Builder(context)
-                .setTitle("Remove Movie")
-                .setMessage("Are you sure you want to delete this movie?")
-                .setPositiveButton("Yes", (dialog, which) -> {
+        String url = ApiConfig.DELETE_MOVIE_BY_ID + movieId;
 
-                    String url = ApiConfig.DELETE_MOVIE_BY_ID + movieId;
+        Log.d("DELETE_MOVIE", "URL: " + url);
 
-                    JsonObjectRequest deleteRequest = new JsonObjectRequest(
-                            Request.Method.DELETE,
-                            url,
-                            null,
-                            response -> {
-                                Toast.makeText(context, "Movie deleted successfully", Toast.LENGTH_SHORT).show();
-                                movies.remove(position);
-                                notifyDataSetChanged();
-                            },
-                            error -> {
-                                error.printStackTrace();
-                                Toast.makeText(context, "Failed to delete movie", Toast.LENGTH_SHORT).show();
-                            }
-                    );
+        JsonObjectRequest deleteRequest = new JsonObjectRequest(
+                Request.Method.DELETE,
+                url,
+                null,
+                response -> {
+                    Toast.makeText(context, "Movie deleted successfully", Toast.LENGTH_SHORT).show();
+                    movies.remove(position);
+                    notifyDataSetChanged();
+                },
+                error -> {
+                    error.printStackTrace();
+                    if (error.networkResponse != null) {
+                        Log.e("DELETE_MOVIE", "Error code: " + error.networkResponse.statusCode);
+                        Log.e("DELETE_MOVIE", "Error data: " + new String(error.networkResponse.data));
+                    }
+                    Toast.makeText(context, "Failed to delete movie", Toast.LENGTH_SHORT).show();
+                }
+        );
 
-                    VolleySingleton.getInstance(context).addToRequestQueue(deleteRequest);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        deleteRequest.setShouldCache(false);
+        VolleySingleton.getInstance(context).addToRequestQueue(deleteRequest);
     }
 }

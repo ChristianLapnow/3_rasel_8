@@ -23,7 +23,18 @@
         android:layout_marginTop="4dp"
         android:text="Movie description will go here." />
 
-    <!-- 🗑 Remove Movie button (hidden by default) -->
+    <!-- ❤️ Favorite button (hidden by default) -->
+    <Button
+        android:id="@+id/favorite_movie_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Favorite ❤️"
+        android:visibility="gone"
+        android:layout_marginTop="4dp"
+        android:backgroundTint="@android:color/holo_orange_light"
+        android:textColor="@android:color/white" />
+
+    <!-- Remove Movie button (hidden by default) -->
     <Button
         android:id="@+id/remove_movie_btn"
         android:layout_width="wrap_content"
@@ -33,5 +44,4 @@
         android:textColor="@android:color/white"
         android:backgroundTint="@android:color/holo_red_dark"
         android:layout_marginTop="6dp" />
-
 </LinearLayout>

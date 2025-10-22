@@ -52,16 +52,8 @@ public class SignupPage extends AppCompatActivity {
         emailTxt = findViewById(R.id.email_text);
         backButton = findViewById(R.id.signup_back_btn);
 
-        /* click listener on back button pressed */
-        backButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                // when back button is pressed, use intent to switch to Main Activity
-                Intent intent = new Intent(SignupPage.this, MainActivity.class);
-                startActivity(intent);  // go to MainActivity
-            }
-        });
+        /* back button goes back to main homepage */
+        backButton.setOnClickListener(v -> finish());
 
         /* typing listener on usernameEditText typed in */
         usernameEditText.setOnKeyListener(new View.OnKeyListener() {

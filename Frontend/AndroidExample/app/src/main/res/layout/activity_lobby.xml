@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:gravity="center"
+    android:background="#FAF5FF">
+
+    <TextView
+        android:id="@+id/lobby_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Waiting for others..."
+        android:textSize="18sp"
+        android:gravity="center"
+        android:layout_marginBottom="24dp"/>
+
+    <Button
+        android:id="@+id/start_btn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🚀 Start Matching"/>
+
+    <Button
+        android:id="@+id/leave_btn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="⬅️ Leave Lobby"
+        android:layout_marginTop="12dp"/>
+
+</LinearLayout>

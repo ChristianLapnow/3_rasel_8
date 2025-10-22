@@ -21,6 +21,9 @@
             android:name=".LoginActivity"
             android:exported="false" />
         <activity
+            android:name=".ProfileActivity"
+            android:exported="false" />/>
+        <activity
             android:name=".UpdateInfoActivity"
             android:exported="false" />
         <activity
@@ -33,11 +36,33 @@
             android:name=".AddMovieActivity"
             android:exported="false" />
         <activity
+            android:name=".FriendsHome"
+            android:exported="false" />
+        <activity
+            android:name=".FriendsAdd"
+            android:exported="false" />
+        <activity
+            android:name=".FriendsRequests"
+            android:exported="false" />
+        <activity
         android:name=".AccountInfoActivity"
         android:exported="false" />
+        <activity android:name=".LobbyActivity"
+            android:exported="true"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+        <activity
+            android:name=".SwipeMoviesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".GroupCreateActivity"
+            android:exported="false" />
+        <activity
+            android:name=".FriendsList"
+            android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
+
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
