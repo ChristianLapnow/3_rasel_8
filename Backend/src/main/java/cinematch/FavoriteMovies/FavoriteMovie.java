@@ -39,8 +39,8 @@ public class FavoriteMovie {
 
     private String description;
 
-    //TODO later
-    //@ManyToOne(mappedBy = User_.FAVORITE)
-    //private User user;
+    @ManyToOne
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
 }
