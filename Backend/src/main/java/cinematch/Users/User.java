@@ -6,6 +6,7 @@ import cinematch.Friends.Friendship_;
 import cinematch.Friends.FriendRequest;
 import cinematch.Friends.FriendRequest_;
 
+import cinematch.LikedMovies.LikedMovie;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -71,5 +72,8 @@ public class User {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<FavoriteMovie> favoriteMovies;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<LikedMovie> likedMovies;
 
 }
