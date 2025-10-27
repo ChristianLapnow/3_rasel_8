@@ -57,7 +57,6 @@ public class User {
 
     private String password;
 
-    // non-owning side
     @JsonIgnore
     @ManyToMany(mappedBy=Friendship_.USERS)
     private Set<Friendship> friendships;
@@ -69,5 +68,8 @@ public class User {
     @JsonIgnore
     @OneToMany(mappedBy=FriendRequest_.RECIPIENT)
     private Set<FriendRequest> recievedFriendRequests;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<FavoriteMovie> favoriteMovies;
 
 }
