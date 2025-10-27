@@ -58,7 +58,6 @@ public class User {
 
     private String password;
 
-    // non-owning side
     @JsonIgnore
     @ManyToMany(mappedBy=Friendship_.USERS)
     private Set<Friendship> friendships;
