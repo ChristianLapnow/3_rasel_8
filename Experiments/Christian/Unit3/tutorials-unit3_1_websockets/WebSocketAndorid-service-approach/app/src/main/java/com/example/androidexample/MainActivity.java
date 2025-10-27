@@ -1,76 +1,73 @@
 package com.example.androidexample;
 
 import androidx.appcompat.app.AppCompatActivity;
-
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Toast;
 
-public class MainActivity extends AppCompatActivity{
+public class MainActivity extends AppCompatActivity {
 
-    private Button connectBtn1, connectBtn2, backBtn1, backBtn2;
-    private EditText serverEtx1, usernameEtx1, serverEtx2, usernameEtx2;
+    private EditText serverEdt, unameEdt, serverEdt2, unameEdt2;
+    private Button connectBtn, backBtn, connectBtn2, backBtn2;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        /* initialize UI elements */
-        connectBtn1 = (Button) findViewById(R.id.connectBtn);
-        connectBtn2 = (Button) findViewById(R.id.connectBtn2);
-        backBtn1 = (Button) findViewById(R.id.backBtn);
-        backBtn2 = (Button) findViewById(R.id.backBtn2);
-        serverEtx1 = (EditText) findViewById(R.id.serverEdt);
-        usernameEtx1 = (EditText) findViewById(R.id.unameEdt);
-        serverEtx2 = (EditText) findViewById(R.id.serverEdt2);
-        usernameEtx2 = (EditText) findViewById(R.id.unameEdt2);
+        // Initialize UI
+        serverEdt = findViewById(R.id.serverEdt);
+        unameEdt = findViewById(R.id.unameEdt);
+        connectBtn = findViewById(R.id.connectBtn);
+        backBtn = findViewById(R.id.backBtn);
 
-        /* connect1 button listener */
-        connectBtn1.setOnClickListener(view -> {
-            String serverUrl = serverEtx1.getText().toString() + usernameEtx1.getText().toString();
+        serverEdt2 = findViewById(R.id.serverEdt2);
+        unameEdt2 = findViewById(R.id.unameEdt2);
+        connectBtn2 = findViewById(R.id.connectBtn2);
+        backBtn2 = findViewById(R.id.backBtn2);
 
-            // start Websocket service with key "chat1"
-            Intent serviceIntent = new Intent(this, WebSocketService.class);
-            serviceIntent.setAction("CONNECT");
-            serviceIntent.putExtra("key", "chat1");
-            serviceIntent.putExtra("url", serverUrl);
-            startService(serviceIntent);
+        // Server 1 connect button
+        connectBtn.setOnClickListener(v -> {
+            String serverUrl = serverEdt.getText().toString().trim();
+            String username = unameEdt.getText().toString().trim();
 
-            // got to chat activity #1
+            if (username.isEmpty()) {
+                Toast.makeText(this, "Please enter username for Server 1", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
             Intent intent = new Intent(this, ChatActivity1.class);
+            intent.putExtra("serverUrl", serverUrl);
+            intent.putExtra("username", username);
             startActivity(intent);
         });
 
-        /* connect2 button listener */
-        connectBtn2.setOnClickListener(view -> {
-            String serverUrl = serverEtx2.getText().toString() + usernameEtx2.getText().toString();
+        // Server 1 back button
+        backBtn.setOnClickListener(v -> {
+            Toast.makeText(this, "Back to Chat Server 1", Toast.LENGTH_SHORT).show();
+        });
 
-            // start Websocket service with key "chat2"
-            Intent serviceIntent = new Intent(this, WebSocketService.class);
-            serviceIntent.setAction("CONNECT");
-            serviceIntent.putExtra("key", "chat2");
-            serviceIntent.putExtra("url", serverUrl);
-            startService(serviceIntent);
+        // Server 2 connect button
+        connectBtn2.setOnClickListener(v -> {
+            String serverUrl = serverEdt2.getText().toString().trim();
+            String username = unameEdt2.getText().toString().trim();
 
-            // got to chat activity #2
+            if (username.isEmpty()) {
+                Toast.makeText(this, "Please enter username for Server 2", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
             Intent intent = new Intent(this, ChatActivity2.class);
+            intent.putExtra("serverUrl", serverUrl);
+            intent.putExtra("username", username);
             startActivity(intent);
         });
 
-        /* back button listener */
-        backBtn1.setOnClickListener(view -> {
-            // got to chat activity
-            Intent intent = new Intent(this, ChatActivity1.class);
-            startActivity(intent);
-        });
-
-        /* back2 button listener */
-        backBtn2.setOnClickListener(view -> {
-            // got to chat activity
-            Intent intent = new Intent(this, ChatActivity2.class);
-            startActivity(intent);
+        // Server 2 back button
+        backBtn2.setOnClickListener(v -> {
+            Toast.makeText(this, "Back to Chat Server 2", Toast.LENGTH_SHORT).show();
         });
     }
 }
