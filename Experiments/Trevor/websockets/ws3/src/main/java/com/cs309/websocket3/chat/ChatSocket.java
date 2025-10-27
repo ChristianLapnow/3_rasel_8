@@ -71,26 +71,26 @@ public class ChatSocket {
 		String username = sessionUsernameMap.get(session);
 
         List<String> swearWords = List.of("bitch", "fuck", "ass");
+        for (String swearWord : swearWords) {
+            if (message.contains(swearWord)) {
+                logger.info("Found swear word: " + swearWord + ". Censoring it...");
+                message = message.replace(swearWord, Character.toString('*').repeat(swearWord.length()));
+            }
+        }
+
 
     // Direct message to a user using the format "@username <message>"
 		if (message.startsWith("@")) {
 			String destUsername = message.split(" ")[0].substring(1); 
 
-      // send the message to the sender and receiver
+          // send the message to the sender and receiver
 			sendMessageToPArticularUser(destUsername, "[DM] " + username + ": " + message);
 			sendMessageToPArticularUser(username, "[DM] " + username + ": " + message);
 
 		} 
-    else { // broadcast
-			broadcast(username + ": " + message);
-		}
-
-        for (String swearWord : swearWords) {
-            if (message.contains(swearWord)) {
-                message.replace(swearWord, Character.toString('*').repeat(swearWord.length()));
-            }
+        else { // broadcast
+            broadcast(username + ": " + message);
         }
-
 		// Saving chat history to repository
 		msgRepo.save(new Message(username, message));
 	}
