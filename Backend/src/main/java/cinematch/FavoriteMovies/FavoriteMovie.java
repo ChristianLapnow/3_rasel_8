@@ -20,27 +20,24 @@ import java.util.Set;
  * Movie class for interfacing with MariaDB via Hibernate ORM
  */
 
-
 @Entity
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
 public class FavoriteMovie {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String title;
-
     private String director;
-
     private String genre;
-
     private String description;
 
-    //TODO later
-    //@ManyToOne(mappedBy = User_.FAVORITE)
-    //private User user;
-
+    @ManyToOne
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 }
+
