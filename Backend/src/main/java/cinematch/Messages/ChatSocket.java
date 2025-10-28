@@ -1,5 +1,7 @@
 package cinematch.Messages;
 
+import cinematch.Friends.Friendship;
+import cinematch.Friends.FriendshipRepository;
 import jakarta.websocket.*;
 import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
@@ -9,141 +11,117 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 
 import java.io.IOException;
-import java.util.Hashtable;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
-@Controller      // this is needed for this to be an endpoint to springboot
-@ServerEndpoint(value = "/chat/{username}")  // this is Websocket url
+@Controller
+@ServerEndpoint("/chat/{friendshipId}/{username}")
 public class ChatSocket {
 
-  // cannot autowire static directly (instead we do it by the below
-  // method
 	private static MessageRepository msgRepo;
+	private static ChatRepository chatRepo;
+	private static FriendshipRepository friendshipRepo;
 
-	/*
-   * Grabs the MessageRepository singleton from the Spring Application
-   * Context.  This works because of the @Controller annotation on this
-   * class and because the variable is declared as static.
-   * There are other ways to set this. However, this approach is
-   * easiest.
-	 */
 	@Autowired
 	public void setMessageRepository(MessageRepository repo) {
-		msgRepo = repo;  // we are setting the static variable
+		msgRepo = repo;
 	}
 
-	// Store all socket session and their corresponding username.
-	private static Map<Session, String> sessionUsernameMap = new Hashtable<>();
-	private static Map<String, Session> usernameSessionMap = new Hashtable<>();
+	@Autowired
+	public void setChatRepository(ChatRepository repo) {
+		chatRepo = repo;
+	}
 
-	private final Logger logger = LoggerFactory.getLogger(ChatSocket.class);
+	@Autowired
+	public void setFriendshipRepository(FriendshipRepository repo) {
+		friendshipRepo = repo;
+	}
+
+	// Sessions isolated per friendship
+	private static Map<Long, Map<Session, String>> sessionsByFriendship = new HashMap<>();
+
+	private Logger logger = LoggerFactory.getLogger(ChatSocket.class);
 
 	@OnOpen
-	public void onOpen(Session session, @PathParam("username") String username) 
-      throws IOException {
+	public void onOpen(Session session,
+					   @PathParam("friendshipId") Long friendshipId,
+					   @PathParam("username") String username) throws IOException {
 
-		logger.info("Entered into Open");
+		logger.info("OPEN: user={} friendship={}", username, friendshipId);
 
-    // store connecting user information
-		sessionUsernameMap.put(session, username);
-		usernameSessionMap.put(username, session);
+		sessionsByFriendship.putIfAbsent(friendshipId, new HashMap<>());
+		sessionsByFriendship.get(friendshipId).put(session, username);
 
-		//Send chat history to the newly connected user
-		sendMessageToPArticularUser(username, getChatHistory());
-		
-    // broadcast that new user joined
-		String message = "User:" + username + " has Joined the Chat";
-		broadcast(message);
+		sendToSession(session, getChatHistory(friendshipId));
+
+		broadcast(friendshipId, "User " + username + " joined the chat");
 	}
-
 
 	@OnMessage
-	public void onMessage(Session session, String message) throws IOException {
+	public void onMessage(Session session,
+						  @PathParam("friendshipId") Long friendshipId,
+						  String message) throws IOException {
 
-		// Handle new messages
-		logger.info("Entered into Message: Got Message:" + message);
-		String username = sessionUsernameMap.get(session);
+		String username = sessionsByFriendship.get(friendshipId).get(session);
 
-    // Direct message to a user using the format "@username <message>"
-		if (message.startsWith("@")) {
-			String destUsername = message.split(" ")[0].substring(1); 
+		broadcast(friendshipId, username + ": " + message);
 
-      // send the message to the sender and receiver
-			sendMessageToPArticularUser(destUsername, "[DM] " + username + ": " + message);
-			sendMessageToPArticularUser(username, "[DM] " + username + ": " + message);
+		Chat chat = chatRepo.findByFriendshipId(friendshipId);
 
-		} 
-    else { // broadcast
-			broadcast(username + ": " + message);
+		if (chat == null) {
+			Friendship f = friendshipRepo.findById(friendshipId).orElse(null);
+			chat = new Chat();
+			chat.setFriendship(f);
+			chatRepo.save(chat);
 		}
 
-		// Saving chat history to repository
-		msgRepo.save(new Message(username, message));
-	}
+		msgRepo.save(new Message(username, message, chat));
 
+		logger.info("SAVED message for friendship {}", friendshipId);
+	}
 
 	@OnClose
-	public void onClose(Session session) throws IOException {
-		logger.info("Entered into Close");
+	public void onClose(Session session,
+						@PathParam("friendshipId") Long friendshipId) throws IOException {
 
-    // remove the user connection information
-		String username = sessionUsernameMap.get(session);
-		sessionUsernameMap.remove(session);
-		usernameSessionMap.remove(username);
+		String username = sessionsByFriendship.get(friendshipId).remove(session);
 
-    // broadcase that the user disconnected
-		String message = username + " disconnected";
-		broadcast(message);
+		broadcast(friendshipId, "User " + username + " left the chat");
+
+		if (sessionsByFriendship.get(friendshipId).isEmpty()) {
+			sessionsByFriendship.remove(friendshipId);
+		}
 	}
-
 
 	@OnError
 	public void onError(Session session, Throwable throwable) {
-		// Do error handling here
-		logger.info("Entered into Error");
-		throwable.printStackTrace();
+		logger.error("ERROR:", throwable);
 	}
 
+	private void broadcast(Long friendshipId, String message) {
+		Map<Session, String> groupSessions = sessionsByFriendship.get(friendshipId);
+		if (groupSessions == null) return;
 
-	private void sendMessageToPArticularUser(String username, String message) {
-		try {
-			usernameSessionMap.get(username).getBasicRemote().sendText(message);
-		} 
-    catch (IOException e) {
-			logger.info("Exception: " + e.getMessage().toString());
-			e.printStackTrace();
-		}
-	}
-
-
-	private void broadcast(String message) {
-		sessionUsernameMap.forEach((session, username) -> {
+		groupSessions.forEach((s, u) -> {
 			try {
-				session.getBasicRemote().sendText(message);
-			} 
-      catch (IOException e) {
-				logger.info("Exception: " + e.getMessage().toString());
-				e.printStackTrace();
-			}
-
+				s.getBasicRemote().sendText(message);
+			} catch (IOException ignored) {}
 		});
-
-	}
-	
-
-  // Gets the Chat history from the repository
-	private String getChatHistory() {
-		List<Message> messages = msgRepo.findAll();
-    
-    // convert the list to a string
-		StringBuilder sb = new StringBuilder();
-		if(messages != null && messages.size() != 0) {
-			for (Message message : messages) {
-				sb.append(message.getUserName() + ": " + message.getContent() + "\n");
-			}
-		}
-		return sb.toString();
 	}
 
-} // end of Class
+	private void sendToSession(Session session, String message) throws IOException {
+		session.getBasicRemote().sendText(message);
+	}
+
+	private String getChatHistory(Long friendshipId) {
+
+		Chat chat = chatRepo.findByFriendshipId(friendshipId);
+
+		if (chat == null || chat.getMessages() == null) return "";
+
+		return chat.getMessages()
+				.stream()
+				.map(m -> m.getUserName() + ": " + m.getContent())
+				.collect(Collectors.joining("\n"));
+	}
+}
