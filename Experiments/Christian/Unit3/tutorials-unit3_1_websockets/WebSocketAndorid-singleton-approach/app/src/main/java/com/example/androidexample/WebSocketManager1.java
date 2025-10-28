@@ -18,7 +18,7 @@ public class WebSocketManager1 {
 
     private static WebSocketManager1 instance;
     private MyWebSocketClient webSocketClient;
-    private WebSocketListener webSocketListener;
+    private WebSocketListener webSocketListener = null;
 
     private WebSocketManager1() {}
 

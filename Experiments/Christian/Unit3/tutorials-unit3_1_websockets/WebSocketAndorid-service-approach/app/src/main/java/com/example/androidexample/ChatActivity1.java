@@ -9,19 +9,22 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.Gravity;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
-
-import org.java_websocket.handshake.ServerHandshake;
 
 public class ChatActivity1 extends AppCompatActivity {
 
-    private Button sendBtn, backMainBtn;
+    private ImageButton sendBtn;
+    private Button backMainBtn;
     private EditText msgEtx;
-    private TextView msgTv;
+    private LinearLayout chatContainer;
     private static final String TAG = "ChatActivity1";
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,53 +32,69 @@ public class ChatActivity1 extends AppCompatActivity {
         setContentView(R.layout.activity_chat1);
         Log.d(TAG, "onCreate: ChatActivity1 initialized.");
 
-
         /* initialize UI elements */
-        sendBtn = (Button) findViewById(R.id.sendBtn);
-        backMainBtn = (Button) findViewById(R.id.backMainBtn);
-        msgEtx = (EditText) findViewById(R.id.msgEdt);
-        msgTv = (TextView) findViewById(R.id.tx1);
+        sendBtn = findViewById(R.id.sendBtn);
+        backMainBtn = findViewById(R.id.backMainBtn);
+        msgEtx = findViewById(R.id.msgEdt);
+        chatContainer = findViewById(R.id.chatContainer);
 
         /* send button listener */
         sendBtn.setOnClickListener(v -> {
             String message = msgEtx.getText().toString().trim();
-            // broadcast this message to the WebSocketService
-            // tag it with the key - to specify which WebSocketClient (connection) to send
-            // in this case: "chat1"
             if (message.isEmpty()) {
                 Log.w(TAG, "sendBtn clicked but message was empty.");
                 return;
             }
+
+            // add message bubble immediately
+            addMessageBubble(message, true);
+
+            // broadcast message to WebSocketService
             Intent intent = new Intent("SendWebSocketMessage");
             intent.putExtra("key", "chat1");
-            intent.putExtra("message", msgEtx.getText().toString());
+            intent.putExtra("message", message);
             LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
             Log.d(TAG, "Broadcast sent for message: " + message);
+
             msgEtx.setText("");
-            Log.d(TAG, "Message input cleared.");
         });
 
         /* back button listener */
         backMainBtn.setOnClickListener(view -> {
-            // got to chat activity
             Intent intent = new Intent(this, MainActivity.class);
             startActivity(intent);
             finish();
         });
     }
 
-    // For receiving messages
-    // only react to messages with tag "chat1"
-    private BroadcastReceiver messageReceiver = new BroadcastReceiver() {
+    // Add message bubble to chat container
+    private void addMessageBubble(String message, boolean isSent) {
+        TextView tv = new TextView(this);
+        tv.setText(message);
+        tv.setTextSize(16);
+        tv.setPadding(24, 16, 24, 16);
+        tv.setBackgroundResource(isSent ? R.drawable.chat_bubble_sent : R.drawable.chat_bubble_received);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(8, 8, 8, 8);
+        params.gravity = isSent ? Gravity.END : Gravity.START;
+        tv.setLayoutParams(params);
+
+        chatContainer.addView(tv);
+
+        ScrollView scrollView = findViewById(R.id.chatScrollView);
+        scrollView.post(() -> scrollView.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    // Receiver for WebSocket incoming messages
+    private final BroadcastReceiver messageReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             String key = intent.getStringExtra("key");
-            if ("chat1".equals(key)){
+            if ("chat1".equals(key)) {
                 String message = intent.getStringExtra("message");
-                runOnUiThread(() -> {
-                    String s = msgTv.getText().toString();
-                    msgTv.setText(s + "\n" + message);
-                });
+                runOnUiThread(() -> addMessageBubble(message, false));
             }
         }
     };
