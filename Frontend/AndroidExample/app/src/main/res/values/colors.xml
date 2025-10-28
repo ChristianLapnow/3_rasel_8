@@ -3,4 +3,8 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="error">#ED0C0C</color>
+    <color name="purple_primary">#9D4EDD</color>
+    <color name="purple_light">#C77DFF</color>
+    <color name="pink_gradient_end">#FF4FD8</color>
+
 </resources>

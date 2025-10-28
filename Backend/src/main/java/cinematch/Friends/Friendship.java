@@ -1,20 +1,10 @@
 package cinematch.Friends;
 
+import cinematch.Messages.Chat;
 import cinematch.Users.User;
 import cinematch.Friends.FriendshipType;
 
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Id;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.ManyToMany;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.EnumType;
+import jakarta.persistence.*;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -66,6 +56,9 @@ public class Friendship {
 
     @Enumerated(EnumType.ORDINAL)
     private FriendshipType type;
+
+    @OneToOne(mappedBy = "friendship", cascade = CascadeType.ALL)
+    private Chat chat;
 
     public Friendship(List<User> users) {
         if (users.size() < 2) {
