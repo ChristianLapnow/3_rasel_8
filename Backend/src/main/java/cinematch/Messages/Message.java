@@ -29,9 +29,15 @@ public class Message {
 	
 	
 	public Message() {};
-	
-	public Message(String userName, String content) {
-		this.userName = userName;
-		this.content = content;
-	}
+
+    @ManyToOne
+    @JoinColumn(name = "chat_id")
+    private Chat chat;
+
+    public Message(String userName, String content, Chat chat) {
+        this.userName = userName;
+        this.content = content;
+        this.chat = chat;
+    }
+
 }
