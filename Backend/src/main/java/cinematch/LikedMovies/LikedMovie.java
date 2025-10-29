@@ -1,23 +1,28 @@
 package cinematch.LikedMovies;
 
 import cinematch.Movies.Movie;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import cinematch.Users.User;
+import jakarta.persistence.*;
+import lombok.*;
 
+@Entity
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
 public class LikedMovie {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Long id;
 
-    private String title;
+    // Each liked entry references one movie
+    @ManyToOne
+    @JoinColumn(name = "movie_id", nullable = false)
+    private Movie movie;
 
-    private String director;
-
-    private String genre;
-
-    private String description;
-
-    //TODO Implement relation between User and Liked Movies
+    // Each liked entry references one user
+    @ManyToOne
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 }
