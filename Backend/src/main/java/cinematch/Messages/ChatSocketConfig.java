@@ -1,8 +1,4 @@
-<<<<<<<< HEAD:Backend/src/main/java/cinematch/Messages/chat/ChatSocketConfig.java
-package cinematch.Messages.chat;
-========
 package cinematch.Messages;
->>>>>>>> origin/main:Backend/src/main/java/cinematch/Messages/ChatSocketConfig.java
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
