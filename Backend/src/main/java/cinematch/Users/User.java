@@ -6,6 +6,7 @@ import cinematch.Friends.Friendship_;
 import cinematch.Friends.FriendRequest;
 import cinematch.Friends.FriendRequest_;
 
+import cinematch.LikedMovies.LikedMovie;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -57,7 +58,6 @@ public class User {
 
     private String password;
 
-    // non-owning side
     @JsonIgnore
     @ManyToMany(mappedBy=Friendship_.USERS)
     private Set<Friendship> friendships;
@@ -71,5 +71,11 @@ public class User {
     private Set<FriendRequest> recievedFriendRequests;
 
     private String avatarUrl;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<FavoriteMovie> favoriteMovies;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<LikedMovie> likedMovies;
 
 }

@@ -91,10 +91,26 @@ public class LoginActivity extends AppCompatActivity {
                     finish();
                 },
                 error -> {
-                    String msg = "⚠️ Login failed. Check credentials or network.";
-                    if (error.networkResponse != null && error.networkResponse.data != null) {
-                        msg += " " + new String(error.networkResponse.data);
+                    String msg;
+
+                    if (error.networkResponse == null) {
+                        // No response = server unreachable or network problem
+                        msg = "⚠️ Cannot reach server. Please check your internet or try again later.";
+                    } else {
+                        int statusCode = error.networkResponse.statusCode;
+                        if (statusCode >= 500) {
+                            // Server returned a 5xx error
+                            msg = "⚠️ Server is currently down or not responding. Please try again later.";
+                        } else if (statusCode == 404) {
+                            msg = "⚠️ Login service not found (404). Please contact support.";
+                        } else {
+                            msg = "⚠️ Login failed. Check credentials or network.";
+                            if (error.networkResponse.data != null) {
+                                msg += " " + new String(error.networkResponse.data);
+                            }
+                        }
                     }
+
                     Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
                     error.printStackTrace();
                 }

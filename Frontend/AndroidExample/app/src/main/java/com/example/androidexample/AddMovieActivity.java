@@ -17,6 +17,7 @@ import com.android.volley.toolbox.JsonObjectRequest;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+
 public class AddMovieActivity extends AppCompatActivity {
 
     private EditText titleEditText, genreEditText, descriptionEditText;
