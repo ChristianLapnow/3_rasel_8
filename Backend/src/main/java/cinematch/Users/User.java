@@ -70,4 +70,6 @@ public class User {
     @OneToMany(mappedBy=FriendRequest_.RECIPIENT)
     private Set<FriendRequest> recievedFriendRequests;
 
+    private String avatarUrl;
+
 }
