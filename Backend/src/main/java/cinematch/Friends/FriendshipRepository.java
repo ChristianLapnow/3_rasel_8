@@ -21,4 +21,6 @@ public interface FriendshipRepository extends JpaRepository<Friendship, Long> {
 
     // Delets the Friendship of the given id
     void deleteById(int id);
+
+    List<Friendship> findAllByUsersContaining(User user);
 }

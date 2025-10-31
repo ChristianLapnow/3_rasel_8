@@ -27,7 +27,7 @@ public class FriendsHome extends AppCompatActivity implements View.OnClickListen
         AddFriendsBtn.setOnClickListener(this);
         FriendRequestsBtn.setOnClickListener(this);
         FriendsListBtn.setOnClickListener(this);
-        backBtn.setOnClickListener(v -> finish());
+        backBtn.setOnClickListener(Lv -> finish());
     }
 
     @Override
