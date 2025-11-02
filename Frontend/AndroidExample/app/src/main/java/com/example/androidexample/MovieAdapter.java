@@ -2,6 +2,7 @@ package com.example.androidexample;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -61,7 +62,6 @@ public class MovieAdapter extends BaseAdapter {
         titleGenreText.setText(movie.getTitle() + " - " + movie.getGenre());
         descriptionText.setText(movie.getDescription());
 
-        // Expand/collapse functionality
         descriptionText.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
         favoriteButton.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
         removeButton.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
@@ -71,10 +71,8 @@ public class MovieAdapter extends BaseAdapter {
             notifyDataSetChanged();
         });
 
-        // Add to favorites button
         favoriteButton.setOnClickListener(v -> addMovieToFavorites(movie));
 
-        // Delete movie button
         removeButton.setOnClickListener(v -> {
             new AlertDialog.Builder(context)
                     .setTitle("Remove Movie")
@@ -87,18 +85,24 @@ public class MovieAdapter extends BaseAdapter {
         return convertView;
     }
 
-    /**
-     * Adds a movie to the user's favorites list (sends POST request to backend)
-     */
 
+    /**
+     * ✅ Adds a movie to the user's favorites list (POST request)
+     */
     private void addMovieToFavorites(Movie movie) {
         try {
-            // Build the JSON body
+            // ✅ Get logged-in username from SharedPreferences
+            SharedPreferences prefs = context.getSharedPreferences("MyAppPrefs", Context.MODE_PRIVATE);
+            String currentUser = prefs.getString("username", "UnknownUser");
+
+            // ✅ Build JSON body required by backend
             JSONObject json = new JSONObject();
-            json.put("title", movie.getTitle() != null ? movie.getTitle() : "Untitled");
-            json.put("director", movie.getDirector() != null ? movie.getDirector() : "Unknown");
-            json.put("genre", movie.getGenre() != null ? movie.getGenre() : "Unknown");
-            json.put("description", movie.getDescription() != null ? movie.getDescription() : "No description");
+            json.put("id", 0); // Backend requires id field, 0 = create new
+            json.put("title", movie.getTitle());
+            json.put("director", movie.getDirector());
+            json.put("genre", movie.getGenre());
+            json.put("description", movie.getDescription());
+            json.put("user", currentUser); // ✅ Needed for unique favorites per user
 
             String url = ApiConfig.ADD_FAVORITE_MOVIE;
 
@@ -115,7 +119,6 @@ public class MovieAdapter extends BaseAdapter {
                     },
                     error -> {
                         error.printStackTrace();
-
                         String message = "Failed to add favorite";
                         if (error.networkResponse != null) {
                             int code = error.networkResponse.statusCode;
@@ -150,7 +153,7 @@ public class MovieAdapter extends BaseAdapter {
 
 
     /**
-     * Deletes a movie from the backend
+     * Deletes a movie from backend storage
      */
     private void deleteMovieFromBackend(int movieId, int position) {
         if (movieId == -1) {
