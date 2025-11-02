@@ -24,7 +24,7 @@ public class LikedMovieController {
 
     @GetMapping("/{userId}")
     public List<LikedMovie> getLikedMovies(@PathVariable int userId) {
-        return likedMovieRepository.findByUserId(userId);
+        return likedMovieRepository.findByUser_Id(userId);
     }
 
     @PostMapping("/{userId}/add/{movieId}")
