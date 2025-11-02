@@ -6,5 +6,5 @@ import java.util.List;
 
 @Repository
 public interface LikedMovieRepository extends JpaRepository<LikedMovie, Long> {
-    List<LikedMovie> findByUserId(int userId);
+    List<LikedMovie> findByUser_Id(int userId);
 }
