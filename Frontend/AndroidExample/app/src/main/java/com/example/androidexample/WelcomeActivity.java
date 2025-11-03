@@ -117,6 +117,9 @@ public class WelcomeActivity extends AppCompatActivity {
             case "avatar3":
                 avatarImage.setImageResource(R.drawable.avatar3);
                 break;
+            case "avatar4":
+                avatarImage.setImageResource(R.drawable.avatar4);
+                break;
             default:
                 avatarImage.setImageResource(R.drawable.avatar1);
         }
