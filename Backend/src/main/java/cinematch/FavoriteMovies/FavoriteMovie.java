@@ -4,6 +4,7 @@ import cinematch.Friends.Friendship;
 import cinematch.Friends.Friendship_;
 import cinematch.Users.User;
 import cinematch.Users.User_;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -38,6 +39,7 @@ public class FavoriteMovie {
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnore
     private User user;
 
 }
