@@ -70,9 +70,11 @@ public class User {
     @OneToMany(mappedBy=FriendRequest_.RECIPIENT)
     private Set<FriendRequest> recievedFriendRequests;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<FavoriteMovie> favoriteMovies;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<LikedMovie> likedMovies;
 

@@ -45,6 +45,7 @@ public class Friendship {
 
     // owning side
     @ManyToMany
+    @JsonIgnore
     private Set<User> users;
 
     @JsonIgnore
