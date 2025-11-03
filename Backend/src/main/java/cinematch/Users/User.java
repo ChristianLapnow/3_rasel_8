@@ -58,6 +58,8 @@ public class User {
 
     private String password;
 
+    private String avatarUrl;
+
     @JsonIgnore
     @ManyToMany(mappedBy=Friendship_.USERS)
     private Set<Friendship> friendships;
@@ -70,11 +72,11 @@ public class User {
     @OneToMany(mappedBy=FriendRequest_.RECIPIENT)
     private Set<FriendRequest> recievedFriendRequests;
 
-    private String avatarUrl;
-
+    @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<FavoriteMovie> favoriteMovies;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<LikedMovie> likedMovies;
 
