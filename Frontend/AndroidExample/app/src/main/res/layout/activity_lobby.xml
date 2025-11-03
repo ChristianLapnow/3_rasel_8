@@ -1,32 +1,148 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/lobby_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:gravity="center_horizontal"
     android:padding="24dp"
-    android:gravity="center"
-    android:background="#FAF5FF">
+    android:background="@drawable/lobby_background"
+    tools:context=".LobbyActivity">
 
+    <!-- Title -->
     <TextView
-        android:id="@+id/lobby_info"
-        android:layout_width="match_parent"
+        android:id="@+id/lobby_title"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Waiting for others..."
-        android:textSize="18sp"
-        android:gravity="center"
+        android:text="Lobby"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:textColor="@android:color/black"
+        android:layout_marginTop="32dp"
+        android:layout_marginBottom="4dp"/>
+
+    <!-- Group Code -->
+    <TextView
+        android:id="@+id/lobby_group_code"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Group Code: WXYZ"
+        android:textSize="16sp"
+        android:textColor="@android:color/black"
         android:layout_marginBottom="24dp"/>
 
+    <!-- Tabs -->
+    <LinearLayout
+        android:id="@+id/tabs_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:background="@drawable/tab_background">
+
+        <Button
+            android:id="@+id/btn_users"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Users"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:textColor="@android:color/white"/>
+
+        <Button
+            android:id="@+id/btn_chat"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Chat"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:textColor="@android:color/white"/>
+    </LinearLayout>
+
+    <!-- CONTENT AREA -->
+    <FrameLayout
+        android:id="@+id/lobby_content_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="16dp">
+
+        <!-- Users list -->
+        <ScrollView
+            android:id="@+id/users_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="visible">
+
+            <LinearLayout
+                android:id="@+id/users_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="8dp"
+                tools:listitem="@layout/item_lobby_user"/>
+        </ScrollView>
+
+        <!-- Chat view -->
+        <LinearLayout
+            android:id="@+id/chat_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/chat_area"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@android:color/white"
+                android:padding="8dp"
+                android:text="Admin User has joined the chat!"
+                android:scrollbars="vertical"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/chat_input_bg"
+                android:padding="4dp">
+
+                <EditText
+                    android:id="@+id/chat_input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Type a message..."
+                    android:background="@null"
+                    android:padding="8dp"/>
+
+                <ImageButton
+                    android:id="@+id/chat_send_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:src="@android:drawable/ic_menu_send"
+                    android:background="@null"
+                    android:contentDescription="Send"/>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Bottom buttons -->
     <Button
         android:id="@+id/start_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="🚀 Start Matching"/>
+        android:text="Start Swiping →"
+        android:layout_marginTop="8dp"/>
 
     <Button
         android:id="@+id/leave_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="⬅️ Leave Lobby"
-        android:layout_marginTop="12dp"/>
-
+        android:text="Leave Group"
+        android:layout_marginTop="8dp"
+        android:backgroundTint="#E0E0E0"/>
 </LinearLayout>
