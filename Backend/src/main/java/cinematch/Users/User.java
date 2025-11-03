@@ -78,6 +78,7 @@ public class User {
     @OneToMany(mappedBy=Review_.USER)
     private Set<Review> reviews;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<FavoriteMovie> favoriteMovies;
 
