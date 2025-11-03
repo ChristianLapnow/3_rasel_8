@@ -17,7 +17,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @SpringBootApplication
 @EnableJpaRepositories(basePackages = "cinematch")
 @EntityScan(basePackages = "cinematch")
-class Main {
+public class Main {
 
     public static void main(String[] args) {
         SpringApplication.run(Main.class, args);

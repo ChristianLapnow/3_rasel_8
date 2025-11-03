@@ -1,19 +1,13 @@
 package cinematch.FavoriteMovies;
 
-import cinematch.Friends.Friendship;
-import cinematch.Friends.Friendship_;
+
 import cinematch.Movies.Movie;
 import cinematch.Users.User;
-import cinematch.Users.User_;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.util.Set;
 
 
 /**

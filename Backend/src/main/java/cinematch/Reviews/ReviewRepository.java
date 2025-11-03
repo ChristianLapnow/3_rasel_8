@@ -1,9 +1,6 @@
 package cinematch.Reviews;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.transaction.annotation.Transactional;
-
-import cinematch.Reviews.Review;
 import cinematch.Users.User;
 import cinematch.Movies.Movie;
 

@@ -1,10 +1,5 @@
 package cinematch.Reviews;
 
-import cinematch.Reviews.Review;
-
-import cinematch.Reviews.SetCommentRequest;
-import cinematch.Reviews.SetStarsRequest;
-
 import cinematch.Users.UserRepository;
 import cinematch.Users.User;
 
@@ -12,10 +7,6 @@ import cinematch.Movies.Movie;
 import cinematch.Movies.MovieRepository;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.stream.Collectors;
 
 import jakarta.transaction.Transactional;
 
