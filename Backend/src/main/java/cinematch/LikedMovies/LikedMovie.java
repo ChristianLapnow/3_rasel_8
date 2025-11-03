@@ -2,6 +2,7 @@ package cinematch.LikedMovies;
 
 import cinematch.Movies.Movie;
 import cinematch.Users.User;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -24,5 +25,6 @@ public class LikedMovie {
     // Each liked entry references one user
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnore
     private User user;
 }
