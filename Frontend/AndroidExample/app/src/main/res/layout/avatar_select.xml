@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="#9D4EDD">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Choose Your Avatar"
+        android:textSize="28sp"
+        android:textColor="#FFFFFF"
+        android:layout_marginBottom="20dp"/>
+
+    <GridLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:columnCount="2"
+        android:rowCount="2">
+
+
+
+        <ImageView
+            android:id="@+id/avatar_1"
+            android:layout_width="140dp"
+            android:layout_height="140dp"
+            android:src="@drawable/avatar1"
+            android:padding="10dp"
+            android:layout_margin="10dp"/>
+
+        <ImageView
+            android:id="@+id/avatar_2"
+            android:layout_width="140dp"
+            android:layout_height="140dp"
+            android:src="@drawable/avatar2"
+            android:padding="10dp"
+            android:layout_margin="10dp"/>
+
+        <ImageView
+            android:id="@+id/avatar_3"
+            android:layout_width="140dp"
+            android:layout_height="140dp"
+            android:src="@drawable/avatar3"
+            android:padding="10dp"
+            android:layout_margin="10dp"/>
+
+        <Button
+            android:id="@+id/continue_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Continue"
+            android:textSize="20sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#FFB300"
+            android:layout_marginTop="20dp"/>
+
+
+    </GridLayout>
+</LinearLayout>

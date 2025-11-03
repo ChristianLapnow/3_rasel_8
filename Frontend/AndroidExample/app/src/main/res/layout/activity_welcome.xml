@@ -42,4 +42,16 @@
         android:layout_height="wrap_content"
         android:text="Profile"
         android:layout_marginBottom="-50dp"/>
+
+    <ImageView
+        android:id="@+id/welcome_avatar"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="-475dp"
+        android:layout_marginBottom="16dp"
+        android:background="@android:color/transparent"
+        android:scaleType="centerCrop"
+        android:src="@drawable/avatar1" />
+
 </LinearLayout>

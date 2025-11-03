@@ -67,7 +67,7 @@ public class UserController {
 
     // Allows the user to fully update their information except username
     @PutMapping("/updateInfo/{id}")
-     String updateUser(@PathVariable int id, @RequestBody User updatedUser) {
+    String updateUser(@PathVariable int id, @RequestBody User updatedUser) {
         User existingUser = UserRepository.findById(id);
         if (existingUser == null) {
             return failure;
@@ -76,6 +76,14 @@ public class UserController {
         existingUser.setPassword(updatedUser.getPassword());
 
         UserRepository.save(existingUser);
+        return success;
+    }
+
+    @PatchMapping("/setAvatarUrl")
+    String setAvatarUrl(@RequestBody SetAvatarUrlRequest setAvatarUrlRequest)
+    {
+        setAvatarUrlRequest.user.setAvatarUrl(setAvatarUrlRequest.newAvatarUrl);
+        UserRepository.save(setAvatarUrlRequest.user);
         return success;
     }
 
