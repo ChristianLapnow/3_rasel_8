@@ -58,6 +58,8 @@ public class User {
 
     private String password;
 
+    private String avatarUrl;
+
     @JsonIgnore
     @ManyToMany(mappedBy=Friendship_.USERS)
     private Set<Friendship> friendships;
