@@ -1,14 +1,23 @@
 package cinematch.Movies;
 
+import cinematch.Reviews.Review;
+import cinematch.Reviews.Review_;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+
 import lombok.AllArgsConstructor;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Getter;
 import lombok.Setter;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import java.util.Set;
 
 
 /**
@@ -35,5 +44,9 @@ public class Movie {
     private String genre;
 
     private String description;
+
+    @JsonIgnore
+    @OneToMany(mappedBy=Review_.MOVIE)
+    private Set<Review> reviews;
 
 }

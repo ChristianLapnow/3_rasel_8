@@ -138,7 +138,6 @@ public class UserController {
         return friends.stream().collect(Collectors.toList());
     }
 
-
     // Deletes a user
     @Transactional
     @DeleteMapping("/{id}")

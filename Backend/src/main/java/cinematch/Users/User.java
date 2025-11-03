@@ -5,6 +5,8 @@ import cinematch.Friends.Friendship;
 import cinematch.Friends.Friendship_;
 import cinematch.Friends.FriendRequest;
 import cinematch.Friends.FriendRequest_;
+import cinematch.Reviews.Review;
+import cinematch.Reviews.Review_;
 
 import cinematch.LikedMovies.LikedMovie;
 import jakarta.persistence.CascadeType;
@@ -73,6 +75,9 @@ public class User {
     private Set<FriendRequest> recievedFriendRequests;
 
     @JsonIgnore
+    @OneToMany(mappedBy=Review_.USER)
+    private Set<Review> reviews;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<FavoriteMovie> favoriteMovies;
 
