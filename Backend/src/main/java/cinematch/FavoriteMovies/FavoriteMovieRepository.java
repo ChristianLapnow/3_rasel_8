@@ -11,11 +11,5 @@ import java.util.List;
  */
 
 public interface FavoriteMovieRepository extends JpaRepository<FavoriteMovie, Long> {
-
-    FavoriteMovie findByTitle(String title);
-
-    List<FavoriteMovie> findByDirector(String director);
-
-    List<FavoriteMovie> findByGenre(String genre);
-
+    List<FavoriteMovie> findByUser_Id(int userId);
 }
