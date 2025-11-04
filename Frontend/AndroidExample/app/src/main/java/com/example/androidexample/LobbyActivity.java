@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -12,8 +13,8 @@ import java.util.ArrayList;
 
 public class LobbyActivity extends AppCompatActivity {
 
-    private TextView lobbyInfo;
-    private Button startBtn, leaveBtn;
+    private View usersView, chatView;
+    private Button btnUsers, btnChat, startBtn, leaveBtn;
     private ArrayList<Long> groupMemberIds = new ArrayList<>();
 
     @Override
@@ -21,21 +22,25 @@ public class LobbyActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_lobby);
 
-        // 🔍 Debug toast — this confirms we reached the lobby
+        // Debug toast — this confirms we reached the lobby
         Toast.makeText(this, "✅ Entered LobbyActivity", Toast.LENGTH_SHORT).show();
 
-        lobbyInfo = findViewById(R.id.lobby_info);
+        btnUsers = findViewById(R.id.btn_users);
+        btnChat = findViewById(R.id.btn_chat);
         startBtn = findViewById(R.id.start_btn);
         leaveBtn = findViewById(R.id.leave_btn);
+        usersView = findViewById(R.id.users_view);
+        chatView = findViewById(R.id.chat_view);
 
-        // Get group member list
-        ArrayList<Long> passedList = (ArrayList<Long>) getIntent().getSerializableExtra("groupMemberIds");
-        if (passedList != null) {
-            groupMemberIds.addAll(passedList);
-        }
+        btnUsers.setOnClickListener(v -> {
+            usersView.setVisibility(View.VISIBLE);
+            chatView.setVisibility(View.GONE);
+        });
 
-        // Show members (for testing)
-        lobbyInfo.setText("Waiting in lobby...\nMembers: " + groupMemberIds);
+        btnChat.setOnClickListener(v -> {
+            usersView.setVisibility(View.GONE);
+            chatView.setVisibility(View.VISIBLE);
+        });
 
         // Go to SwipeMoviesActivity when host starts
         startBtn.setOnClickListener(v -> {
