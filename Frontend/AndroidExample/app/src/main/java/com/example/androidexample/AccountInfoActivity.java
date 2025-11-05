@@ -1,11 +1,8 @@
 package com.example.androidexample;
 
-import static com.android.volley.Request.Method.HEAD;
-
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Button;
@@ -14,7 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonArrayRequest;
-import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.StringRequest;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -37,30 +34,37 @@ public class AccountInfoActivity extends AppCompatActivity {
         String savedUsername = prefs.getString("USERNAME", "N/A");
         String savedPassword = prefs.getString("PASSWORD", "N/A");
 
-// Display real values instead of placeholders
         usernameText.setText("Username: " + savedUsername);
-
-// Mask it with stars (like *******)
         passwordText.setText("Password: " + savedPassword.replaceAll(".", "*"));
 
         backButton.setOnClickListener(v -> finish());
+
         loadFavoriteMovies();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        loadFavoriteMovies(); // Refresh favorites on page reopen
+        loadFavoriteMovies();
     }
 
     private void loadFavoriteMovies() {
-        String url = ApiConfig.GET_FAVORITE_MOVIES;
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        String userId = prefs.getString("USER_ID", null);
+
+        if (userId == null) {
+            Toast.makeText(this, "User not logged in", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String url = ApiConfig.GET_FAVORITE_MOVIES + userId;
+        Log.d("GET_FAVORITES_URL", url);
 
         JsonArrayRequest request = new JsonArrayRequest(
-                Request.Method.GET,
-                url,
-                null,
+                Request.Method.GET, url, null,
                 response -> {
+                    Log.d("FAVORITE_RESPONSE", response.toString());
+
                     favoritesContainer.removeAllViews();
 
                     if (response.length() == 0) {
@@ -74,8 +78,8 @@ public class AccountInfoActivity extends AppCompatActivity {
                         try {
                             JSONObject movieObj = response.getJSONObject(i);
                             addFavoriteMovieToView(movieObj);
-                        } catch (JSONException e) {
-                            e.printStackTrace();
+                        } catch (Exception e) {
+                            Log.e("FAV_PARSE_ERROR", "Error parsing movie JSON", e);
                         }
                     }
                 },
@@ -92,10 +96,23 @@ public class AccountInfoActivity extends AppCompatActivity {
     }
 
     private void addFavoriteMovieToView(JSONObject movieObj) throws JSONException {
-        String title = movieObj.optString("title", "Untitled");
-        String genre = movieObj.optString("genre", "Unknown");
-        String description = movieObj.optString("description", "No description");
-        int id = movieObj.optInt("id", -1);
+        // ✅ Correctly extract favorite table ID (not movie ID)
+        int favoriteId = movieObj.optInt("id", -1);
+        if (movieObj.has("favoriteId")) {
+            favoriteId = movieObj.optInt("favoriteId");
+        }
+        Log.d("FAV_ID_DEBUG", "Parsed favoriteId = " + favoriteId);
+
+        JSONObject movieJson;
+        if (movieObj.has("movie")) {
+            movieJson = movieObj.getJSONObject("movie");
+        } else {
+            movieJson = movieObj;
+        }
+
+        String title = movieJson.optString("title", "Untitled");
+        String genre = movieJson.optString("genre", "Unknown");
+        String description = movieJson.optString("description", "No description");
 
         LinearLayout movieLayout = new LinearLayout(this);
         movieLayout.setOrientation(LinearLayout.VERTICAL);
@@ -114,7 +131,9 @@ public class AccountInfoActivity extends AppCompatActivity {
         removeBtn.setBackgroundTintList(getResources().getColorStateList(android.R.color.holo_red_dark));
         removeBtn.setTextColor(getResources().getColor(android.R.color.white));
 
-        removeBtn.setOnClickListener(v -> removeFavoriteMovie(id));
+        // ✅ Correct favorite deletion
+        int finalFavoriteId = favoriteId;
+        removeBtn.setOnClickListener(v -> removeFavoriteMovie(finalFavoriteId));
 
         movieLayout.addView(titleView);
         movieLayout.addView(descView);
@@ -123,19 +142,35 @@ public class AccountInfoActivity extends AppCompatActivity {
         favoritesContainer.addView(movieLayout);
     }
 
-    private void removeFavoriteMovie(int movieId) {
-        String url = ApiConfig.DELETE_FAVORITE_MOVIE_BY_ID + movieId;
+    private void removeFavoriteMovie(int favoriteId) {
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        String userId = prefs.getString("USER_ID", null);
 
-        JsonObjectRequest deleteRequest = new JsonObjectRequest(
+        if (userId == null) {
+            Toast.makeText(this, "User not logged in", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (favoriteId == -1) {
+            Toast.makeText(this, "Invalid favorite ID", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String url = ApiConfig.DELETE_FAVORITE_MOVIE + userId + "/remove/" + favoriteId;
+        Log.d("DELETE_FAV_URL", url);
+
+        StringRequest deleteRequest = new StringRequest(
                 Request.Method.DELETE,
                 url,
-                null,
                 response -> {
                     Toast.makeText(this, "Favorite removed!", Toast.LENGTH_SHORT).show();
                     loadFavoriteMovies();
                 },
                 error -> {
-                    error.printStackTrace();
+                    if (error.networkResponse != null) {
+                        Log.e("DELETE_FAV", "Code: " + error.networkResponse.statusCode);
+                        Log.e("DELETE_FAV", "Body: " + new String(error.networkResponse.data));
+                    }
                     Toast.makeText(this, "Failed to remove favorite", Toast.LENGTH_SHORT).show();
                 }
         );

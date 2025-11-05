@@ -87,67 +87,63 @@ public class MovieAdapter extends BaseAdapter {
 
 
     /**
-     * ✅ Adds a movie to the user's favorites list (POST request)
+     * ✅ Adds a movie to the user's favorites list using NEW API format
+     * POST /favoriteMovies/{userId}/add/{movieId}
      */
     private void addMovieToFavorites(Movie movie) {
-        try {
-            // ✅ Get logged-in username from SharedPreferences
-            SharedPreferences prefs = context.getSharedPreferences("MyAppPrefs", Context.MODE_PRIVATE);
-            String currentUser = prefs.getString("username", "UnknownUser");
+        // Get userId from SharedPreferences
+        SharedPreferences prefs = context.getSharedPreferences("UserPrefs", Context.MODE_PRIVATE);
+        String userId = prefs.getString("USER_ID", null);
 
-            // ✅ Build JSON body required by backend
-            JSONObject json = new JSONObject();
-            json.put("id", 0); // Backend requires id field, 0 = create new
-            json.put("title", movie.getTitle());
-            json.put("director", movie.getDirector());
-            json.put("genre", movie.getGenre());
-            json.put("description", movie.getDescription());
-            json.put("user", currentUser); // ✅ Needed for unique favorites per user
-
-            String url = ApiConfig.ADD_FAVORITE_MOVIE;
-
-            Log.d("ADD_FAVORITE", "POST URL: " + url);
-            Log.d("ADD_FAVORITE", "Request JSON: " + json.toString());
-
-            JsonObjectRequest request = new JsonObjectRequest(
-                    Request.Method.POST,
-                    url,
-                    json,
-                    response -> {
-                        Log.d("ADD_FAVORITE", "Response: " + response.toString());
-                        Toast.makeText(context, "\"" + movie.getTitle() + "\" added to favorites!", Toast.LENGTH_SHORT).show();
-                    },
-                    error -> {
-                        error.printStackTrace();
-                        String message = "Failed to add favorite";
-                        if (error.networkResponse != null) {
-                            int code = error.networkResponse.statusCode;
-                            String data = new String(error.networkResponse.data);
-                            Log.e("ADD_FAVORITE", "Error code: " + code);
-                            Log.e("ADD_FAVORITE", "Error data: " + data);
-
-                            if (code == 400) message = "Movie already in favorites!";
-                            if (code == 404) message = "Movie not found!";
-                            if (code == 500) message = "Server error — check backend!";
-                        }
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
-                    }
-            ) {
-                @Override
-                public Map<String, String> getHeaders() {
-                    Map<String, String> headers = new HashMap<>();
-                    headers.put("Content-Type", "application/json");
-                    return headers;
-                }
-            };
-
-            request.setShouldCache(false);
-            VolleySingleton.getInstance(context).addToRequestQueue(request);
-
-        } catch (JSONException e) {
-            e.printStackTrace();
-            Toast.makeText(context, "Error creating favorite JSON", Toast.LENGTH_SHORT).show();
+        if (userId == null || userId.isEmpty()) {
+            Toast.makeText(context, "Please log in to add favorites", Toast.LENGTH_SHORT).show();
+            Log.e("ADD_FAVORITE", "USER_ID not found in SharedPreferences");
+            return;
         }
+
+        int movieId = movie.getId();
+        if (movieId == -1) {
+            Toast.makeText(context, "Invalid movie ID", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // ✅ NEW API: POST /favoriteMovies/{userId}/add/{movieId}
+        String url = ApiConfig.ADD_FAVORITE_MOVIE + userId + "/add/" + movieId;
+
+        Log.d("ADD_FAVORITE", "POST URL: " + url);
+        Log.d("ADD_FAVORITE", "User ID: " + userId);
+        Log.d("ADD_FAVORITE", "Movie ID: " + movieId);
+
+        // ✅ No JSON body needed - just a simple POST request
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                null, // ✅ No body needed
+                response -> {
+                    Log.d("ADD_FAVORITE", "Response: " + response.toString());
+                    Toast.makeText(context, "\"" + movie.getTitle() + "\" added to favorites!", Toast.LENGTH_SHORT).show();
+                },
+                error -> {
+                    error.printStackTrace();
+                    String message = "Failed to add favorite";
+                    if (error.networkResponse != null) {
+                        int code = error.networkResponse.statusCode;
+                        String data = new String(error.networkResponse.data);
+                        Log.e("ADD_FAVORITE", "Error code: " + code);
+                        Log.e("ADD_FAVORITE", "Error data: " + data);
+
+                        if (code == 400) message = "Movie already in favorites!";
+                        if (code == 404) message = "Movie or user not found!";
+                        if (code == 500) message = "Server error — check backend!";
+                    } else {
+                        Log.e("ADD_FAVORITE", "Network error: " + error.getMessage());
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+                }
+        );
+
+        request.setShouldCache(false);
+        VolleySingleton.getInstance(context).addToRequestQueue(request);
     }
 
 
