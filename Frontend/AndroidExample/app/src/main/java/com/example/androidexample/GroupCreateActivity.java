@@ -39,11 +39,14 @@ public class GroupCreateActivity extends AppCompatActivity {
         rvFriends.setLayoutManager(new LinearLayoutManager(this));
         rvFriends.setHasFixedSize(true);
 
-        adapter = new GroupSelectAdapter(friend -> toggleSelection(friend));
+        adapter = new GroupSelectAdapter(this::toggleSelection);
         rvFriends.setAdapter(adapter);
 
-        currentUserId = Long.parseLong(getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                .getString("USER_ID", "1"));
+        // Load current user ID
+        currentUserId = Long.parseLong(
+                getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                        .getString("USER_ID", "1")
+        );
 
         fetchFriends();
 
@@ -51,13 +54,17 @@ public class GroupCreateActivity extends AppCompatActivity {
         backBtn.setOnClickListener(v -> finish());
     }
 
+    /** Fetch friends using the new /api/users/friends/{id} endpoint */
     private void fetchFriends() {
         String url = ApiConfig.GET_FRIENDS_BY_USER + currentUserId;
         JsonArrayRequest req = new JsonArrayRequest(
                 Request.Method.GET,
                 url,
                 null,
-                resp -> adapter.setItems(parseFriendRows(resp, currentUserId)),
+                resp -> {
+                    List<FriendRow> friends = parseFriendRows(resp, currentUserId);
+                    adapter.setItems(friends);
+                },
                 err -> {
                     err.printStackTrace();
                     Toast.makeText(this, "Failed to load friends", Toast.LENGTH_SHORT).show();
@@ -66,26 +73,18 @@ public class GroupCreateActivity extends AppCompatActivity {
         VolleySingleton.getInstance(this).add(req);
     }
 
+    /** Parse flat array of user objects into FriendRow objects */
     private List<FriendRow> parseFriendRows(JSONArray arr, long me) {
         List<FriendRow> out = new ArrayList<>();
         if (arr == null) return out;
 
         for (int i = 0; i < arr.length(); i++) {
             try {
-                JSONObject item = arr.getJSONObject(i);
-                long friendshipId = item.optLong("id", item.optLong("friendshipId", 0));
-                JSONArray users = item.optJSONArray("users");
-                if (users == null) continue;
-
-                for (int j = 0; j < users.length(); j++) {
-                    JSONObject u = users.optJSONObject(j);
-                    if (u == null) continue;
-                    long uid = u.optLong("id");
-                    if (uid != me) {
-                        String name = u.optString("name", "");
-                        out.add(new FriendRow(friendshipId, uid, name));
-                    }
-                }
+                JSONObject u = arr.getJSONObject(i);
+                long uid = u.optLong("id", 0);
+                if (uid == me) continue; // Skip yourself
+                String name = u.optString("name", "");
+                out.add(new FriendRow(0, uid, name)); // 0 placeholder for friendshipId
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -113,14 +112,10 @@ public class GroupCreateActivity extends AppCompatActivity {
         }
 
         ArrayList<Long> memberList = new ArrayList<>(selectedFriendIds);
-        android.util.Log.d("GroupCreate", "➡️ Starting LobbyActivity with members=" + memberList);
+        android.util.Log.d("GroupCreate", "Starting LobbyActivity with members=" + memberList);
 
         Intent intent = new Intent(GroupCreateActivity.this, LobbyActivity.class);
         intent.putExtra("groupMemberIds", memberList);
         startActivity(intent);
-        // ⚠️ DO NOT call finish() here
     }
-
-
-
 }
