@@ -90,18 +90,19 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:visibility="gone">
+            android:visibility="gone"
+            android:background="@android:color/white">
 
-            <TextView
-                android:id="@+id/chat_area"
+            <!-- Chat messages list -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/chat_recycler"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:background="@android:color/white"
                 android:padding="8dp"
-                android:text="Admin User has joined the chat!"
-                android:scrollbars="vertical"/>
+                android:scrollbars="vertical" />
 
+            <!-- Message input area -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -113,19 +114,20 @@
                 <EditText
                     android:id="@+id/chat_input"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:layout_height="wrap_content"
                     android:hint="Type a message..."
                     android:background="@null"
-                    android:padding="8dp"/>
+                    android:padding="8dp"
+                    android:inputType="text" />
 
                 <ImageButton
-                    android:id="@+id/chat_send_btn"
+                    android:id="@+id/send_btn"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:src="@android:drawable/ic_menu_send"
                     android:background="@null"
-                    android:contentDescription="Send"/>
+                    android:contentDescription="Send" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

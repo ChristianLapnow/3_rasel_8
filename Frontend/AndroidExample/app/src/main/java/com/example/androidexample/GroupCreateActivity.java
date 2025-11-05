@@ -17,7 +17,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GroupCreateActivity extends AppCompatActivity {
+public class GroupCreateActivity extends AppCompatActivity implements WebSocketListener {
 
     private androidx.recyclerview.widget.RecyclerView rvFriends;
     private GroupSelectAdapter adapter;
@@ -111,6 +111,14 @@ public class GroupCreateActivity extends AppCompatActivity {
             selectedFriendIds.add(currentUserId);
         }
 
+        // Establish WebSocket connection and set listener
+        String friendshipId = "0";
+        String username = "temp name";
+        String serverUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/chat/" + friendshipId + "/" + username; // if not working try switching ws to wss
+        WebSocketManager.getInstance().connectWebSocket(serverUrl);
+        WebSocketManager.getInstance().setWebSocketListener(GroupCreateActivity.this);
+
+
         ArrayList<Long> memberList = new ArrayList<>(selectedFriendIds);
         android.util.Log.d("GroupCreate", "Starting LobbyActivity with members=" + memberList);
 
@@ -118,4 +126,32 @@ public class GroupCreateActivity extends AppCompatActivity {
         intent.putExtra("groupMemberIds", memberList);
         startActivity(intent);
     }
+
+    // Web socket listener functions
+    @Override
+    public void onWebSocketOpen(org.java_websocket.handshake.ServerHandshake handshakedata) {
+        runOnUiThread(() ->
+                Toast.makeText(this, "WebSocket connected!", Toast.LENGTH_SHORT).show()
+        );
+    }
+    @Override
+    public void onWebSocketMessage(String message) {
+        runOnUiThread(() ->
+                Toast.makeText(this, "Received: " + message, Toast.LENGTH_SHORT).show()
+        );
+    }
+    @Override
+    public void onWebSocketClose(int code, String reason, boolean remote) {
+        runOnUiThread(() ->
+                Toast.makeText(this, "WebSocket closed: " + reason, Toast.LENGTH_SHORT).show()
+        );
+    }
+    @Override
+    public void onWebSocketError(Exception ex) {
+        ex.printStackTrace();
+        runOnUiThread(() ->
+                Toast.makeText(this, "WebSocket error: " + ex.getMessage(), Toast.LENGTH_LONG).show()
+        );
+    }
+
 }
