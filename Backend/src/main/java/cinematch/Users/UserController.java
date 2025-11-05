@@ -139,7 +139,6 @@ public class UserController {
     }
 
     // Deletes a user
-    @Transactional
     @DeleteMapping("/{id}")
     String deleteUser(@PathVariable int id){
         UserRepository.deleteById(id);
