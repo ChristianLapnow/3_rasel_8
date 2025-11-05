@@ -55,7 +55,8 @@ public class NotificationSocket {
 	private void broadcast(@PathParam("username") String username, String message) {
         Session recipientSession = sessionByUsername.get(username);
         try {
-            recipientSession.getBasicRemote().sendText(message);
+            if (recipientSession != null)
+                recipientSession.getBasicRemote().sendText(message);
         } catch (IOException ignore) { }
 	}
 
