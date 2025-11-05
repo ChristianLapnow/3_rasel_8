@@ -5,7 +5,7 @@
     android:gravity="center"
     android:orientation="vertical"
     android:padding="20dp"
-    android:background="#9D4EDD">
+    android:background="@drawable/gradient_background">
 
     <TextView
         android:layout_width="wrap_content"
@@ -46,17 +46,24 @@
             android:src="@drawable/avatar3"
             android:padding="10dp"
             android:layout_margin="10dp"/>
-
-        <Button
-            android:id="@+id/continue_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Continue"
-            android:textSize="20sp"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#FFB300"
-            android:layout_marginTop="20dp"/>
+        <ImageView
+            android:id="@+id/avatar_4"
+            android:layout_width="140dp"
+            android:layout_height="140dp"
+            android:src="@drawable/avatar2"
+            android:padding="10dp"
+            android:layout_margin="10dp"/>
 
 
     </GridLayout>
+
+    <Button
+        android:id="@+id/continue_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:backgroundTint="#FFB300"
+        android:text="Continue"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp" />
 </LinearLayout>

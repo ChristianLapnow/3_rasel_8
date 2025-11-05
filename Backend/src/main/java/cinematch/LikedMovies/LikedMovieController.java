@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/likedMovies")
+@RequestMapping("/api/likedMovies")
 public class LikedMovieController {
 
     @Autowired private LikedMovieRepository likedRepo;
