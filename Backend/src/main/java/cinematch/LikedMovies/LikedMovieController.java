@@ -13,42 +13,36 @@ import java.util.List;
 @RequestMapping("/likedMovies")
 public class LikedMovieController {
 
-    @Autowired
-    private LikedMovieRepository likedMovieRepository;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private MovieRepository movieRepository;
+    @Autowired private LikedMovieRepository likedRepo;
+    @Autowired private UserRepository userRepo;
+    @Autowired private MovieRepository movieRepo;
 
     @GetMapping("/{userId}")
-    public List<LikedMovie> getLikedMovies(@PathVariable int userId) {
-        return likedMovieRepository.findByUserId(userId);
+    public List<Movie> getLikedMovies(@PathVariable int userId) {
+        return likedRepo.findByUser_Id(userId)
+                .stream()
+                .map(LikedMovie::getMovie)
+                .toList();
     }
 
     @PostMapping("/{userId}/add/{movieId}")
     public LikedMovie addLikedMovie(@PathVariable int userId, @PathVariable Long movieId) {
-        User user = userRepository.findById(userId);
-        Movie movie = movieRepository.findById(movieId)
+        User user = userRepo.findById(userId);
+        Movie movie = movieRepo.findById(movieId)
                 .orElseThrow(() -> new RuntimeException("Movie not found"));
-
-        LikedMovie likedMovie = new LikedMovie();
-        likedMovie.setUser(user);
-        likedMovie.setMovie(movie);
-
-        return likedMovieRepository.save(likedMovie);
+        LikedMovie lm = new LikedMovie();
+        lm.setUser(user);
+        lm.setMovie(movie);
+        return likedRepo.save(lm);
     }
 
-    @DeleteMapping("/{userId}/remove/{likedMovieId}")
-    public void removeLikedMovie(@PathVariable int userId, @PathVariable Long likedMovieId) {
-        LikedMovie likedMovie = likedMovieRepository.findById(likedMovieId)
-                .orElseThrow(() -> new RuntimeException("Liked movie not found"));
-        if (likedMovie.getUser().getId() != userId) {
+    @DeleteMapping("/{userId}/remove/{likedId}")
+    public void removeLikedMovie(@PathVariable int userId, @PathVariable Long likedId) {
+        LikedMovie lm = likedRepo.findById(likedId)
+                .orElseThrow(() -> new RuntimeException("Liked not found"));
+        if (lm.getUser().getId() != userId) {
             throw new RuntimeException("Unauthorized deletion");
         }
-        likedMovieRepository.delete(likedMovie);
+        likedRepo.delete(lm);
     }
 }
-
-
