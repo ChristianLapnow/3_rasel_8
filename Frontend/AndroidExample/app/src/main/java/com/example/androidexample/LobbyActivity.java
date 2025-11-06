@@ -21,7 +21,7 @@ public class LobbyActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_lobby);
 
-        // 🔍 Debug toast — this confirms we reached the lobby
+        // 🔍 Debug toast — confirms we reached the lobby
         Toast.makeText(this, "✅ Entered LobbyActivity", Toast.LENGTH_SHORT).show();
 
         lobbyInfo = findViewById(R.id.lobby_info);

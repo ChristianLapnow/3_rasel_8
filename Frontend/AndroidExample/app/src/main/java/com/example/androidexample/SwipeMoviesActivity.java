@@ -1,11 +1,13 @@
 package com.example.androidexample;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import android.widget.Toast;
 
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonArrayRequest;
@@ -15,6 +17,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.*;
+
+import com.example.androidexample.network.SwipeWebSocketManager;
 
 public class SwipeMoviesActivity extends AppCompatActivity {
 
@@ -28,6 +32,7 @@ public class SwipeMoviesActivity extends AppCompatActivity {
     private String currentSessionId = "test_group_1";
 
     private LocalSessionManager sessionManager;
+    private SwipeWebSocketManager webSocketManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,60 +44,123 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         likeBtn = findViewById(R.id.like_btn);
         dislikeBtn = findViewById(R.id.dislike_btn);
 
-        // ✅ Retrieve members safely
+        // Retrieve group members from intent or fallback
         try {
             List<Long> extras = (List<Long>) getIntent().getSerializableExtra("groupMemberIds");
-            if (extras != null && !extras.isEmpty()) {
-                groupMembers = new ArrayList<>(extras);
-            } else {
-                groupMembers = Arrays.asList(1L, 2L, 3L);
-            }
+            if (extras != null && !extras.isEmpty()) groupMembers = new ArrayList<>(extras);
+            else groupMembers = Arrays.asList(1L, 2L, 3L);
         } catch (Exception e) {
             groupMembers = Arrays.asList(1L, 2L, 3L);
         }
 
-        // ✅ Initialize Session Manager safely
         sessionManager = new LocalSessionManager();
         sessionManager.createSession(currentSessionId, groupMembers);
 
-        Toast.makeText(this, "✅ SwipeMoviesActivity loaded", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "✅ SwipeMoviesActivity started", Toast.LENGTH_SHORT).show();
 
-        // ✅ Load movies from backend (with fallback)
         fetchMoviesFromBackend();
+        setupWebSocket();
 
         likeBtn.setOnClickListener(v -> handleLike());
-        dislikeBtn.setOnClickListener(v -> nextMovie());
+        dislikeBtn.setOnClickListener(v -> handleDislike());
     }
 
+    // WebSocket setup
+    private void setupWebSocket() {
+        webSocketManager = new SwipeWebSocketManager(new SwipeWebSocketManager.Listener() {
+            @Override
+            public void onMessage(String message) {
+                runOnUiThread(() -> handleWebSocketMessage(message));
+            }
+
+            @Override
+            public void onError(String error) {
+                runOnUiThread(() ->
+                        Toast.makeText(SwipeMoviesActivity.this, "WebSocket error: " + error, Toast.LENGTH_SHORT).show());
+            }
+
+            @Override
+            public void onClosed() {
+                runOnUiThread(() ->
+                        Toast.makeText(SwipeMoviesActivity.this, "Connection closed", Toast.LENGTH_SHORT).show());
+            }
+        });
+
+        webSocketManager.connect(currentSessionId, currentUserId);
+    }
+
+    // Like a movie
     private void handleLike() {
-        if (movies == null || movies.isEmpty()) {
-            Toast.makeText(this, "No movies available!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (currentIndex >= movies.size()) {
-            Toast.makeText(this, "End of list!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
+        if (movies.isEmpty() || currentIndex >= movies.size()) return;
         Movie current = movies.get(currentIndex);
-        if (sessionManager == null) {
-            Toast.makeText(this, "Session manager not ready!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
         sessionManager.addVote(currentSessionId, currentUserId, current.getId());
-        checkForMatch();
+        webSocketManager.sendLike(current.getId());
         nextMovie();
     }
 
+    // Dislike a movie
+    private void handleDislike() {
+        if (movies.isEmpty() || currentIndex >= movies.size()) return;
+        Movie current = movies.get(currentIndex);
+        webSocketManager.sendDislike(current.getId());
+        nextMovie();
+    }
+
+    // Handle messages from WebSocket
+    private void handleWebSocketMessage(String message) {
+        Log.d("WebSocketMsg", message);
+        if (message.startsWith("LIKE_UPDATE")) {
+            String[] parts = message.split(":");
+            if (parts.length >= 3) {
+                int movieId = Integer.parseInt(parts[1]);
+                int count = Integer.parseInt(parts[2]);
+                Toast.makeText(this, "Movie " + movieId + " now has " + count + " likes!", Toast.LENGTH_SHORT).show();
+            }
+        } else if (message.equals("DISLIKE_ACK")) {
+            Log.d("Swipe", "Dislike acknowledged");
+        } else if (message.startsWith("USER_DONE")) {
+            Toast.makeText(this, "Another user finished swiping!", Toast.LENGTH_SHORT).show();
+        } else if (message.equals("SESSION_COMPLETED")) {
+            new AlertDialog.Builder(this)
+                    .setTitle("🎉 Session Complete!")
+                    .setMessage("Everyone finished swiping!")
+                    .setPositiveButton("OK", (d, w) -> {
+                        // ✅ Return to LobbyActivity
+                        Intent intent = new Intent(SwipeMoviesActivity.this, LobbyActivity.class);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        startActivity(intent);
+                        finish();
+                    })
+                    .show();
+        }
+    }
+
+    // Move to next movie
+    private void nextMovie() {
+        currentIndex++;
+        if (currentIndex < movies.size()) {
+            showCurrentMovie();
+        } else {
+            titleText.setText("🎬 All movies swiped!");
+            descriptionText.setText("");
+            webSocketManager.sendDone();
+
+            // ✅ Go back to LobbyActivity after short delay
+            titleText.postDelayed(() -> {
+                Intent intent = new Intent(SwipeMoviesActivity.this, LobbyActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                finish();
+            }, 2000); // 2-second delay for feedback
+        }
+    }
+
+    // Load movies from backend
     private void fetchMoviesFromBackend() {
         String url = ApiConfig.GET_ALL_MOVIES;
 
         JsonArrayRequest request = new JsonArrayRequest(
-                Request.Method.GET,
-                url,
-                null,
+                Request.Method.GET, url, null,
                 response -> {
                     movies.clear();
                     try {
@@ -104,24 +172,30 @@ public class SwipeMoviesActivity extends AppCompatActivity {
                             String description = movieJson.optString("description", "No description");
                             movies.add(new Movie(movieId, title, genre, description));
                         }
+
+                        // ✅ Select 10 random movies
+                        if (movies.size() > 10) {
+                            Collections.shuffle(movies);
+                            movies = movies.subList(0, 10);
+                        }
+
                     } catch (JSONException e) {
                         Toast.makeText(this, "Error parsing movies", Toast.LENGTH_SHORT).show();
                     }
 
                     if (!movies.isEmpty()) showCurrentMovie();
-                    else loadFallbackMovies("Empty response");
+                    else loadFallbackMovies();
                 },
                 error -> {
                     error.printStackTrace();
-                    loadFallbackMovies("Network failed");
+                    loadFallbackMovies();
                 }
         );
 
         VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 
-    private void loadFallbackMovies(String reason) {
-        Toast.makeText(this, "Using fallback movies (" + reason + ")", Toast.LENGTH_SHORT).show();
+    private void loadFallbackMovies() {
         movies = Arrays.asList(
                 new Movie(1, "Inception", "Sci-Fi", "Dream within a dream"),
                 new Movie(2, "Interstellar", "Sci-Fi", "Through space and time"),
@@ -131,12 +205,6 @@ public class SwipeMoviesActivity extends AppCompatActivity {
     }
 
     private void showCurrentMovie() {
-        if (movies == null || movies.isEmpty()) {
-            titleText.setText("No movies found!");
-            descriptionText.setText("");
-            return;
-        }
-
         if (currentIndex < movies.size()) {
             Movie m = movies.get(currentIndex);
             titleText.setText(m.getTitle());
@@ -147,36 +215,9 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         }
     }
 
-    private void nextMovie() {
-        currentIndex++;
-        if (currentIndex < movies.size()) {
-            showCurrentMovie();
-        } else {
-            titleText.setText("🎬 All movies swiped!");
-            descriptionText.setText("");
-        }
-    }
-
-    private void checkForMatch() {
-        if (sessionManager == null) return;
-
-        Integer matched = sessionManager.getMatchedMovie(currentSessionId);
-        if (matched == null) return;
-
-        Movie matchedMovie = null;
-        for (Movie m : movies) {
-            if (m.getId() == matched) {
-                matchedMovie = m;
-                break;
-            }
-        }
-
-        if (matchedMovie == null) return;
-
-        new AlertDialog.Builder(this)
-                .setTitle("🎉 Movie Matched!")
-                .setMessage("Everyone liked \"" + matchedMovie.getTitle() + "\"!")
-                .setPositiveButton("OK", (d, w) -> finish())
-                .show();
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (webSocketManager != null) webSocketManager.close();
     }
 }
