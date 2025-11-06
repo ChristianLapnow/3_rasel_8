@@ -34,7 +34,7 @@
         android:id="@+id/add_movies_btn"
         android:layout_width="200dp"
         android:layout_height="wrap_content"
-        android:text="Add Movies"
+        android:text="Movies"
         android:layout_marginBottom="20dp"/>
     <Button
         android:id="@+id/profile_btn"
