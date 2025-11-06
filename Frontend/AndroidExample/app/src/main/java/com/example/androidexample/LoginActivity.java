@@ -76,11 +76,12 @@ public class LoginActivity extends AppCompatActivity {
                         return;
                     }
 
-                    // Save to prefs
+                    // Save to prefs - ✅ ALSO SAVE PASSWORD HERE
                     getSharedPreferences("UserPrefs", MODE_PRIVATE)
                             .edit()
                             .putString("USER_ID", userId)
                             .putString("USERNAME", name)
+                            .putString("PASSWORD", password) // ✅ Added this so it shows in AccountInfo
                             .putString("EMAIL", email)
                             .apply();
 
