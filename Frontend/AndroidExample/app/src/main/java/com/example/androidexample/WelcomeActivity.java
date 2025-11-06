@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.Toast;
+import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -16,6 +17,7 @@ public class WelcomeActivity extends AppCompatActivity {
     private Button addMoviesBtn;
     private Button createGroupBtn;
     private Button profileBtn;
+    private ImageView avatarImage; // ✅ avatar view reference
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,8 +41,13 @@ public class WelcomeActivity extends AppCompatActivity {
         addMoviesBtn = findViewById(R.id.add_movies_btn);
         createGroupBtn = findViewById(R.id.create_group_btn);
         profileBtn = findViewById(R.id.profile_btn);
+        avatarImage = findViewById(R.id.welcome_avatar); // ✅ link avatar ImageView
 
-        // Show username
+        // ✅ Load avatar from SharedPreferences as STRING
+        String avatarKey = prefs.getString("USER_AVATAR", "avatar1");
+        setAvatarImage(avatarKey);
+
+        // ✅ Show username
         String username = getIntent().getStringExtra("USERNAME");
         if (username != null && !username.isEmpty()) {
             welcomeText.setText("Welcome, " + username + " 👋");
@@ -81,16 +88,40 @@ public class WelcomeActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         updateWelcomeFromPrefsOrIntent();
+
+        // ✅ also reload avatar in case user changes it later
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        String avatarKey = prefs.getString("USER_AVATAR", "avatar1");
+        setAvatarImage(avatarKey);
     }
 
     private void updateWelcomeFromPrefsOrIntent() {
         String name = getSharedPreferences("UserPrefs", MODE_PRIVATE)
                 .getString("USERNAME", null);
+
         if (name == null || name.isEmpty()) {
             name = getIntent().getStringExtra("USERNAME");
         }
+
         if (name != null && !name.isEmpty()) {
             welcomeText.setText("Welcome, " + name + " 👋");
+        }
+    }
+
+    // ✅ Convert avatar string to drawable
+    private void setAvatarImage(String avatar) {
+        switch (avatar) {
+            case "avatar2":
+                avatarImage.setImageResource(R.drawable.avatar2);
+                break;
+            case "avatar3":
+                avatarImage.setImageResource(R.drawable.avatar3);
+                break;
+            case "avatar4":
+                avatarImage.setImageResource(R.drawable.avatar4);
+                break;
+            default:
+                avatarImage.setImageResource(R.drawable.avatar1);
         }
     }
 }

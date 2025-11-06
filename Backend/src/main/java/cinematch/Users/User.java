@@ -5,6 +5,8 @@ import cinematch.Friends.Friendship;
 import cinematch.Friends.Friendship_;
 import cinematch.Friends.FriendRequest;
 import cinematch.Friends.FriendRequest_;
+import cinematch.Reviews.Review;
+import cinematch.Reviews.Review_;
 
 import cinematch.LikedMovies.LikedMovie;
 import jakarta.persistence.CascadeType;
@@ -58,6 +60,8 @@ public class User {
 
     private String password;
 
+    private String avatarUrl;
+
     @JsonIgnore
     @ManyToMany(mappedBy=Friendship_.USERS)
     private Set<Friendship> friendships;
@@ -70,9 +74,15 @@ public class User {
     @OneToMany(mappedBy=FriendRequest_.RECIPIENT)
     private Set<FriendRequest> recievedFriendRequests;
 
+    @JsonIgnore
+    @OneToMany(mappedBy=Review_.USER)
+    private Set<Review> reviews;
+
+    @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<FavoriteMovie> favoriteMovies;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<LikedMovie> likedMovies;
 

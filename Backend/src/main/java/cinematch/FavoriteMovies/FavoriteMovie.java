@@ -1,17 +1,13 @@
 package cinematch.FavoriteMovies;
 
-import cinematch.Friends.Friendship;
-import cinematch.Friends.Friendship_;
+
+import cinematch.Movies.Movie;
 import cinematch.Users.User;
-import cinematch.Users.User_;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.util.Set;
 
 
 /**
@@ -31,14 +27,12 @@ public class FavoriteMovie {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String title;
-    private String director;
-    private String genre;
-    private String description;
+    @ManyToOne
+    @JoinColumn(name = "movie_id", nullable = false)
+    private Movie movie;
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
-
 }
 
