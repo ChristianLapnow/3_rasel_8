@@ -23,6 +23,10 @@ public class ApiConfig {
     public static final String DELETE_FAVORITE_MOVIE = BASE_URL+ "favoriteMovies/"; // + userId + "/remove/" + favoriteId
     public static final String CREATE_REVIEW = BASE_URL + "reviews/create/";
     public static final String GET_REVIEWS_BY_USER = BASE_URL + "reviews/user/"; // + id
+    public static final String DELETE_REVIEW_BY_ID = BASE_URL + "reviews/";
+    public static final String SET_REVIEW_STARS = BASE_URL + "reviews/setStars";
+    public static final String SET_REVIEW_COMMENT = BASE_URL + "reviews/setComment";
+
 
 
 }

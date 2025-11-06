@@ -28,6 +28,10 @@ public class WriteReviewActivity extends AppCompatActivity {
     private String movieTitle;
     private long userId;
 
+    // Edit mode variables
+    private long reviewId = -1;
+    private boolean isEditMode = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -38,30 +42,52 @@ public class WriteReviewActivity extends AppCompatActivity {
         reviewInput = findViewById(R.id.review_input);
         submitButton = findViewById(R.id.submit_review_btn);
 
-        // Get movie info from intent
-        movieId = getIntent().getIntExtra("movieId", -1);
-        movieTitle = getIntent().getStringExtra("movieTitle");
-        movieTitleText.setText(movieTitle != null ? movieTitle : "Movie");
-
-        // Get user ID from SharedPreferences
+        // Get SharedPreferences user ID
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String userIdStr = prefs.getString("USER_ID", null);
         if (userIdStr != null) userId = Long.parseLong(userIdStr);
 
-        submitButton.setOnClickListener(v -> submitReview());
+        // Get data from Intent
+        movieId = getIntent().getIntExtra("movieId", -1);
+        movieTitle = getIntent().getStringExtra("movieTitle");
+        reviewId = getIntent().getLongExtra("REVIEW_ID", -1);
+
+        // Detect edit mode
+        isEditMode = (reviewId != -1);
+
+        // Set title text
+        movieTitleText.setText(movieTitle != null ? movieTitle : "Movie");
+
+        // Pre-fill fields if editing
+        if (isEditMode) {
+            int stars = getIntent().getIntExtra("STARS", 0);
+            String comment = getIntent().getStringExtra("COMMENT");
+
+            ratingBar.setRating(stars);
+            reviewInput.setText(comment != null ? comment : "");
+            submitButton.setText("Update Review");
+        } else {
+            submitButton.setText("Submit Review");
+        }
+
+        submitButton.setOnClickListener(v -> {
+            if (isEditMode) {
+                updateReview(reviewId);
+            } else {
+                submitReview();
+            }
+        });
     }
 
+    /**
+     * Create a new review (POST)
+     */
     private void submitReview() {
         float rating = ratingBar.getRating();
         String reviewText = reviewInput.getText().toString().trim();
 
-        if (rating == 0) {
-            Toast.makeText(this, "Please select a star rating.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (reviewText.isEmpty()) {
-            Toast.makeText(this, "Please write a review.", Toast.LENGTH_SHORT).show();
+        if (rating == 0 || reviewText.isEmpty()) {
+            Toast.makeText(this, "Please rate and write your review.", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -70,18 +96,13 @@ public class WriteReviewActivity extends AppCompatActivity {
             return;
         }
 
-        // ✅ Correct backend endpoint
-        String url = ApiConfig.CREATE_REVIEW; // BASE_URL + "/api/reviews/create"
+        String url = ApiConfig.CREATE_REVIEW;
         Log.d("WRITE_REVIEW", "POST " + url);
 
-        // ✅ Correct JSON structure expected by backend
         JSONObject body = new JSONObject();
         try {
-            JSONObject userObj = new JSONObject();
-            userObj.put("id", userId);
-
-            JSONObject movieObj = new JSONObject();
-            movieObj.put("id", movieId);
+            JSONObject userObj = new JSONObject().put("id", userId);
+            JSONObject movieObj = new JSONObject().put("id", movieId);
 
             body.put("user", userObj);
             body.put("movie", movieObj);
@@ -99,7 +120,7 @@ public class WriteReviewActivity extends AppCompatActivity {
                 resp -> {
                     Toast.makeText(this, "✅ Review submitted successfully!", Toast.LENGTH_SHORT).show();
                     Log.d("WRITE_REVIEW", "Response: " + resp);
-                    finish(); // return to movie list
+                    finish();
                 },
                 err -> {
                     err.printStackTrace();
@@ -112,5 +133,69 @@ public class WriteReviewActivity extends AppCompatActivity {
         );
 
         VolleySingleton.getInstance(this).addToRequestQueue(req);
+    }
+
+    /**
+     * Update existing review (PATCH stars + comment)
+     */
+    private void updateReview(long reviewId) {
+        float rating = ratingBar.getRating();
+        String reviewText = reviewInput.getText().toString().trim();
+
+        if (rating == 0 || reviewText.isEmpty()) {
+            Toast.makeText(this, "Please rate and write your review.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Log.d("EDIT_REVIEW", "Editing reviewId=" + reviewId);
+
+        // PATCH 1: Update stars
+        JSONObject starsBody = new JSONObject();
+        JSONObject reviewRef = new JSONObject();
+        try {
+            reviewRef.put("id", reviewId);
+            starsBody.put("review", reviewRef);
+            starsBody.put("newStars", (int) rating);
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
+
+        JsonObjectRequest patchStars = new JsonObjectRequest(
+                Request.Method.PATCH,
+                ApiConfig.SET_REVIEW_STARS,
+                starsBody,
+                response -> Log.d("EDIT_REVIEW", "✅ Stars updated"),
+                error -> {
+                    error.printStackTrace();
+                    Log.e("EDIT_REVIEW", "❌ Failed to update stars");
+                }
+        );
+
+        // PATCH 2: Update comment
+        JSONObject commentBody = new JSONObject();
+        try {
+            commentBody.put("review", reviewRef);
+            commentBody.put("newComment", reviewText);
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
+
+        JsonObjectRequest patchComment = new JsonObjectRequest(
+                Request.Method.PATCH,
+                ApiConfig.SET_REVIEW_COMMENT,
+                commentBody,
+                response -> {
+                    Toast.makeText(this, "✅ Review updated!", Toast.LENGTH_SHORT).show();
+                    Log.d("EDIT_REVIEW", "✅ Comment updated");
+                    finish();
+                },
+                error -> {
+                    error.printStackTrace();
+                    Toast.makeText(this, "❌ Failed to update review", Toast.LENGTH_SHORT).show();
+                }
+        );
+
+        VolleySingleton.getInstance(this).addToRequestQueue(patchStars);
+        VolleySingleton.getInstance(this).addToRequestQueue(patchComment);
     }
 }
