@@ -20,6 +20,7 @@ public class ProfileActivity extends AppCompatActivity {
     private Button logoutBtn;
     private Button deleteAccountBtn;
     private Button viewReviewsBtn;
+    private Button likedMoviesBtn; // ✅ new button
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,6 +39,7 @@ public class ProfileActivity extends AppCompatActivity {
         updateInfoBtn = findViewById(R.id.update_info_btn);
         logoutBtn = findViewById(R.id.logout_btn);
         deleteAccountBtn = findViewById(R.id.delete_account_btn);
+        likedMoviesBtn = findViewById(R.id.btn_liked_movies); // ✅ link new button
 
         // 🧠 Retrieve stored user info
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
@@ -61,8 +63,16 @@ public class ProfileActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
+        // ⭐ View Reviews
         viewReviewsBtn.setOnClickListener(v -> {
             Intent intent = new Intent(ProfileActivity.this, UserReviewsActivity.class);
+            startActivity(intent);
+        });
+
+        // 🎬 View Liked Movies (new feature)
+        likedMoviesBtn.setOnClickListener(v -> {
+            Intent intent = new Intent(ProfileActivity.this, LikedMoviesActivity.class);
+            intent.putExtra("userId", Long.parseLong(currentUserId)); // pass user ID to fetch liked movies
             startActivity(intent);
         });
 
@@ -129,6 +139,7 @@ public class ProfileActivity extends AppCompatActivity {
 
         VolleySingleton.getInstance(this).addToRequestQueue(req);
     }
+
     public void goBack(View v) {
         finish(); // closes ProfileActivity and returns to WelcomeActivity
     }

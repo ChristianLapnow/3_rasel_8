@@ -1,6 +1,8 @@
 package com.example.androidexample;
+
 import androidx.appcompat.app.AppCompatActivity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -36,7 +38,6 @@ public class LoginActivity extends AppCompatActivity {
         backButton.setOnClickListener(v -> finish());
     }
 
-    // Called when the user presses the login button and tried to login with an entered username and password
     private void loginUser() {
         String username = usernameEditText.getText().toString().trim();
         String password = passwordEditText.getText().toString().trim();
@@ -54,64 +55,28 @@ public class LoginActivity extends AppCompatActivity {
                 .build()
                 .toString();
 
-        // GET + query params; expect full user JSON back
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.GET,
                 url,
-                null, // no body for GET
-                response -> {
-                    // Get userId from the response
-                    String userId = response.optString("id", null);
-                    // checks if the response for id is actually an int (we should remove this later)
-                    if (userId == null) {
-                        int idInt = response.optInt("id", -1);
-                        if (idInt != -1) userId = String.valueOf(idInt);
-                    }
-
-                    String name = response.optString("name", username);
-                    String email = response.optString("email", ""); // right now the email isn't used anywhere
-
-                    if (userId == null) {
-                        Toast.makeText(this, "No user id in response", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-
-                    // Save to prefs - ✅ ALSO SAVE PASSWORD HERE
-                    getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                            .edit()
-                            .putString("USER_ID", userId)
-                            .putString("USERNAME", name)
-                            .putString("PASSWORD", password) // ✅ Added this so it shows in AccountInfo
-                            .putString("EMAIL", email)
-                            .apply();
-
-                    Toast.makeText(this, "✅ Login successful!", Toast.LENGTH_SHORT).show();
-                    Intent intent = new Intent(LoginActivity.this, WelcomeActivity.class);
-                    intent.putExtra("USERNAME", name);
-                    startActivity(intent);
-                    finish();
-                },
+                null,
+                response -> handleLoginSuccess(response, password),
                 error -> {
                     String msg;
-
                     if (error.networkResponse == null) {
-                        // No response = server unreachable or network problem
                         msg = "⚠️ Cannot reach server. Please check your internet or try again later.";
                     } else {
                         int statusCode = error.networkResponse.statusCode;
                         if (statusCode >= 500) {
-                            // Server returned a 5xx error
-                            msg = "⚠️ Server is currently down or not responding. Please try again later.";
+                            msg = "⚠️ Server error (" + statusCode + ")";
                         } else if (statusCode == 404) {
-                            msg = "⚠️ Login service not found (404). Please contact support.";
+                            msg = "⚠️ Login service not found (404).";
                         } else {
-                            msg = "⚠️ Login failed. Check credentials or network.";
+                            msg = "⚠️ Login failed. Check credentials.";
                             if (error.networkResponse.data != null) {
                                 msg += " " + new String(error.networkResponse.data);
                             }
                         }
                     }
-
                     Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
                     error.printStackTrace();
                 }
@@ -125,5 +90,40 @@ public class LoginActivity extends AppCompatActivity {
         };
 
         VolleySingleton.getInstance(this).addToRequestQueue(req);
+    }
+
+    private void handleLoginSuccess(JSONObject response, String password) {
+        try {
+            // Extract values safely
+            long userId = response.optLong("id", -1);
+            String name = response.optString("name", usernameEditText.getText().toString().trim());
+            String email = response.optString("email", "");
+
+            if (userId == -1) {
+                Toast.makeText(this, "❌ Invalid user data from server", Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            // ✅ Save to one unified SharedPreferences (used by SwipeMovies, LikedMovies, etc.)
+            SharedPreferences prefs = getSharedPreferences("MyAppPrefs", MODE_PRIVATE);
+            SharedPreferences.Editor editor = prefs.edit();
+            editor.putLong("userId", userId);
+            editor.putString("username", name);
+            editor.putString("email", email);
+            editor.putString("password", password);
+            editor.apply();
+
+            Toast.makeText(this, "✅ Login successful!", Toast.LENGTH_SHORT).show();
+
+            // Move to Welcome screen
+            Intent intent = new Intent(LoginActivity.this, WelcomeActivity.class);
+            intent.putExtra("USERNAME", name);
+            startActivity(intent);
+            finish();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Error parsing server response", Toast.LENGTH_SHORT).show();
+        }
     }
 }
