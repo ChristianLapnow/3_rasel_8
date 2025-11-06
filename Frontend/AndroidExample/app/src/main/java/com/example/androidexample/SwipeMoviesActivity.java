@@ -1,6 +1,8 @@
 package com.example.androidexample;
 
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
@@ -8,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.widget.Toast;
 
 import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.JsonArrayRequest;
 
 import org.json.JSONArray;
@@ -23,13 +26,12 @@ public class SwipeMoviesActivity extends AppCompatActivity {
     private List<Movie> movies = new ArrayList<>();
     private int currentIndex = 0;
 
-    private long currentUserId = 1;
+    private long currentUserId;
     private List<Long> groupMembers = new ArrayList<>();
-    private String currentSessionId = "test_group_1";
+    private String currentSessionId;
 
     private LocalSessionManager sessionManager;
 
-    // ✅ Track liked / disliked movies
     private List<Movie> likedMovies = new ArrayList<>();
     private List<Movie> dislikedMovies = new ArrayList<>();
 
@@ -43,25 +45,34 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         likeBtn = findViewById(R.id.like_btn);
         dislikeBtn = findViewById(R.id.dislike_btn);
 
-        // ✅ Retrieve members safely
+        // ✅ Load logged-in user
+        SharedPreferences prefs = getSharedPreferences("MyAppPrefs", MODE_PRIVATE);
+        currentUserId = prefs.getLong("userId", -1);
+        if (currentUserId == -1) {
+            Toast.makeText(this, "⚠️ No user logged in. Defaulting to user 1.", Toast.LENGTH_SHORT).show();
+            currentUserId = 1;
+        }
+
+        // ✅ Get group info if passed
+        currentSessionId = getIntent().getStringExtra("groupCode");
+        if (currentSessionId == null) currentSessionId = "test_group_" + currentUserId;
+
         try {
             List<Long> extras = (List<Long>) getIntent().getSerializableExtra("groupMemberIds");
             if (extras != null && !extras.isEmpty()) {
                 groupMembers = new ArrayList<>(extras);
             } else {
-                groupMembers = Arrays.asList(1L, 2L, 3L);
+                // default to single user
+                groupMembers = List.of(currentUserId);
             }
         } catch (Exception e) {
-            groupMembers = Arrays.asList(1L, 2L, 3L);
+            groupMembers = List.of(currentUserId);
         }
 
-        // ✅ Initialize Session Manager safely
+        // ✅ Initialize local session
         sessionManager = new LocalSessionManager();
         sessionManager.createSession(currentSessionId, groupMembers);
 
-        Toast.makeText(this, "✅ SwipeMoviesActivity loaded", Toast.LENGTH_SHORT).show();
-
-        // ✅ Load movies from backend (with fallback)
         fetchMoviesFromBackend();
 
         likeBtn.setOnClickListener(v -> handleLike());
@@ -80,15 +91,36 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         }
 
         Movie current = movies.get(currentIndex);
-        if (sessionManager == null) {
-            Toast.makeText(this, "Session manager not ready!", Toast.LENGTH_SHORT).show();
-            return;
+        likedMovies.add(current);
+
+        sendLikedMovieToBackend(current);
+
+        sessionManager.addVote(currentSessionId, currentUserId, current.getId());
+
+        // ✅ Only check for match if this is a real group session
+        if (groupMembers.size() > 1) {
+            checkForMatch();
         }
 
-        likedMovies.add(current); // ✅ track liked movies
-        sessionManager.addVote(currentSessionId, currentUserId, current.getId());
-        checkForMatch();
         nextMovie();
+    }
+
+    private void sendLikedMovieToBackend(Movie movie) {
+        String url = ApiConfig.ADD_LIKED_MOVIE + currentUserId + "/add/" + movie.getId();
+        Log.d("Swipe", "POST " + url);
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                null,
+                response -> Log.d("Swipe", "✅ Liked movie saved: " + movie.getTitle()),
+                error -> {
+                    Log.e("Swipe", "❌ Failed to save like: " + error);
+                    Toast.makeText(this, "Failed to save like", Toast.LENGTH_SHORT).show();
+                }
+        );
+
+        VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 
     private void handleDislike() {
@@ -96,7 +128,7 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         if (currentIndex >= movies.size()) return;
 
         Movie current = movies.get(currentIndex);
-        dislikedMovies.add(current); // ✅ track disliked movies
+        dislikedMovies.add(current);
         nextMovie();
     }
 
@@ -119,7 +151,6 @@ public class SwipeMoviesActivity extends AppCompatActivity {
                             movies.add(new Movie(movieId, title, genre, description));
                         }
 
-                        // ✅ Shuffle and take only 10 random movies
                         Collections.shuffle(movies);
                         if (movies.size() > 10) {
                             movies = movies.subList(0, 10);
@@ -147,21 +178,10 @@ public class SwipeMoviesActivity extends AppCompatActivity {
                 new Movie(1, "Inception", "Sci-Fi", "Dream within a dream"),
                 new Movie(2, "Interstellar", "Sci-Fi", "Through space and time"),
                 new Movie(3, "The Dark Knight", "Action", "Gotham’s silent guardian"),
-                new Movie(4, "The Matrix", "Sci-Fi", "What is real?"),
-                new Movie(5, "Pulp Fiction", "Crime", "Stories intertwined"),
-                new Movie(6, "Avengers: Endgame", "Action", "Final battle"),
-                new Movie(7, "Forrest Gump", "Drama", "Life is like a box of chocolates"),
-                new Movie(8, "Titanic", "Romance", "Love and tragedy"),
-                new Movie(9, "Gladiator", "Action", "A general becomes a slave"),
-                new Movie(10, "The Godfather", "Crime", "Family and power"),
-                new Movie(11, "Shrek", "Comedy", "An ogre’s adventure"),
-                new Movie(12, "Toy Story", "Animation", "Toys come to life")
+                new Movie(4, "The Matrix", "Sci-Fi", "What is real?")
         );
 
-        // ✅ Shuffle and limit to 10
         Collections.shuffle(movies);
-        movies = movies.subList(0, Math.min(10, movies.size()));
-
         showCurrentMovie();
     }
 
@@ -177,7 +197,7 @@ public class SwipeMoviesActivity extends AppCompatActivity {
             titleText.setText(m.getTitle());
             descriptionText.setText(m.getDescription());
         } else {
-            showSummaryDialog(); // ✅ show summary after last movie
+            showSummaryDialog();
         }
     }
 
@@ -213,27 +233,15 @@ public class SwipeMoviesActivity extends AppCompatActivity {
                 .show();
     }
 
-    // ✅ Summary dialog at the end
     private void showSummaryDialog() {
         StringBuilder summary = new StringBuilder();
-
         summary.append("👍 Liked Movies:\n");
-        if (likedMovies.isEmpty()) {
-            summary.append("None\n");
-        } else {
-            for (Movie m : likedMovies) {
-                summary.append("• ").append(m.getTitle()).append("\n");
-            }
-        }
+        if (likedMovies.isEmpty()) summary.append("None\n");
+        else for (Movie m : likedMovies) summary.append("• ").append(m.getTitle()).append("\n");
 
         summary.append("\n👎 Disliked Movies:\n");
-        if (dislikedMovies.isEmpty()) {
-            summary.append("None\n");
-        } else {
-            for (Movie m : dislikedMovies) {
-                summary.append("• ").append(m.getTitle()).append("\n");
-            }
-        }
+        if (dislikedMovies.isEmpty()) summary.append("None\n");
+        else for (Movie m : dislikedMovies) summary.append("• ").append(m.getTitle()).append("\n");
 
         new AlertDialog.Builder(this)
                 .setTitle("🎬 Swipe Summary")
