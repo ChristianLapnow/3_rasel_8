@@ -1,6 +1,9 @@
 package cinematch.Messages;
 
 import cinematch.Friends.Friendship;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -18,6 +21,7 @@ public class Chat {
     private Long id;
 
     @OneToOne
+    @JsonIgnore
     @JoinColumn(name = "friendship_id")
     private Friendship friendship;
 

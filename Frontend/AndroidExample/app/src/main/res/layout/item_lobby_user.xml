@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="12dp"
+    android:background="@android:color/white"
+    android:layout_marginVertical="4dp"
+    android:elevation="1dp">
+
+    <!-- User icon -->
+    <TextView
+        android:id="@+id/user_icon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:backgroundTint="#D8B4FE"
+        android:gravity="center"
+        android:text="A"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="@android:color/white"
+        android:background="@drawable/user_circle"/>
+
+    <!-- Username -->
+    <TextView
+        android:id="@+id/user_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="User Name"
+        android:textSize="16sp"
+        android:textColor="@android:color/black"
+        android:layout_marginStart="12dp"/>
+
+    <!-- Control Buttons (Need to dynamically hide and show these based on permissions) -->
+    <LinearLayout
+        android:id="@+id/admin_controls"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <!-- Make Admin -->
+        <ImageButton
+            android:id="@+id/btn_make_admin"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:src="@android:drawable/ic_menu_manage"
+            android:background="@android:color/transparent"
+            android:contentDescription="Make Admin" />
+
+        <!-- Make Manager -->
+        <ImageButton
+            android:id="@+id/btn_make_manager"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:src="@android:drawable/ic_menu_myplaces"
+            android:background="@android:color/transparent"
+            android:contentDescription="Make Manager" />
+
+        <!-- Kick -->
+        <ImageButton
+            android:id="@+id/btn_kick_user"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:src="@android:drawable/ic_menu_delete"
+            android:background="@android:color/transparent"
+            android:contentDescription="Kick User" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -62,25 +62,20 @@ public class FriendsList extends AppCompatActivity {
 
         for (int i = 0; i < arr.length(); i++) {
             try {
-                JSONObject item = arr.getJSONObject(i);
-                long friendshipId = item.optLong("id", item.optLong("friendshipId", 0));
-                JSONArray users = item.optJSONArray("users");
-                if (users == null) continue;
+                JSONObject u = arr.getJSONObject(i);
+                long uid = u.optLong("id", 0);
+                if (uid == me) continue; // skip yourself
 
-                for (int j = 0; j < users.length(); j++) {
-                    JSONObject u = users.optJSONObject(j);
-                    if (u == null) continue;
-                    long uid = u.optLong("id");
-                    if (uid != me) {
-                        String name = u.optString("name", "");
-                        Log.d(TAG, "Friendship row parsed -> friendshipId=" + friendshipId + ", otherId=" + uid + ", name=" + name);
-                        out.add(new FriendRow(friendshipId, uid, name));
-                    }
-                }
+                String name = u.optString("name", "");
+                Log.d(TAG, "Friend parsed -> id=" + uid + ", name=" + name);
+
+                out.add(new FriendRow(0, uid, name)); // 0 for friendshipId placeholder
+
             } catch (Exception e) {
                 Log.e(TAG, "parseFriendRows error idx=" + i + " " + e.getMessage(), e);
             }
         }
+
         return out;
     }
 
