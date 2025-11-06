@@ -56,16 +56,16 @@ public class ReviewController {
 
     @PatchMapping("/setComment")
     Review setComment(@RequestBody SetCommentRequest commentRequest) {
-        commentRequest.review.setComment(commentRequest.newComment);
-        ReviewRepository.save(commentRequest.review);
-        return commentRequest.review;
+        Review existing = ReviewRepository.findById(commentRequest.review.getId());
+        existing.setComment(commentRequest.newComment);
+        return ReviewRepository.save(existing);
     }
 
     @PatchMapping("/setStars")
     Review setStars(@RequestBody SetStarsRequest starsRequest) {
-        starsRequest.review.setStars(starsRequest.newStars);
-        ReviewRepository.save(starsRequest.review);
-        return starsRequest.review;
+        Review existing = ReviewRepository.findById(starsRequest.review.getId());
+        existing.setStars(starsRequest.newStars);
+        return ReviewRepository.save(existing);
     }
 
     // Deletes a review

@@ -29,10 +29,6 @@ public class SwipeMoviesActivity extends AppCompatActivity {
 
     private LocalSessionManager sessionManager;
 
-    // ✅ Track liked / disliked movies
-    private List<Movie> likedMovies = new ArrayList<>();
-    private List<Movie> dislikedMovies = new ArrayList<>();
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -65,7 +61,7 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         fetchMoviesFromBackend();
 
         likeBtn.setOnClickListener(v -> handleLike());
-        dislikeBtn.setOnClickListener(v -> handleDislike());
+        dislikeBtn.setOnClickListener(v -> nextMovie());
     }
 
     private void handleLike() {
@@ -85,18 +81,8 @@ public class SwipeMoviesActivity extends AppCompatActivity {
             return;
         }
 
-        likedMovies.add(current); // ✅ track liked movies
         sessionManager.addVote(currentSessionId, currentUserId, current.getId());
         checkForMatch();
-        nextMovie();
-    }
-
-    private void handleDislike() {
-        if (movies == null || movies.isEmpty()) return;
-        if (currentIndex >= movies.size()) return;
-
-        Movie current = movies.get(currentIndex);
-        dislikedMovies.add(current); // ✅ track disliked movies
         nextMovie();
     }
 
@@ -118,13 +104,6 @@ public class SwipeMoviesActivity extends AppCompatActivity {
                             String description = movieJson.optString("description", "No description");
                             movies.add(new Movie(movieId, title, genre, description));
                         }
-
-                        // ✅ Shuffle and take only 10 random movies
-                        Collections.shuffle(movies);
-                        if (movies.size() > 10) {
-                            movies = movies.subList(0, 10);
-                        }
-
                     } catch (JSONException e) {
                         Toast.makeText(this, "Error parsing movies", Toast.LENGTH_SHORT).show();
                     }
@@ -146,22 +125,8 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         movies = Arrays.asList(
                 new Movie(1, "Inception", "Sci-Fi", "Dream within a dream"),
                 new Movie(2, "Interstellar", "Sci-Fi", "Through space and time"),
-                new Movie(3, "The Dark Knight", "Action", "Gotham’s silent guardian"),
-                new Movie(4, "The Matrix", "Sci-Fi", "What is real?"),
-                new Movie(5, "Pulp Fiction", "Crime", "Stories intertwined"),
-                new Movie(6, "Avengers: Endgame", "Action", "Final battle"),
-                new Movie(7, "Forrest Gump", "Drama", "Life is like a box of chocolates"),
-                new Movie(8, "Titanic", "Romance", "Love and tragedy"),
-                new Movie(9, "Gladiator", "Action", "A general becomes a slave"),
-                new Movie(10, "The Godfather", "Crime", "Family and power"),
-                new Movie(11, "Shrek", "Comedy", "An ogre’s adventure"),
-                new Movie(12, "Toy Story", "Animation", "Toys come to life")
+                new Movie(3, "The Dark Knight", "Action", "Gotham’s silent guardian")
         );
-
-        // ✅ Shuffle and limit to 10
-        Collections.shuffle(movies);
-        movies = movies.subList(0, Math.min(10, movies.size()));
-
         showCurrentMovie();
     }
 
@@ -177,7 +142,8 @@ public class SwipeMoviesActivity extends AppCompatActivity {
             titleText.setText(m.getTitle());
             descriptionText.setText(m.getDescription());
         } else {
-            showSummaryDialog(); // ✅ show summary after last movie
+            titleText.setText("🎬 All movies swiped!");
+            descriptionText.setText("");
         }
     }
 
@@ -186,7 +152,8 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         if (currentIndex < movies.size()) {
             showCurrentMovie();
         } else {
-            showSummaryDialog();
+            titleText.setText("🎬 All movies swiped!");
+            descriptionText.setText("");
         }
     }
 
@@ -209,35 +176,6 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("🎉 Movie Matched!")
                 .setMessage("Everyone liked \"" + matchedMovie.getTitle() + "\"!")
-                .setPositiveButton("OK", (d, w) -> finish())
-                .show();
-    }
-
-    // ✅ Summary dialog at the end
-    private void showSummaryDialog() {
-        StringBuilder summary = new StringBuilder();
-
-        summary.append("👍 Liked Movies:\n");
-        if (likedMovies.isEmpty()) {
-            summary.append("None\n");
-        } else {
-            for (Movie m : likedMovies) {
-                summary.append("• ").append(m.getTitle()).append("\n");
-            }
-        }
-
-        summary.append("\n👎 Disliked Movies:\n");
-        if (dislikedMovies.isEmpty()) {
-            summary.append("None\n");
-        } else {
-            for (Movie m : dislikedMovies) {
-                summary.append("• ").append(m.getTitle()).append("\n");
-            }
-        }
-
-        new AlertDialog.Builder(this)
-                .setTitle("🎬 Swipe Summary")
-                .setMessage(summary.toString())
                 .setPositiveButton("OK", (d, w) -> finish())
                 .show();
     }

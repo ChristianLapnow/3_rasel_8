@@ -19,6 +19,7 @@ public class ProfileActivity extends AppCompatActivity {
     private Button updateInfoBtn;
     private Button logoutBtn;
     private Button deleteAccountBtn;
+    private Button viewReviewsBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,6 +34,7 @@ public class ProfileActivity extends AppCompatActivity {
 
         // 🔗 Link UI elements
         viewAccountBtn = findViewById(R.id.view_account_btn);
+        viewReviewsBtn = findViewById(R.id.view_reviews_btn);
         updateInfoBtn = findViewById(R.id.update_info_btn);
         logoutBtn = findViewById(R.id.logout_btn);
         deleteAccountBtn = findViewById(R.id.delete_account_btn);
@@ -56,6 +58,11 @@ public class ProfileActivity extends AppCompatActivity {
         viewAccountBtn.setOnClickListener(v -> {
             Intent intent = new Intent(ProfileActivity.this, AccountInfoActivity.class);
             intent.putExtra("USERNAME", username);
+            startActivity(intent);
+        });
+
+        viewReviewsBtn.setOnClickListener(v -> {
+            Intent intent = new Intent(ProfileActivity.this, UserReviewsActivity.class);
             startActivity(intent);
         });
 

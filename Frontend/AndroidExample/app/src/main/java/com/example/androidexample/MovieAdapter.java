@@ -2,6 +2,7 @@ package com.example.androidexample;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -57,6 +58,7 @@ public class MovieAdapter extends BaseAdapter {
         TextView descriptionText = convertView.findViewById(R.id.movie_description);
         Button favoriteButton = convertView.findViewById(R.id.favorite_movie_btn);
         Button removeButton = convertView.findViewById(R.id.remove_movie_btn);
+        Button reviewButton = convertView.findViewById(R.id.write_review_btn);
 
         Movie movie = movies.get(position);
         titleGenreText.setText(movie.getTitle() + " - " + movie.getGenre());
@@ -65,6 +67,7 @@ public class MovieAdapter extends BaseAdapter {
         descriptionText.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
         favoriteButton.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
         removeButton.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
+        reviewButton.setVisibility(movie.isExpanded() ? View.VISIBLE : View.GONE);
 
         convertView.setOnClickListener(v -> {
             movie.setExpanded(!movie.isExpanded());
@@ -80,6 +83,13 @@ public class MovieAdapter extends BaseAdapter {
                     .setPositiveButton("Yes", (dialog, which) -> deleteMovieFromBackend(movie.getId(), position))
                     .setNegativeButton("Cancel", null)
                     .show();
+        });
+
+        reviewButton.setOnClickListener(v -> {
+            Intent intent = new Intent(context, WriteReviewActivity.class);
+            intent.putExtra("movieId", movie.getId());
+            intent.putExtra("movieTitle", movie.getTitle());
+            context.startActivity(intent);
         });
 
         return convertView;

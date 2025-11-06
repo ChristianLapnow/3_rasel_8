@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -91,6 +92,7 @@ public class FriendsAdd extends AppCompatActivity {
                 },
                 error -> {
                     Toast.makeText(this, "Failed to load users: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                    Log.e("AddFriends", "Failed to load users", error);
                 }
         );
 

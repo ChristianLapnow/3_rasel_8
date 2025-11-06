@@ -12,7 +12,7 @@ public class ApiConfig {
     public static final String GET_REQUESTS_RECEIVED = BASE_URL + "friends/requests/recieved/"; // (received is spelled wrong)
     public static final String GET_REQUESTS_SENT = BASE_URL + "friends/requests/sent/";
     public static final String CREATE_FRIEND = BASE_URL + "friends/create";
-    public static final String GET_FRIENDS_BY_USER = BASE_URL + "friends/user/"; // need to add id to end
+    public static final String GET_FRIENDS_BY_USER = BASE_URL + "users/friends/"; // need to add id to end
     public static final String DELETE_FRIEND = BASE_URL + "friends/delete/"; // add friendshipId to end
     public static final String DELETE_FRIEND_REQUEST = BASE_URL + "friends/requests/delete/"; // add friendRequestId to end
     public static final String GET_ALL_MOVIES = BASE_URL + "movie/";
@@ -21,6 +21,13 @@ public class ApiConfig {
     public static final String ADD_FAVORITE_MOVIE = BASE_URL + "favoriteMovies/"; // + userId + "/add/" + movieId
     public static final String GET_FAVORITE_MOVIES = BASE_URL + "favoriteMovies/"; // + userId
     public static final String DELETE_FAVORITE_MOVIE = BASE_URL+ "favoriteMovies/"; // + userId + "/remove/" + favoriteId
+    public static final String CREATE_REVIEW = BASE_URL + "reviews/create/";
+    public static final String GET_REVIEWS_BY_USER = BASE_URL + "reviews/user/"; // + id
+    public static final String DELETE_REVIEW_BY_ID = BASE_URL + "reviews/";
+    public static final String SET_REVIEW_STARS = BASE_URL + "reviews/setStars";
+    public static final String SET_REVIEW_COMMENT = BASE_URL + "reviews/setComment";
+    public static final String GET_GROUPS_BY_USER = BASE_URL + "friends/groups/user/";
 
-    }
+
+}
 
