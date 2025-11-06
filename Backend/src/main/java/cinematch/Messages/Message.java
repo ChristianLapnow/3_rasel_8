@@ -1,5 +1,7 @@
 package cinematch.Messages;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.Getter;
@@ -30,6 +32,7 @@ public class Message {
 	
 	public Message() {};
 
+    @JsonIgnore
     @ManyToOne
     @JoinColumn(name = "chat_id")
     private Chat chat;
