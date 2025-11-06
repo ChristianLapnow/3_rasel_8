@@ -27,7 +27,7 @@
         android:id="@+id/lobby_group_code"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Group Code: WXYZ"
+        android:text="Group Code: "
         android:textSize="16sp"
         android:textColor="@android:color/black"
         android:layout_marginBottom="24dp"/>

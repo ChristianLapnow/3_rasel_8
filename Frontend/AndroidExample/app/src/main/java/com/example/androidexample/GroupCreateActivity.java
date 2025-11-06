@@ -4,8 +4,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.Gravity;
 import android.widget.Button;
 import android.widget.Toast;
 
@@ -23,7 +25,7 @@ public class GroupCreateActivity extends AppCompatActivity implements WebSocketL
 
     private androidx.recyclerview.widget.RecyclerView rvFriends;
     private GroupSelectAdapter adapter;
-    private Button startMatchBtn, backBtn;
+    private Button startMatchBtn, joinGroupBtn, backBtn;
 
     private long currentUserId;
     private List<FriendRow> allFriends = new ArrayList<>();
@@ -36,6 +38,7 @@ public class GroupCreateActivity extends AppCompatActivity implements WebSocketL
 
         rvFriends = findViewById(R.id.rvFriendsSelect);
         startMatchBtn = findViewById(R.id.start_match_btn);
+        joinGroupBtn = findViewById(R.id.join_group_btn);
         backBtn = findViewById(R.id.back_btn);
 
         rvFriends.setLayoutManager(new LinearLayoutManager(this));
@@ -48,12 +51,12 @@ public class GroupCreateActivity extends AppCompatActivity implements WebSocketL
         currentUserId = Long.parseLong(
                 getSharedPreferences("UserPrefs", MODE_PRIVATE)
                         .getString("USER_ID", "1")
-
         );
 
         fetchFriends();
 
         startMatchBtn.setOnClickListener(v -> startSession());
+        joinGroupBtn.setOnClickListener(v -> showJoinGroupDialog());
         backBtn.setOnClickListener(v -> finish());
     }
 
@@ -257,5 +260,58 @@ public class GroupCreateActivity extends AppCompatActivity implements WebSocketL
         runOnUiThread(() ->
                 Toast.makeText(this, "WebSocket error: " + ex.getMessage(), Toast.LENGTH_LONG).show()
         );
+    }
+
+    /**
+     * for joining a group with a group code
+     */
+    private void showJoinGroupDialog() {
+        // Create an EditText input field inside an AlertDialog
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setHint("Enter Group ID");
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setGravity(Gravity.CENTER);
+        input.setHintTextColor(Color.parseColor("#9C27B0"));
+        input.setTextColor(Color.BLACK);
+
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Join Group")
+                .setMessage("Enter the group code:")
+                .setView(input)
+                .setPositiveButton("Join", (dialog, which) -> {
+                    String groupIdStr = input.getText().toString().trim();
+                    if (groupIdStr.isEmpty()) {
+                        Toast.makeText(this, "Please enter a group code", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    try {
+                        long groupId = Long.parseLong(groupIdStr);
+                        joinExistingGroup(groupId);
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(this, "Invalid group code", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void joinExistingGroup(long groupId) {
+        long userId = Long.parseLong(
+                getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                        .getString("USER_ID", "1")
+        );
+        String username = "User" + userId;
+
+        // Connect WebSocket directly
+        String serverUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/chat/" + groupId + "/" + username;
+        WebSocketManager.getInstance().connectWebSocket(serverUrl);
+        WebSocketManager.getInstance().setWebSocketListener(GroupCreateActivity.this);
+
+        // Go to the lobby
+        Intent intent = new Intent(this, LobbyActivity.class);
+        intent.putExtra("FRIENDSHIP_ID", groupId);
+        startActivity(intent);
     }
 }

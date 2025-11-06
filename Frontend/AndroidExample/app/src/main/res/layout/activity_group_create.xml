@@ -21,7 +21,14 @@
 
     <Button
         android:id="@+id/start_match_btn"
-        android:text="🎬 Start Match"
+        android:text="🎬 Start Group Match"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" />
+
+    <Button
+        android:id="@+id/join_group_btn"
+        android:text="Join Exising Group"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp" />

@@ -11,6 +11,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.java_websocket.handshake.ServerHandshake;
@@ -24,6 +25,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
     private ImageButton sendBtn;
     private androidx.recyclerview.widget.RecyclerView chatRecycler;
     private EditText chatInput;
+    private TextView groupCode;
     private ChatAdapter chatAdapter;
 
     private ArrayList<Long> groupMemberIds = new ArrayList<>();
@@ -47,6 +49,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         leaveBtn = findViewById(R.id.leave_btn);
         usersView = findViewById(R.id.users_view);
         chatView = findViewById(R.id.chat_view);
+        groupCode = findViewById(R.id.lobby_group_code);
 
         // Inside chatView, RecyclerView and input box:
         chatRecycler = findViewById(R.id.chat_recycler);
@@ -75,6 +78,9 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         // Get friendship/group ID and members from Intent
         friendshipId = getIntent().getLongExtra("friendshipId", 0);
         groupMemberIds = (ArrayList<Long>) getIntent().getSerializableExtra("groupMemberIds");
+
+        // set group code being displayed
+        groupCode.setText("Group Code: " + friendshipId);
 
         if (friendshipId == 0) {
             Toast.makeText(this, "❌ Missing friendshipId", Toast.LENGTH_LONG).show();
