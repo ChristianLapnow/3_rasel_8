@@ -13,18 +13,15 @@ import androidx.appcompat.app.AppCompatActivity;
 public class WelcomeActivity extends AppCompatActivity {
 
     private TextView welcomeText;
-    private Button friendsBtn;
-    private Button addMoviesBtn;
-    private Button createGroupBtn;
-    private Button profileBtn;
-    private ImageView avatarImage; // ✅ avatar view reference
+    private Button friendsBtn, addMoviesBtn, createGroupBtn, profileBtn;
+    private ImageView avatarImage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_welcome);
 
-        // ✅ Ensure user is logged in before continuing
+        // Ensure user is logged in before continuing
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String userId = prefs.getString("USER_ID", null);
 
@@ -41,13 +38,13 @@ public class WelcomeActivity extends AppCompatActivity {
         addMoviesBtn = findViewById(R.id.add_movies_btn);
         createGroupBtn = findViewById(R.id.create_group_btn);
         profileBtn = findViewById(R.id.profile_btn);
-        avatarImage = findViewById(R.id.welcome_avatar); // ✅ link avatar ImageView
+        avatarImage = findViewById(R.id.welcome_avatar);
 
-        // ✅ Load avatar from SharedPreferences as STRING
+        // Load avatar from SharedPreferences as STRING
         String avatarKey = prefs.getString("USER_AVATAR", "avatar1");
         setAvatarImage(avatarKey);
 
-        // ✅ Show username
+        // Show username
         String username = getIntent().getStringExtra("USERNAME");
         if (username != null && !username.isEmpty()) {
             welcomeText.setText("Welcome, " + username + " 👋");
@@ -60,24 +57,24 @@ public class WelcomeActivity extends AppCompatActivity {
             }
         }
 
-        // 🎬 Create Group button
+        // Create Group button
         createGroupBtn.setOnClickListener(v -> {
             Intent intent = new Intent(WelcomeActivity.this, GroupCreateActivity.class);
             startActivity(intent);
         });
 
-        // 👥 Friends Home
+        // Friends Home
         friendsBtn.setOnClickListener(v -> {
             startActivity(new Intent(WelcomeActivity.this, FriendsHome.class));
         });
 
-        // 🎞 Add Movies
+        // Add Movies
         addMoviesBtn.setOnClickListener(v -> {
             Intent intent = new Intent(WelcomeActivity.this, MovieListActivity.class);
             startActivity(intent);
         });
 
-        // 👤 Profile Page
+        // Profile Page
         profileBtn.setOnClickListener(v -> {
             Intent intent = new Intent(WelcomeActivity.this, ProfileActivity.class);
             startActivity(intent);
@@ -89,7 +86,7 @@ public class WelcomeActivity extends AppCompatActivity {
         super.onResume();
         updateWelcomeFromPrefsOrIntent();
 
-        // ✅ also reload avatar in case user changes it later
+        // also reload avatar in case user changes it later
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String avatarKey = prefs.getString("USER_AVATAR", "avatar1");
         setAvatarImage(avatarKey);
@@ -108,7 +105,7 @@ public class WelcomeActivity extends AppCompatActivity {
         }
     }
 
-    // ✅ Convert avatar string to drawable
+    // Convert avatar string to drawable
     private void setAvatarImage(String avatar) {
         switch (avatar) {
             case "avatar2":

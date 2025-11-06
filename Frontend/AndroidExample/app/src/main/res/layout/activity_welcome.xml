@@ -20,7 +20,7 @@
         android:id="@+id/create_group_btn"
         android:layout_width="200dp"
         android:layout_height="wrap_content"
-        android:text="👥 Create Movie Group"
+        android:text="👥 Movie Group"
         android:layout_marginBottom="20dp" />
 
     <Button
