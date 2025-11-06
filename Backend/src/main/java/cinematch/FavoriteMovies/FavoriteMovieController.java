@@ -38,9 +38,12 @@ public class FavoriteMovieController {
 
     @DeleteMapping("/{userId}/remove/{movieId}")
     public void removeFavorite(@PathVariable int userId, @PathVariable Long movieId) {
-        FavoriteMovie fm = (FavoriteMovie) favoriteRepo.findByUser_IdAndMovie_Id(userId, movieId)
-                .orElseThrow(() -> new RuntimeException("Favorite not found"));
+        FavoriteMovie fm = favoriteRepo.findByUser_IdAndMovie_Id(userId, movieId);
+
         if (fm.getUser().getId() != userId) {
+            throw new RuntimeException("Unauthorized deletion");
+        }
+        if (fm.getMovie().getId() != movieId) {
             throw new RuntimeException("Unauthorized deletion");
         }
         favoriteRepo.delete(fm);
