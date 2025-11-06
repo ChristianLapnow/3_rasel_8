@@ -26,7 +26,7 @@ public class ApiConfig {
     public static final String DELETE_REVIEW_BY_ID = BASE_URL + "reviews/";
     public static final String SET_REVIEW_STARS = BASE_URL + "reviews/setStars";
     public static final String SET_REVIEW_COMMENT = BASE_URL + "reviews/setComment";
-
+    public static final String GET_GROUPS_BY_USER = BASE_URL + "friends/groups/user/";
 
 
 }

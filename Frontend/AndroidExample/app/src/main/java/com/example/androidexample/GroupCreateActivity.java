@@ -5,11 +5,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.Toast;
 
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -46,6 +48,7 @@ public class GroupCreateActivity extends AppCompatActivity implements WebSocketL
         currentUserId = Long.parseLong(
                 getSharedPreferences("UserPrefs", MODE_PRIVATE)
                         .getString("USER_ID", "1")
+
         );
 
         fetchFriends();
@@ -101,6 +104,7 @@ public class GroupCreateActivity extends AppCompatActivity implements WebSocketL
         }
     }
 
+    // for when users are selected and user wants to make a group
     private void startSession() {
         if (selectedFriendIds.isEmpty()) {
             Toast.makeText(this, "Select at least one friend!", Toast.LENGTH_SHORT).show();
@@ -111,21 +115,122 @@ public class GroupCreateActivity extends AppCompatActivity implements WebSocketL
             selectedFriendIds.add(currentUserId);
         }
 
-        // Establish WebSocket connection and set listener
-        String friendshipId = "0";
-        String username = "temp name";
-        String serverUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/chat/" + friendshipId + "/" + username; // if not working try switching ws to wss
+        // Fetch all groups the current user is in
+        String url = ApiConfig.GET_GROUPS_BY_USER + currentUserId;
+        Log.d("startSession", "Api URL Called: " + url + " For user id: " + currentUserId);
+
+        JsonArrayRequest getGroupsReq = new JsonArrayRequest(
+                Request.Method.GET,
+                url,
+                null,
+                response -> {
+                    long existingGroupId = findExistingGroup(response, selectedFriendIds);
+                    if (existingGroupId != -1) {
+                        // Use existing group
+                        Toast.makeText(this, "Using existing group ID " + existingGroupId, Toast.LENGTH_SHORT).show();
+                        openLobby(existingGroupId);
+                    } else {
+                        // Create a new group
+                        createNewGroup(selectedFriendIds);
+                    }
+                },
+                error -> {
+                    error.printStackTrace();
+                    Toast.makeText(this, "Failed to fetch existing groups", Toast.LENGTH_SHORT).show();
+                }
+        );
+
+        VolleySingleton.getInstance(this).add(getGroupsReq);
+    }
+
+    private long findExistingGroup(JSONArray groupsArray, List<Long> selectedIds) {
+        try {
+            for (int i = 0; i < groupsArray.length(); i++) {
+                JSONObject groupObj = groupsArray.getJSONObject(i);
+                JSONArray usersArray = groupObj.getJSONArray("users");
+
+                List<Long> groupMemberIds = new ArrayList<>();
+                for (int j = 0; j < usersArray.length(); j++) {
+                    JSONObject userObj = usersArray.getJSONObject(j);
+                    groupMemberIds.add(userObj.getLong("id"));
+                }
+
+                // Compare lists
+                if (groupMemberIds.size() == selectedIds.size()
+                        && groupMemberIds.containsAll(selectedIds)
+                        && selectedIds.containsAll(groupMemberIds)) {
+                    return groupObj.getLong("id"); // Matching group found
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return -1; // No match
+    }
+
+    private void createNewGroup(List<Long> userIds) {
+        JSONArray usersArray = new JSONArray();
+        try {
+            for (Long id : userIds) {
+                JSONObject userObj = new JSONObject();
+                userObj.put("id", id);
+                usersArray.put(userObj);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Error creating request body", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String url = ApiConfig.CREATE_FRIEND;
+
+        JsonObjectRequest createReq = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                null,
+                resp -> {
+                    long friendshipId = resp.optLong("id", -1);
+                    Toast.makeText(this, "✅ New group created (ID " + friendshipId + ")", Toast.LENGTH_SHORT).show();
+                    openLobby(friendshipId);
+                },
+                err -> {
+                    err.printStackTrace();
+                    Toast.makeText(this, "❌ Failed to create group", Toast.LENGTH_LONG).show();
+                    if (err.networkResponse != null)
+                        Log.e("CREATE_GROUP", "Error body: " + new String(err.networkResponse.data));
+                }
+        ) {
+            @Override
+            public byte[] getBody() {
+                return usersArray.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            }
+
+            @Override
+            public String getBodyContentType() {
+                return "application/json; charset=UTF-8";
+            }
+        };
+
+        VolleySingleton.getInstance(this).add(createReq);
+    }
+
+    private void openLobby(long friendshipId) {
+        ArrayList<Long> memberList = new ArrayList<>(selectedFriendIds);
+        String username = getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                .getString("USERNAME", "Unknown");
+
+        String serverUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/chat/"
+                + friendshipId + "/" + username;
+
         WebSocketManager.getInstance().connectWebSocket(serverUrl);
         WebSocketManager.getInstance().setWebSocketListener(GroupCreateActivity.this);
 
-
-        ArrayList<Long> memberList = new ArrayList<>(selectedFriendIds);
-        android.util.Log.d("GroupCreate", "Starting LobbyActivity with members=" + memberList);
-
         Intent intent = new Intent(GroupCreateActivity.this, LobbyActivity.class);
         intent.putExtra("groupMemberIds", memberList);
+        intent.putExtra("friendshipId", friendshipId);
         startActivity(intent);
     }
+
 
     // Web socket listener functions
     @Override
@@ -153,5 +258,4 @@ public class GroupCreateActivity extends AppCompatActivity implements WebSocketL
                 Toast.makeText(this, "WebSocket error: " + ex.getMessage(), Toast.LENGTH_LONG).show()
         );
     }
-
 }
