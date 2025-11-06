@@ -23,7 +23,7 @@
         android:layout_marginTop="4dp"
         android:text="Movie description will go here." />
 
-    <!-- ❤️ Favorite button (hidden by default) -->
+    <!-- ❤️ Favorite button -->
     <Button
         android:id="@+id/favorite_movie_btn"
         android:layout_width="wrap_content"
@@ -34,13 +34,24 @@
         android:backgroundTint="@android:color/holo_orange_light"
         android:textColor="@android:color/white" />
 
-    <!-- Remove Movie button (hidden by default) -->
+    <!-- ✍️ Write Review button -->
+    <Button
+        android:id="@+id/write_review_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Write Review ✍️"
+        android:visibility="gone"
+        android:layout_marginTop="6dp"
+        android:backgroundTint="@android:color/holo_blue_light"
+        android:textColor="@android:color/white" />
+
+    <!-- 🗑 Remove Movie button -->
     <Button
         android:id="@+id/remove_movie_btn"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:visibility="gone"
-        android:text="Remove Movie"
+        android:text="Remove Movie 🗑"
         android:textColor="@android:color/white"
         android:backgroundTint="@android:color/holo_red_dark"
         android:layout_marginTop="6dp" />

@@ -21,6 +21,9 @@ public class ApiConfig {
     public static final String ADD_FAVORITE_MOVIE = BASE_URL + "favoriteMovies/"; // + userId + "/add/" + movieId
     public static final String GET_FAVORITE_MOVIES = BASE_URL + "favoriteMovies/"; // + userId
     public static final String DELETE_FAVORITE_MOVIE = BASE_URL+ "favoriteMovies/"; // + userId + "/remove/" + favoriteId
+    public static final String CREATE_REVIEW = BASE_URL + "reviews/create/";
+    public static final String GET_REVIEWS_BY_USER = BASE_URL + "reviews/user/"; // + id
 
-    }
+
+}
 
