@@ -49,6 +49,32 @@ public class FriendshipController {
         return user.getFriendships().stream().collect(Collectors.toList());
     }
 
+    // get all of the one-to-one (i.e. two user) friendships that the
+    // user is a part of
+    @GetMapping("/friendships/user/{id}")
+    List<Friendship> getOneToOneFriendships(@PathVariable int id) {
+
+        User user = UserRepository.findById(id);
+
+        return user.getFriendships()
+            .stream()
+            .filter(f -> f.getType() == FriendshipType.ONE_TO_ONE)
+            .collect(Collectors.toList());
+    }
+
+    // get all of the group (i.e. more that two user) friendships that the
+    // user is a part of
+    @GetMapping("/groups/user/{id}")
+    List<Friendship> getGroupFriendships(@PathVariable int id) {
+
+        User user = UserRepository.findById(id);
+
+        return user.getFriendships()
+            .stream()
+            .filter(f -> f.getType() == FriendshipType.GROUP)
+            .collect(Collectors.toList());
+   }
+
     // deletes the friendship of given id
     @DeleteMapping("/delete/{friendshipId}")
     String deleteUser(@PathVariable long friendshipId){
