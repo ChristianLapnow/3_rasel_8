@@ -1,22 +1,18 @@
 package com.example.androidexample;
 
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import android.widget.Toast;
-
 import com.android.volley.Request;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.JsonArrayRequest;
-
+import com.android.volley.toolbox.JsonObjectRequest;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-
 import java.util.*;
 
 public class SwipeMoviesActivity extends AppCompatActivity {
@@ -28,10 +24,9 @@ public class SwipeMoviesActivity extends AppCompatActivity {
 
     private long currentUserId;
     private List<Long> groupMembers = new ArrayList<>();
-    private String currentSessionId;
+    private String currentSessionId = "test_group_1";
 
     private LocalSessionManager sessionManager;
-
     private List<Movie> likedMovies = new ArrayList<>();
     private List<Movie> dislikedMovies = new ArrayList<>();
 
@@ -45,31 +40,23 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         likeBtn = findViewById(R.id.like_btn);
         dislikeBtn = findViewById(R.id.dislike_btn);
 
-        // ✅ Load logged-in user
-        SharedPreferences prefs = getSharedPreferences("MyAppPrefs", MODE_PRIVATE);
-        currentUserId = prefs.getLong("userId", -1);
-        if (currentUserId == -1) {
-            Toast.makeText(this, "⚠️ No user logged in. Defaulting to user 1.", Toast.LENGTH_SHORT).show();
-            currentUserId = 1;
-        }
-
-        // ✅ Get group info if passed
-        currentSessionId = getIntent().getStringExtra("groupCode");
-        if (currentSessionId == null) currentSessionId = "test_group_" + currentUserId;
+        // ✅ Load logged-in user ID
+        currentUserId = Long.parseLong(
+                getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                        .getString("USER_ID", "1")
+        );
 
         try {
             List<Long> extras = (List<Long>) getIntent().getSerializableExtra("groupMemberIds");
             if (extras != null && !extras.isEmpty()) {
                 groupMembers = new ArrayList<>(extras);
             } else {
-                // default to single user
-                groupMembers = List.of(currentUserId);
+                groupMembers = Arrays.asList(1L, 2L, 3L);
             }
         } catch (Exception e) {
-            groupMembers = List.of(currentUserId);
+            groupMembers = Arrays.asList(1L, 2L, 3L);
         }
 
-        // ✅ Initialize local session
         sessionManager = new LocalSessionManager();
         sessionManager.createSession(currentSessionId, groupMembers);
 
@@ -79,44 +66,36 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         dislikeBtn.setOnClickListener(v -> handleDislike());
     }
 
+    // ✅ When user presses Like
     private void handleLike() {
-        if (movies == null || movies.isEmpty()) {
-            Toast.makeText(this, "No movies available!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (currentIndex >= movies.size()) {
-            Toast.makeText(this, "End of list!", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        if (movies.isEmpty() || currentIndex >= movies.size()) return;
 
         Movie current = movies.get(currentIndex);
         likedMovies.add(current);
 
-        sendLikedMovieToBackend(current);
+        // ✅ NEW — Save like in backend
+        sendLikeToBackend(currentUserId, current.getId(), current.getTitle());
 
         sessionManager.addVote(currentSessionId, currentUserId, current.getId());
-
-        // ✅ Only check for match if this is a real group session
-        if (groupMembers.size() > 1) {
-            checkForMatch();
-        }
-
+        checkForMatch();
         nextMovie();
     }
 
-    private void sendLikedMovieToBackend(Movie movie) {
-        String url = ApiConfig.ADD_LIKED_MOVIE + currentUserId + "/add/" + movie.getId();
-        Log.d("Swipe", "POST " + url);
+    // ✅ Save the liked movie to the server
+    private void sendLikeToBackend(long userId, int movieId, String movieTitle) {
+        String url = ApiConfig.ADD_LIKED_MOVIE + userId + "/add/" + movieId;
 
         JsonObjectRequest request = new JsonObjectRequest(
                 Request.Method.POST,
                 url,
                 null,
-                response -> Log.d("Swipe", "✅ Liked movie saved: " + movie.getTitle()),
+                response -> {
+                    Log.d("Swipe", "✅ Saved like for movie ID " + movieId);
+                    Toast.makeText(this, "❤️ Liked " + movieTitle, Toast.LENGTH_SHORT).show();
+                },
                 error -> {
-                    Log.e("Swipe", "❌ Failed to save like: " + error);
-                    Toast.makeText(this, "Failed to save like", Toast.LENGTH_SHORT).show();
+                    Log.e("Swipe", "❌ Failed to save like: " + error.toString());
+                    Toast.makeText(this, "⚠️ Couldn't save like", Toast.LENGTH_SHORT).show();
                 }
         );
 
@@ -124,9 +103,7 @@ public class SwipeMoviesActivity extends AppCompatActivity {
     }
 
     private void handleDislike() {
-        if (movies == null || movies.isEmpty()) return;
-        if (currentIndex >= movies.size()) return;
-
+        if (movies.isEmpty() || currentIndex >= movies.size()) return;
         Movie current = movies.get(currentIndex);
         dislikedMovies.add(current);
         nextMovie();
@@ -134,7 +111,6 @@ public class SwipeMoviesActivity extends AppCompatActivity {
 
     private void fetchMoviesFromBackend() {
         String url = ApiConfig.GET_ALL_MOVIES;
-
         JsonArrayRequest request = new JsonArrayRequest(
                 Request.Method.GET,
                 url,
@@ -144,54 +120,29 @@ public class SwipeMoviesActivity extends AppCompatActivity {
                     try {
                         for (int i = 0; i < response.length(); i++) {
                             JSONObject movieJson = response.getJSONObject(i);
-                            int movieId = movieJson.optInt("id", -1);
+                            int id = movieJson.optInt("id", -1);
                             String title = movieJson.optString("title", "Untitled");
                             String genre = movieJson.optString("genre", "Unknown");
                             String description = movieJson.optString("description", "No description");
-                            movies.add(new Movie(movieId, title, genre, description));
+                            movies.add(new Movie(id, title, genre, description));
                         }
-
                         Collections.shuffle(movies);
-                        if (movies.size() > 10) {
+                        if (movies.size() > 10)
                             movies = movies.subList(0, 10);
-                        }
-
                     } catch (JSONException e) {
                         Toast.makeText(this, "Error parsing movies", Toast.LENGTH_SHORT).show();
                     }
 
                     if (!movies.isEmpty()) showCurrentMovie();
-                    else loadFallbackMovies("Empty response");
+                    else Toast.makeText(this, "No movies found", Toast.LENGTH_SHORT).show();
                 },
-                error -> {
-                    error.printStackTrace();
-                    loadFallbackMovies("Network failed");
-                }
+                error -> Toast.makeText(this, "Failed to fetch movies", Toast.LENGTH_SHORT).show()
         );
 
         VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 
-    private void loadFallbackMovies(String reason) {
-        Toast.makeText(this, "Using fallback movies (" + reason + ")", Toast.LENGTH_SHORT).show();
-        movies = Arrays.asList(
-                new Movie(1, "Inception", "Sci-Fi", "Dream within a dream"),
-                new Movie(2, "Interstellar", "Sci-Fi", "Through space and time"),
-                new Movie(3, "The Dark Knight", "Action", "Gotham’s silent guardian"),
-                new Movie(4, "The Matrix", "Sci-Fi", "What is real?")
-        );
-
-        Collections.shuffle(movies);
-        showCurrentMovie();
-    }
-
     private void showCurrentMovie() {
-        if (movies == null || movies.isEmpty()) {
-            titleText.setText("No movies found!");
-            descriptionText.setText("");
-            return;
-        }
-
         if (currentIndex < movies.size()) {
             Movie m = movies.get(currentIndex);
             titleText.setText(m.getTitle());
@@ -211,19 +162,10 @@ public class SwipeMoviesActivity extends AppCompatActivity {
     }
 
     private void checkForMatch() {
-        if (sessionManager == null) return;
-
         Integer matched = sessionManager.getMatchedMovie(currentSessionId);
         if (matched == null) return;
 
-        Movie matchedMovie = null;
-        for (Movie m : movies) {
-            if (m.getId() == matched) {
-                matchedMovie = m;
-                break;
-            }
-        }
-
+        Movie matchedMovie = movies.stream().filter(m -> m.getId() == matched).findFirst().orElse(null);
         if (matchedMovie == null) return;
 
         new AlertDialog.Builder(this)

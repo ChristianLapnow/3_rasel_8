@@ -43,13 +43,12 @@ public class LikedMoviesActivity extends AppCompatActivity {
         adapter = new LikedMoviesAdapter(this, likedMovies);
         likedMoviesList.setAdapter(adapter);
 
-        // ✅ Get user ID from SharedPreferences (same as SwipeMovies)
-        SharedPreferences prefs = getSharedPreferences("MyAppPrefs", MODE_PRIVATE);
-        userId = prefs.getLong("userId", -1);
-        if (userId == -1) {
-            Toast.makeText(this, "⚠️ No user logged in. Defaulting to user 1.", Toast.LENGTH_SHORT).show();
-            userId = 1;
-        }
+        // ✅ FIXED: use the same SharedPreferences as SwipeMoviesActivity
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        userId = Long.parseLong(prefs.getString("USER_ID", "1"));
+
+        Toast.makeText(this, "📱 Logged in as user " + userId, Toast.LENGTH_SHORT).show();
+        Log.d("LikedMovies", "Using userId=" + userId);
 
         backBtn.setOnClickListener(v -> finish());
 
@@ -59,6 +58,7 @@ public class LikedMoviesActivity extends AppCompatActivity {
     private void fetchLikedMovies() {
         String url = ApiConfig.GET_LIKED_MOVIES + userId;
         Log.d("LikedMovies", "Fetching from URL: " + url);
+        Toast.makeText(this, "🔄 Fetching liked movies...", Toast.LENGTH_SHORT).show();
 
         JsonArrayRequest request = new JsonArrayRequest(
                 Request.Method.GET,
@@ -95,6 +95,7 @@ public class LikedMoviesActivity extends AppCompatActivity {
             }
 
             adapter.notifyDataSetChanged();
+            Toast.makeText(this, "✅ Loaded " + likedMovies.size() + " liked movies", Toast.LENGTH_SHORT).show();
             Log.d("LikedMovies", "Loaded " + likedMovies.size() + " liked movies");
 
         } catch (JSONException e) {
@@ -109,6 +110,6 @@ public class LikedMoviesActivity extends AppCompatActivity {
         } else {
             Log.e("LikedMovies", "Network error: " + error.toString());
         }
-        Toast.makeText(this, "Failed to fetch liked movies", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "❌ Failed to fetch liked movies", Toast.LENGTH_SHORT).show();
     }
 }
