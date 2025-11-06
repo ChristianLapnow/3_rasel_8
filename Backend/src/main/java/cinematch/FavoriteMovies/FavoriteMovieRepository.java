@@ -14,5 +14,5 @@ import java.util.Optional;
 public interface FavoriteMovieRepository extends JpaRepository<FavoriteMovie, Long> {
     List<FavoriteMovie> findByUser_Id(int userId);
 
-    Optional<Object> findByUser_IdAndMovie_Id(int userId, Long movieId);
+    FavoriteMovie findByUser_IdAndMovie_Id(int userId, Long movieId);
 }
