@@ -24,6 +24,13 @@
         android:layout_marginBottom="20dp"/>
 
     <Button
+        android:id="@+id/view_reviews_btn"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:text="View Reviews"
+        android:layout_marginBottom="20dp"/>
+
+    <Button
         android:id="@+id/update_info_btn"
         android:layout_width="200dp"
         android:layout_height="wrap_content"
