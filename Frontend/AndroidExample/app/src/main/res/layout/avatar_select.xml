@@ -50,7 +50,7 @@
             android:id="@+id/avatar_4"
             android:layout_width="140dp"
             android:layout_height="140dp"
-            android:src="@drawable/avatar2"
+            android:src="@drawable/avatar4"
             android:padding="10dp"
             android:layout_margin="10dp"/>
 

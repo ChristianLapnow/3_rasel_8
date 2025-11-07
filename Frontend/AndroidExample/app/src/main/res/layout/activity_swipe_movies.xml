@@ -8,7 +8,7 @@
         android:padding="32dp"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#FAF5FF">
+        android:background="@drawable/gradient_background">
 
         <TextView
             android:id="@+id/movie_title"
@@ -34,13 +34,15 @@
             android:text="👍 Like"
             android:layout_marginBottom="16dp"
             android:layout_width="200dp"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:backgroundTint="#4B0082"/>
 
         <Button
             android:id="@+id/dislike_btn"
             android:text="👎 Dislike"
             android:layout_width="200dp"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:backgroundTint="#FF4FD8"/>
     </LinearLayout>
 
 
