@@ -28,6 +28,8 @@ public class LikedMoviesActivity extends AppCompatActivity {
     private long userId;
     private Button backBtn;
 
+    private static final String TAG = "LikedMoviesActivity";
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -43,12 +45,12 @@ public class LikedMoviesActivity extends AppCompatActivity {
         adapter = new LikedMoviesAdapter(this, likedMovies);
         likedMoviesList.setAdapter(adapter);
 
-        // use the same SharedPreferences as SwipeMoviesActivity
+        // Use the same SharedPreferences as SwipeMoviesActivity
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         userId = Long.parseLong(prefs.getString("USER_ID", "1"));
 
         Toast.makeText(this, "📱 Logged in as user " + userId, Toast.LENGTH_SHORT).show();
-        Log.d("LikedMovies", "Using userId=" + userId);
+        Log.d(TAG, "Using userId=" + userId);
 
         backBtn.setOnClickListener(v -> finish());
 
@@ -57,7 +59,7 @@ public class LikedMoviesActivity extends AppCompatActivity {
 
     private void fetchLikedMovies() {
         String url = ApiConfig.GET_LIKED_MOVIES + userId;
-        Log.d("LikedMovies", "Fetching from URL: " + url);
+        Log.d(TAG, "Fetching from URL: " + url);
         Toast.makeText(this, "🔄 Fetching liked movies...", Toast.LENGTH_SHORT).show();
 
         JsonArrayRequest request = new JsonArrayRequest(
@@ -75,7 +77,7 @@ public class LikedMoviesActivity extends AppCompatActivity {
         likedMovies.clear();
 
         try {
-            Log.d("LikedMovies", "Response JSON: " + response.toString());
+            Log.d(TAG, "Response JSON: " + response.toString());
 
             if (response.length() == 0) {
                 Toast.makeText(this, "You haven't liked any movies yet!", Toast.LENGTH_SHORT).show();
@@ -83,7 +85,15 @@ public class LikedMoviesActivity extends AppCompatActivity {
             }
 
             for (int i = 0; i < response.length(); i++) {
-                JSONObject movieObj = response.getJSONObject(i);
+                JSONObject likedObj = response.getJSONObject(i);
+
+                // ✅ Handle nested movie object (matches your Swagger response)
+                JSONObject movieObj;
+                if (likedObj.has("movie")) {
+                    movieObj = likedObj.getJSONObject("movie");
+                } else {
+                    movieObj = likedObj; // fallback if API returns flat objects
+                }
 
                 Movie movie = new Movie();
                 movie.setId(movieObj.optInt("id"));
@@ -96,20 +106,24 @@ public class LikedMoviesActivity extends AppCompatActivity {
 
             adapter.notifyDataSetChanged();
             Toast.makeText(this, "✅ Loaded " + likedMovies.size() + " liked movies", Toast.LENGTH_SHORT).show();
-            Log.d("LikedMovies", "Loaded " + likedMovies.size() + " liked movies");
+            Log.d(TAG, "Loaded " + likedMovies.size() + " liked movies");
 
         } catch (JSONException e) {
-            Log.e("LikedMovies", "JSON parse error: " + e.getMessage());
+            Log.e(TAG, "JSON parse error: " + e.getMessage());
             Toast.makeText(this, "Error parsing movie data", Toast.LENGTH_SHORT).show();
         }
     }
 
     private void handleError(VolleyError error) {
+        String message;
         if (error.networkResponse != null) {
-            Log.e("LikedMovies", "Error " + error.networkResponse.statusCode + ": " + new String(error.networkResponse.data));
+            String data = new String(error.networkResponse.data);
+            message = "Error " + error.networkResponse.statusCode + ": " + data;
         } else {
-            Log.e("LikedMovies", "Network error: " + error.toString());
+            message = "Network error: " + error.toString();
         }
-        Toast.makeText(this, "❌ Failed to fetch liked movies", Toast.LENGTH_SHORT).show();
+
+        Log.e(TAG, message);
+        Toast.makeText(this, "❌ Failed to fetch liked movies\n" + message, Toast.LENGTH_LONG).show();
     }
 }
