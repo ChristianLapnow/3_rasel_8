@@ -26,7 +26,8 @@ public class ApiConfig {
     public static final String DELETE_REVIEW_BY_ID = BASE_URL + "reviews/";
     public static final String SET_REVIEW_STARS = BASE_URL + "reviews/setStars";
     public static final String SET_REVIEW_COMMENT = BASE_URL + "reviews/setComment";
-    public static final String GET_GROUPS_BY_USER = BASE_URL + "friends/groups/user/";
+    public static final String GET_GROUPS_BY_USER = BASE_URL + "friends/groups/user/"; // + id
+    public static final String GET_ALL_FRIENDSHIPS = BASE_URL + "friends/user/"; // + id
     public static final String GET_LIKED_MOVIES = BASE_URL + "likedMovies/"; // + userId
     public static final String ADD_LIKED_MOVIE = BASE_URL + "likedMovies/"; // + userId + "/add/" + movieId
     public static final String DELETE_LIKED_MOVIE = BASE_URL + "likedMovies/"; // + userId + "/remove/" + likedId
