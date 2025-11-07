@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.StringRequest;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -29,7 +30,8 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
     private int currentIndex = 0;
 
     private long currentUserId;
-    private long currentSessionId = 1;
+    private long currentSessionId = -1; // Assigned after session start
+    private long currentFriendshipId = 1; // TEMP – can make dynamic later
 
     private final List<Movie> likedMovies = new ArrayList<>();
     private final List<Movie> dislikedMovies = new ArrayList<>();
@@ -55,8 +57,8 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         Log.d(TAG, "Logged in as userId=" + currentUserId);
         Toast.makeText(this, "🎬 Logged in as user " + currentUserId, Toast.LENGTH_SHORT).show();
 
-        // ✅ Connect WebSocket via shared WebSocketManager
-        connectWebSocket();
+        // ✅ Start new session before connecting WebSocket
+        startSwipeSession(currentFriendshipId);
 
         // ✅ Fetch movie list
         fetchMoviesFromBackend();
@@ -65,12 +67,67 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         dislikeBtn.setOnClickListener(v -> handleDislike());
     }
 
-    // ✅ Use WebSocketManager for a single shared connection
+    // ✅ Start swipe session
+    private void startSwipeSession(long friendshipId) {
+        String url = ApiConfig.BASE_URL + "swipe/start/" + friendshipId;
+        Log.d(TAG, "🎬 Starting swipe session: " + url);
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                null,
+                response -> {
+                    currentSessionId = response.optLong("id", -1);
+                    Log.d(TAG, "✅ Swipe session started: ID=" + currentSessionId);
+
+                    if (currentSessionId != -1) {
+                        connectWebSocket();
+                    } else {
+                        Log.e(TAG, "❌ No session ID returned from backend");
+                    }
+                },
+                error -> {
+                    Log.e(TAG, "❌ Failed to start swipe session", error);
+                    Toast.makeText(this, "Failed to start swipe session", Toast.LENGTH_SHORT).show();
+                }
+        );
+
+        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
+    }
+
+    // ✅ Finish swipe session (StringRequest instead of JsonObjectRequest)
+    private void finishSwipeSession() {
+        if (currentSessionId == -1) {
+            Log.w(TAG, "⚠️ No active swipe session to finish.");
+            return;
+        }
+
+        String url = ApiConfig.BASE_URL + "swipe/finish/" + currentSessionId;
+        Log.d(TAG, "🏁 Finishing swipe session: " + url);
+
+        StringRequest request = new StringRequest(
+                Request.Method.POST,
+                url,
+                response -> Log.d(TAG, "✅ Swipe session finished successfully: " + response),
+                error -> {
+                    Log.e(TAG, "❌ Failed to finish swipe session", error);
+                    if (error.networkResponse != null) {
+                        Log.e(TAG, "Error code: " + error.networkResponse.statusCode);
+                        if (error.networkResponse.data != null) {
+                            Log.e(TAG, "Error body: " + new String(error.networkResponse.data));
+                        }
+                    }
+                }
+        );
+
+        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
+    }
+
+    // ✅ Connect WebSocket
     private void connectWebSocket() {
         WebSocketManager manager = WebSocketManager.getInstance();
         manager.setWebSocketListener(this);
 
-        // Determine correct host dynamically
         String baseHost;
         if (ApiConfig.BASE_URL.contains("10.0.2.2")) {
             baseHost = "10.0.2.2";
@@ -87,7 +144,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         manager.connectWebSocket(socketUrl);
     }
 
-    // ✅ Like movie: send message + persist via REST
+    // ✅ Handle Like
     private void handleLike() {
         if (movies.isEmpty() || currentIndex >= movies.size()) return;
         Movie current = movies.get(currentIndex);
@@ -102,7 +159,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         nextMovie();
     }
 
-    // ✅ Dislike logic (WebSocket only)
+    // ✅ Handle Dislike
     private void handleDislike() {
         if (movies.isEmpty() || currentIndex >= movies.size()) return;
         Movie current = movies.get(currentIndex);
@@ -114,7 +171,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         nextMovie();
     }
 
-    // ✅ Persist liked movie to backend (REST)
+    // ✅ Persist liked movie
     private void persistLikedMovie(long userId, long movieId) {
         String url = ApiConfig.ADD_LIKED_MOVIE + userId + "/add/" + movieId;
         Log.d(TAG, "📡 Saving liked movie: " + url);
@@ -135,7 +192,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
 
-    // ✅ Load movies via REST
+    // ✅ Fetch movies
     private void fetchMoviesFromBackend() {
         String url = ApiConfig.GET_ALL_MOVIES;
 
@@ -188,6 +245,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
             showCurrentMovie();
         } else {
             WebSocketManager.getInstance().sendMessage("DONE");
+            finishSwipeSession(); // ✅ Now correctly handled
             showSummaryDialog();
         }
     }
