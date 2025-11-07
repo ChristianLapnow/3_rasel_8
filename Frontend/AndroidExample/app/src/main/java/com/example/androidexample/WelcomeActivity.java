@@ -107,6 +107,9 @@ public class WelcomeActivity extends AppCompatActivity {
     private void updateWelcomeFromPrefsOrIntent() {
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String name = prefs.getString("USERNAME", null);
+        Log.d("DEBUG_PREFS", "USERNAME = " + prefs.getString("USERNAME", "none"));
+        Log.d("DEBUG_PREFS", "USER_ID  = " + prefs.getString("USER_ID", "none"));
+
 
         if (name == null || name.isEmpty()) {
             name = getIntent().getStringExtra("USERNAME");

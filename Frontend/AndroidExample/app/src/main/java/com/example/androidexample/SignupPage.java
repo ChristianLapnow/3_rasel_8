@@ -96,6 +96,7 @@ public class SignupPage extends AppCompatActivity {
                         Log.d(TAG, "Parsed userId: " + userId);
 
                         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+                        prefs.edit().clear().apply();
                         prefs.edit()
                                 .putString("USERNAME", username)
                                 .putString("USER_ID", userId)
@@ -117,13 +118,7 @@ public class SignupPage extends AppCompatActivity {
                             Log.e(TAG, "Network error (no response): " + error.getMessage());
                         }
 
-                        show("Backend offline or invalid response — using test user");
-
-                        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
-                        prefs.edit()
-                                .putString("USERNAME", usernameEditText.getText().toString())
-                                .putString("USER_ID", "LOCAL_TEST_USER")
-                                .apply();
+                        show("Backend offline or invalid response");
 
                         startActivity(new Intent(SignupPage.this, AvatarSelectActivity.class));
                         finish();

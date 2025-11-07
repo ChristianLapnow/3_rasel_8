@@ -43,7 +43,7 @@ public class LikedMoviesActivity extends AppCompatActivity {
         adapter = new LikedMoviesAdapter(this, likedMovies);
         likedMoviesList.setAdapter(adapter);
 
-        // ✅ FIXED: use the same SharedPreferences as SwipeMoviesActivity
+        // use the same SharedPreferences as SwipeMoviesActivity
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         userId = Long.parseLong(prefs.getString("USER_ID", "1"));
 
