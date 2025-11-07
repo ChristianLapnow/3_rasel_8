@@ -20,6 +20,10 @@ public class WebSocketManager {
     private MyWebSocketClient webSocketClient;
     private WebSocketListener webSocketListener;
 
+    // for Notification WebSocket
+    private WebSocketClient notificationSocket;
+    private NotificationListener notificationListener;
+
     private WebSocketManager() {}
 
     /**
@@ -92,6 +96,68 @@ public class WebSocketManager {
             webSocketClient.close();
         }
     }
+
+    // ---------- Notification WebSocket Section -----------
+    public void setNotificationListener(NotificationListener listener) {
+        this.notificationListener = listener;
+    }
+
+    public void connectNotificationSocket(String serverUrl) {
+        try {
+            if (notificationSocket != null && notificationSocket.isOpen()) {
+                Log.d("NotificationWS", "Already connected");
+                return;
+            }
+
+            notificationSocket = new WebSocketClient(URI.create(serverUrl)) {
+                @Override
+                public void onOpen(ServerHandshake handshakedata) {
+                    Log.d("NotificationWS", "✅ Connected to notification socket: " + serverUrl);
+                }
+
+                @Override
+                public void onMessage(String message) {
+                    Log.d("NotificationWS", "📨 Incoming notification message: " + message);
+
+                    if (notificationListener != null) {
+                        Log.d("NotificationWS", "➡️ Passing message to listener");
+                        notificationListener.onNotificationMessage(message);
+                    } else {
+                        Log.w("NotificationWS", "⚠️ No listener set for notifications!");
+                    }
+                }
+
+                @Override
+                public void onClose(int code, String reason, boolean remote) {
+                    Log.d("NotificationWS", "❌ Notification socket closed: " + reason);
+                }
+
+                @Override
+                public void onError(Exception ex) {
+                    Log.e("NotificationWS", "⚠️ Notification socket error", ex);
+                }
+            };
+
+            notificationSocket.connect();
+
+        } catch (Exception e) {
+            Log.e("NotificationWS", "❌ Failed to connect to notification socket", e);
+        }
+    }
+
+
+    public void disconnectNotificationSocket() {
+        if (notificationSocket != null) {
+            try {
+                notificationSocket.close();
+                Log.d("NotificationWS", "Notification socket disconnected");
+            } catch (Exception e) {
+                Log.e("NotificationWS", "Error disconnecting notification socket", e);
+            }
+            notificationSocket = null;
+        }
+    }
+
 
 
     /**
