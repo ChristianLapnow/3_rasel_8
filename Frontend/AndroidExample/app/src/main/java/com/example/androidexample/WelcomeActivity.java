@@ -39,8 +39,8 @@ public class WelcomeActivity extends AppCompatActivity {
         // Link views
         welcomeText = findViewById(R.id.welcome_text);
         friendsBtn = findViewById(R.id.friends_btn);
-        addMoviesBtn = findViewById(R.id.add_movies_btn);
-        createGroupBtn = findViewById(R.id.create_group_btn);
+        addMoviesBtn = findViewById(R.id.movies_btn);
+        createGroupBtn = findViewById(R.id.movie_group_btn);
         profileBtn = findViewById(R.id.profile_btn);
         avatarImage = findViewById(R.id.welcome_avatar);
 
