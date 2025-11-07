@@ -28,6 +28,7 @@ public class WelcomeActivity extends AppCompatActivity {
 
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String userId = prefs.getString("USER_ID", null);
+        String username = prefs.getString("USERNAME", null);
 
         if (userId == null) {
             prefs.edit().putString("USER_ID", "1").apply();
@@ -35,6 +36,18 @@ public class WelcomeActivity extends AppCompatActivity {
             Toast.makeText(this, "⚙️ No user session found — using local test user.", Toast.LENGTH_SHORT).show();
             Log.w(TAG, "⚠️ No USER_ID found — defaulting to local test user (ID=1)");
         }
+
+        // connecting to notification websocket
+        //if (username != null && !username.isEmpty()) {
+          //  String notifUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/notification/" + username;
+
+         //   WebSocketManager wsManager = WebSocketManager.getInstance();
+         //   wsManager.setNotificationListener(msg -> runOnUiThread(() -> handleNotification(msg)));
+         //   wsManager.connectNotificationSocket(notifUrl);
+
+         //   Log.d("Notification", "Connected to notification socket for " + username);
+        //}
+
 
         // Link views
         welcomeText = findViewById(R.id.welcome_text);
@@ -99,9 +112,21 @@ public class WelcomeActivity extends AppCompatActivity {
         updateWelcomeFromPrefsOrIntent();
 
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        String username = prefs.getString("USERNAME", null);
         String avatarKey = prefs.getString("USER_AVATAR", "avatar1");
         Log.d(TAG, "🔁 Reloading avatar from prefs: " + avatarKey);
         setAvatarImage(avatarKey);
+
+        // connect notification websocket
+        if (username != null && !username.isEmpty()) {
+            String notifUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/notification/" + username;
+
+            WebSocketManager wsManager = WebSocketManager.getInstance();
+            wsManager.setNotificationListener(this::handleNotification);
+            wsManager.connectNotificationSocket(notifUrl);
+
+            Log.d("NotificationWS", "🔄 Ensured notification socket connected for " + username);
+        }
     }
 
     private void updateWelcomeFromPrefsOrIntent() {
@@ -142,4 +167,19 @@ public class WelcomeActivity extends AppCompatActivity {
                 break;
         }
     }
+
+    private void handleNotification(String msg) {
+        Log.d("NotificationDebug", "🔥 Received notification message: " + msg);
+        runOnUiThread(() -> {
+            Toast.makeText(this, "📨 New friend request from " + msg, Toast.LENGTH_LONG).show();
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        WebSocketManager.getInstance().disconnectNotificationSocket();
+    }
+
+
 }
