@@ -3,6 +3,7 @@ package com.example.androidexample;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.Toast;
@@ -11,6 +12,8 @@ import android.widget.ImageView;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class WelcomeActivity extends AppCompatActivity {
+
+    private static final String TAG = "WELCOME_DEBUG";
 
     private TextView welcomeText;
     private Button friendsBtn, addMoviesBtn, createGroupBtn, profileBtn;
@@ -21,18 +24,19 @@ public class WelcomeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_welcome);
 
-        // Ensure user is logged in before continuing
+        Log.d(TAG, "➡️ Entered WelcomeActivity");
+
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String userId = prefs.getString("USER_ID", null);
 
         if (userId == null) {
-            // Fallback for local testing
             prefs.edit().putString("USER_ID", "1").apply();
             userId = "1";
             Toast.makeText(this, "⚙️ No user session found — using local test user.", Toast.LENGTH_SHORT).show();
+            Log.w(TAG, "⚠️ No USER_ID found — defaulting to local test user (ID=1)");
         }
 
-        // Link views from XML
+        // Link views
         welcomeText = findViewById(R.id.welcome_text);
         friendsBtn = findViewById(R.id.friends_btn);
         addMoviesBtn = findViewById(R.id.add_movies_btn);
@@ -40,61 +44,69 @@ public class WelcomeActivity extends AppCompatActivity {
         profileBtn = findViewById(R.id.profile_btn);
         avatarImage = findViewById(R.id.welcome_avatar);
 
-        // Load avatar from SharedPreferences as STRING
-        String avatarKey = prefs.getString("USER_AVATAR", "avatar1");
-        setAvatarImage(avatarKey);
+        // Log user info from SharedPreferences
+        String usernamePref = prefs.getString("USERNAME", "(not set)");
+        String avatarPref = prefs.getString("USER_AVATAR", "avatar1");
+        Log.d(TAG, "Loaded from SharedPreferences:");
+        Log.d(TAG, "  USER_ID = " + userId);
+        Log.d(TAG, "  USERNAME = " + usernamePref);
+        Log.d(TAG, "  USER_AVATAR = " + avatarPref);
 
-        // Show username
-        String username = getIntent().getStringExtra("USERNAME");
-        if (username != null && !username.isEmpty()) {
-            welcomeText.setText("Welcome, " + username + " 👋");
+        // Load avatar
+        setAvatarImage(avatarPref);
+
+        // Determine displayed username (Intent overrides SharedPreferences)
+        String usernameIntent = getIntent().getStringExtra("USERNAME");
+        String finalName = (usernameIntent != null && !usernameIntent.isEmpty())
+                ? usernameIntent
+                : usernamePref;
+
+        if (finalName != null && !finalName.isEmpty()) {
+            welcomeText.setText("Welcome, " + finalName + " 👋");
+            Log.d(TAG, "✅ Displaying welcome text for user: " + finalName);
         } else {
-            String name = prefs.getString("USERNAME", null);
-            if (name != null && !name.isEmpty()) {
-                welcomeText.setText("Welcome, " + name + " 👋");
-            } else {
-                welcomeText.setText("Welcome 👋");
-            }
+            welcomeText.setText("Welcome 👋");
+            Log.w(TAG, "⚠️ No username found — showing generic welcome message");
         }
 
-        // Create Group button
+        // Buttons
         createGroupBtn.setOnClickListener(v -> {
-            Intent intent = new Intent(WelcomeActivity.this, GroupCreateActivity.class);
-            startActivity(intent);
+            Log.d(TAG, "🧑‍🤝‍🧑 Create Group button clicked");
+            startActivity(new Intent(WelcomeActivity.this, GroupCreateActivity.class));
         });
 
-        // Friends Home
         friendsBtn.setOnClickListener(v -> {
+            Log.d(TAG, "👥 Friends button clicked");
             startActivity(new Intent(WelcomeActivity.this, FriendsHome.class));
         });
 
-        // Add Movies
         addMoviesBtn.setOnClickListener(v -> {
-            Intent intent = new Intent(WelcomeActivity.this, MovieListActivity.class);
-            startActivity(intent);
+            Log.d(TAG, "🎬 Add Movies button clicked");
+            startActivity(new Intent(WelcomeActivity.this, MovieListActivity.class));
         });
 
-        // Profile Page
         profileBtn.setOnClickListener(v -> {
-            Intent intent = new Intent(WelcomeActivity.this, ProfileActivity.class);
-            startActivity(intent);
+            Log.d(TAG, "👤 Profile button clicked");
+            startActivity(new Intent(WelcomeActivity.this, ProfileActivity.class));
         });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        Log.d(TAG, "🔄 WelcomeActivity resumed — refreshing UI");
+
         updateWelcomeFromPrefsOrIntent();
 
-        // also reload avatar in case user changes it later
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String avatarKey = prefs.getString("USER_AVATAR", "avatar1");
+        Log.d(TAG, "🔁 Reloading avatar from prefs: " + avatarKey);
         setAvatarImage(avatarKey);
     }
 
     private void updateWelcomeFromPrefsOrIntent() {
-        String name = getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                .getString("USERNAME", null);
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        String name = prefs.getString("USERNAME", null);
 
         if (name == null || name.isEmpty()) {
             name = getIntent().getStringExtra("USERNAME");
@@ -102,11 +114,16 @@ public class WelcomeActivity extends AppCompatActivity {
 
         if (name != null && !name.isEmpty()) {
             welcomeText.setText("Welcome, " + name + " 👋");
+            Log.d(TAG, "✅ Updated welcome text from " +
+                    (getIntent().hasExtra("USERNAME") ? "Intent" : "SharedPreferences") +
+                    ": " + name);
+        } else {
+            Log.w(TAG, "⚠️ No username available in prefs or intent");
         }
     }
 
-    // Convert avatar string to drawable
     private void setAvatarImage(String avatar) {
+        Log.d(TAG, "🖼️ Setting avatar image for key: " + avatar);
         switch (avatar) {
             case "avatar2":
                 avatarImage.setImageResource(R.drawable.avatar2);
@@ -119,6 +136,7 @@ public class WelcomeActivity extends AppCompatActivity {
                 break;
             default:
                 avatarImage.setImageResource(R.drawable.avatar1);
+                break;
         }
     }
 }

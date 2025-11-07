@@ -80,11 +80,21 @@ public class UserController {
     }
 
     @PatchMapping("/setAvatarUrl")
-    String setAvatarUrl(@RequestBody SetAvatarUrlRequest setAvatarUrlRequest)
-    {
-        setAvatarUrlRequest.user.setAvatarUrl(setAvatarUrlRequest.newAvatarUrl);
-        UserRepository.save(setAvatarUrlRequest.user);
-        return success;
+    public User setAvatarUrl(@RequestBody SetAvatarUrlRequest setAvatarUrlRequest) {
+        // Find the existing user in the database
+        User existing = UserRepository.findById(setAvatarUrlRequest.user.getId());
+
+        if (existing == null) {
+            throw new RuntimeException("User not found with ID " + setAvatarUrlRequest.user.getId());
+        }
+
+        // Update only the avatar URL
+        existing.setAvatarUrl(setAvatarUrlRequest.newAvatarUrl);
+
+        // Save updated entity
+        UserRepository.save(existing);
+
+        return existing;
     }
 
 
