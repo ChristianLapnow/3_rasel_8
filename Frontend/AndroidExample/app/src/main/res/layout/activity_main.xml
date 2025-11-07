@@ -43,7 +43,7 @@
         android:layout_height="65dp"
         android:text="Sign Up"
         android:textAllCaps="false"
-        android:textSize="18sp"
-        android:backgroundTint="#FF4FD8" />
+        android:backgroundTint="#FF4FD8"
+        android:textSize="18sp" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

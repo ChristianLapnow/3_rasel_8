@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="24dp"
-    android:background="@android:color/white">
+    android:background="@drawable/gradient_background">
 
     <!-- User Info -->
     <TextView
@@ -54,7 +54,7 @@
         android:layout_height="wrap_content"
         android:text="Back"
         android:layout_marginTop="16dp"
-        android:backgroundTint="@android:color/holo_purple"
+        android:backgroundTint="#FF4FD8"
         android:textColor="@android:color/white" />
 
 </LinearLayout>

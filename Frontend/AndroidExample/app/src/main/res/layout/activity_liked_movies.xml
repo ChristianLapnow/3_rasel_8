@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="16dp"
-    android:background="#F9F6FF">
+    android:background="@drawable/gradient_background">
 
 
     <TextView
@@ -29,7 +29,7 @@
         android:layout_height="wrap_content"
         android:text="← Back"
         android:layout_margin="12dp"
-        android:background="@drawable/rounded_button_dark"
+        android:backgroundTint="#FF4FD8"
         android:textColor="@android:color/white" />
 
 
