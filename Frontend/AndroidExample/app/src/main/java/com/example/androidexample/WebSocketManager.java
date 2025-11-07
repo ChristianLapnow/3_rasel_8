@@ -159,7 +159,7 @@ public class WebSocketManager {
     }
 
 
-
+    // for chat websocket
     /**
      * A private inner class that extends WebSocketClient and represents a WebSocket
      * client instance tailored for specific functionalities within the WebSocketManager.
@@ -182,10 +182,9 @@ public class WebSocketManager {
          */
         @Override
         public void onOpen(ServerHandshake handshakedata) {
-            Log.d("WebSocket", "Connected");
-            if (webSocketListener != null) {
+            Log.d("ChatWS", "✅ WebSocket connected to: " + getURI());
+            if (webSocketListener != null)
                 webSocketListener.onWebSocketOpen(handshakedata);
-            }
         }
 
         /**
@@ -197,10 +196,9 @@ public class WebSocketManager {
          */
         @Override
         public void onMessage(String message) {
-            Log.d("WebSocket", "Received message: " + message);
-            if (webSocketListener != null) {
+            Log.d("ChatWS", "💬 Message received: " + message);
+            if (webSocketListener != null)
                 webSocketListener.onWebSocketMessage(message);
-            }
         }
 
         /**
@@ -216,10 +214,9 @@ public class WebSocketManager {
          */
         @Override
         public void onClose(int code, String reason, boolean remote) {
-            Log.d("WebSocket", "Closed");
-            if (webSocketListener != null) {
+            Log.d("ChatWS", "❌ WebSocket closed. Code=" + code + " Reason=" + reason + " Remote=" + remote);
+            if (webSocketListener != null)
                 webSocketListener.onWebSocketClose(code, reason, remote);
-            }
         }
 
         /**
@@ -231,10 +228,9 @@ public class WebSocketManager {
          */
         @Override
         public void onError(Exception ex) {
-            Log.d("WebSocket", "Error");
-            if (webSocketListener != null) {
+            Log.e("ChatWS", "⚠️ WebSocket error", ex);
+            if (webSocketListener != null)
                 webSocketListener.onWebSocketError(ex);
-            }
         }
     }
 }
