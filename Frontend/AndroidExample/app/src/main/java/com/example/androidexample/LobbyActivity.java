@@ -80,8 +80,9 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         // Load user info
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         username = prefs.getString("USERNAME", "Unknown");
-
         friendshipId = getIntent().getLongExtra("friendshipId", 0);
+        Log.d(TAG, "Username: " + username);
+        Log.d(TAG, "FriendshipId: " + friendshipId);
 
         if (friendshipId == 0) {
             Toast.makeText(this, "❌ Missing friendshipId", Toast.LENGTH_LONG).show();
@@ -96,16 +97,20 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
 
         // Connect to WebSocket (for chat only)
         String wsUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/chat/" + friendshipId + "/" + username;
+        Log.d(TAG, "Connecting websocket for user: " + username);
         Log.d(TAG, "Connecting to: " + wsUrl);
 
+
         WebSocketManager socketManager = WebSocketManager.getInstance();
+        socketManager.disconnectWebSocket(); // force any previous websocket to close before reconnecting
         socketManager.setWebSocketListener(this);
         socketManager.connectWebSocket(wsUrl);
+
 
         sendBtn.setOnClickListener(v -> {
             String text = chatInput.getText().toString().trim();
             if (!text.isEmpty()) {
-                socketManager.sendMessage(username + ": " + text);
+                socketManager.sendMessage(text);
                 chatInput.setText("");
             }
         });
@@ -116,7 +121,6 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         });
 
         leaveBtn.setOnClickListener(v -> {
-            WebSocketManager.getInstance().sendMessage("User " + username + " left the chat");
             WebSocketManager.getInstance().disconnectWebSocket();
             finish();
         });

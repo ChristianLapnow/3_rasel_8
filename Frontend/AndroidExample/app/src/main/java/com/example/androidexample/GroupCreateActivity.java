@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
 import android.util.Log;
 import android.view.Gravity;
 import android.widget.Button;
@@ -243,10 +244,13 @@ public class GroupCreateActivity extends AppCompatActivity {
     /** Opens lobby screen */
     private void openLobby(long friendshipId) {
         ArrayList<Long> memberList = new ArrayList<>(selectedFriendIds);
+
         Intent intent = new Intent(GroupCreateActivity.this, LobbyActivity.class);
         intent.putExtra("groupMemberIds", memberList);
         intent.putExtra("friendshipId", friendshipId);
-        startActivity(intent);
+
+        // Give backend time to initialize the Chat object before connecting
+        new Handler().postDelayed(() -> startActivity(intent), 800);
     }
 
     /** Join existing group by code */
