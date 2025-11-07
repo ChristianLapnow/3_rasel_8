@@ -68,11 +68,17 @@ public class FriendsAdd extends AppCompatActivity {
 
     /** GET /api/users/ -> List<User> */
     private void fetchAllUsers() {
+        String url = ApiConfig.GET_USERS;
+        Log.d("FRIENDS_ADD_DEBUG", "➡️ Fetching all users from: " + url);
+
         JsonArrayRequest req = new JsonArrayRequest(
                 Request.Method.GET,
-                ApiConfig.GET_USERS,
+                url,
                 null,
                 response -> {
+                    Log.d("FRIENDS_ADD_DEBUG", "✅ Response length: " + response.length());
+                    Log.d("FRIENDS_ADD_DEBUG", "Response: " + response.toString());
+
                     allUsers.clear();
                     for (int i = 0; i < response.length(); i++) {
                         try {
@@ -80,24 +86,32 @@ public class FriendsAdd extends AppCompatActivity {
                             long id = o.optLong("id");
                             String name = o.optString("name", "");
                             String email = o.optString("email", "");
-                            // skip yourself
+
                             if (id != currentUserId) {
                                 allUsers.add(new User(id, name, email));
                             }
-                        } catch (JSONException e) { e.printStackTrace(); }
+                        } catch (JSONException e) {
+                            Log.e("FRIENDS_ADD_DEBUG", "JSON parse error at index " + i, e);
+                        }
                     }
-                    // show initial state (empty prompt) until user types
+
                     adapter.setItems(new ArrayList<>());
                     tvEmpty.setVisibility(View.VISIBLE);
                 },
                 error -> {
-                    Toast.makeText(this, "Failed to load users: " + error.getMessage(), Toast.LENGTH_LONG).show();
-                    Log.e("AddFriends", "Failed to load users", error);
+                    Log.e("FRIENDS_ADD_DEBUG", "❌ Failed to load users", error);
+                    if (error.networkResponse != null) {
+                        Log.e("FRIENDS_ADD_DEBUG", "Error code: " + error.networkResponse.statusCode);
+                        Log.e("FRIENDS_ADD_DEBUG", "Body: " +
+                                new String(error.networkResponse.data));
+                    }
+                    Toast.makeText(this, "Failed to load users", Toast.LENGTH_LONG).show();
                 }
         );
 
         VolleySingleton.getInstance(this).add(req);
     }
+
 
     /** local filter on already-fetched list */
     private void filter(String query) {

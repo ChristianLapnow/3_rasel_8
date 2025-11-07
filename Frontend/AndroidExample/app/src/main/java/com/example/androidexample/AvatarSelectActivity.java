@@ -5,19 +5,22 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.volley.Request;
-import com.android.volley.RequestQueue;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.Volley;
 
 import org.json.JSONObject;
+import java.nio.charset.StandardCharsets;
 
 public class AvatarSelectActivity extends AppCompatActivity {
+
+    private static final String TAG = "AVATAR_DEBUG";
 
     ImageView avatar1, avatar2, avatar3, avatar4;
     Button continueBtn;
@@ -42,7 +45,8 @@ public class AvatarSelectActivity extends AppCompatActivity {
 
         continueBtn.setOnClickListener(v -> {
             if (selectedAvatar.isEmpty()) {
-                Toast.makeText(this, "Select an avatar first!", Toast.LENGTH_SHORT).show();
+                show("Select an avatar first!");
+                Log.w(TAG, "⚠️ No avatar selected before continue pressed");
                 return;
             }
             saveAndSendToBackend();
@@ -51,14 +55,17 @@ public class AvatarSelectActivity extends AppCompatActivity {
 
     private void select(String avatar, ImageView iv) {
         selectedAvatar = avatar;
+        Log.d(TAG, "🎨 Avatar selected: " + avatar);
 
+        // Reset backgrounds
         avatar1.setBackgroundColor(Color.TRANSPARENT);
         avatar2.setBackgroundColor(Color.TRANSPARENT);
         avatar3.setBackgroundColor(Color.TRANSPARENT);
         avatar4.setBackgroundColor(Color.TRANSPARENT);
 
+        // Highlight selected
         iv.setBackgroundColor(Color.parseColor("#FFB300"));
-        Toast.makeText(this, "Avatar selected!", Toast.LENGTH_SHORT).show();
+        show("Avatar selected!");
     }
 
     private void saveAndSendToBackend() {
@@ -66,7 +73,8 @@ public class AvatarSelectActivity extends AppCompatActivity {
         String userId = prefs.getString("USER_ID", null);
 
         if (userId == null) {
-            Toast.makeText(this, "User ID not found. Login again.", Toast.LENGTH_SHORT).show();
+            show("User ID not found. Login again.");
+            Log.e(TAG, "❌ No USER_ID found in SharedPreferences");
             return;
         }
 
@@ -77,27 +85,49 @@ public class AvatarSelectActivity extends AppCompatActivity {
             payload.put("user", userObject);
             payload.put("newAvatarUrl", selectedAvatar);
 
-            RequestQueue queue = Volley.newRequestQueue(this);
+            String url = ApiConfig.SET_AVATAR_URL;
+            Log.d(TAG, "➡️ PATCH " + url);
+            Log.d(TAG, "Request body: " + payload.toString());
+            Log.d(TAG, "User ID: " + userId + ", Selected Avatar: " + selectedAvatar);
+
             JsonObjectRequest request = new JsonObjectRequest(
                     Request.Method.PATCH,
-                    ApiConfig.SET_AVATAR_URL,
+                    url,
                     payload,
                     response -> {
+                        Log.d(TAG, "✅ Avatar update response: " + response.toString());
+
                         prefs.edit().putString("USER_AVATAR", selectedAvatar).apply();
-                        Toast.makeText(this, "Avatar Saved!", Toast.LENGTH_SHORT).show();
+                        show("Avatar Saved!");
+                        Log.d(TAG, "Saved USER_AVATAR in SharedPreferences: " + selectedAvatar);
+
                         startActivity(new Intent(this, WelcomeActivity.class));
                         finish();
                     },
                     error -> {
-                        error.printStackTrace();
-                        Toast.makeText(this, "Failed to update avatar", Toast.LENGTH_SHORT).show();
+                        Log.e(TAG, "❌ Avatar update failed", error);
+                        if (error.networkResponse != null) {
+                            int statusCode = error.networkResponse.statusCode;
+                            String data = new String(error.networkResponse.data, StandardCharsets.UTF_8);
+                            Log.e(TAG, "Error Code: " + statusCode);
+                            Log.e(TAG, "Error Body: " + data);
+                        } else {
+                            Log.e(TAG, "Network error: " + error.getMessage());
+                        }
+                        show("Failed to update avatar — backend unreachable or invalid request.");
                     }
             );
 
-            queue.add(request);
+            Volley.newRequestQueue(this).add(request);
 
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.e(TAG, "💥 Exception in saveAndSendToBackend", e);
+            show("Error: " + e.getMessage());
         }
+    }
+
+    private void show(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+        Log.d(TAG, "TOAST: " + msg);
     }
 }
