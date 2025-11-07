@@ -10,24 +10,18 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.JsonArrayRequest;
-
-import com.example.androidexample.VolleySingleton;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.java_websocket.handshake.ServerHandshake;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import okhttp3.OkHttpClient;
-import okhttp3.Request.Builder;
-import okhttp3.Response;
-import okhttp3.WebSocket;
-import okhttp3.WebSocketListener;
-
-public class SwipeMoviesActivity extends AppCompatActivity {
+public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketListener {
 
     private TextView titleText, descriptionText;
     private Button likeBtn, dislikeBtn;
@@ -35,12 +29,12 @@ public class SwipeMoviesActivity extends AppCompatActivity {
     private int currentIndex = 0;
 
     private long currentUserId;
-    private long currentSessionId = 1; // ✅ Replace with your real session ID from backend if needed
-    private WebSocket swipeSocket;
-    private final OkHttpClient client = new OkHttpClient();
+    private long currentSessionId = 1;
 
     private final List<Movie> likedMovies = new ArrayList<>();
     private final List<Movie> dislikedMovies = new ArrayList<>();
+
+    private static final String TAG = "SwipeMoviesActivity";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,93 +46,96 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         likeBtn = findViewById(R.id.like_btn);
         dislikeBtn = findViewById(R.id.dislike_btn);
 
-        // ✅ Load current user ID from SharedPreferences
+        // ✅ Load user ID
         currentUserId = Long.parseLong(
                 getSharedPreferences("UserPrefs", MODE_PRIVATE)
                         .getString("USER_ID", "1")
         );
 
-        // ✅ Connect to backend WebSocket and fetch movies
+        Log.d(TAG, "Logged in as userId=" + currentUserId);
+        Toast.makeText(this, "🎬 Logged in as user " + currentUserId, Toast.LENGTH_SHORT).show();
+
+        // ✅ Connect WebSocket via shared WebSocketManager
         connectWebSocket();
+
+        // ✅ Fetch movie list
         fetchMoviesFromBackend();
 
-        // ✅ Button actions
         likeBtn.setOnClickListener(v -> handleLike());
         dislikeBtn.setOnClickListener(v -> handleDislike());
     }
 
-    // ✅ Connect to WebSocket backend
+    // ✅ Use WebSocketManager for a single shared connection
     private void connectWebSocket() {
-        String socketUrl = "ws://10.0.2.2:8080/swipe/" + currentSessionId + "/" + currentUserId;
-        okhttp3.Request request = new Builder().url(socketUrl).build();
+        WebSocketManager manager = WebSocketManager.getInstance();
+        manager.setWebSocketListener(this);
 
-        swipeSocket = client.newWebSocket(request, new WebSocketListener() {
-            @Override
-            public void onOpen(WebSocket webSocket, Response response) {
-                Log.d("SwipeSocket", "✅ Connected to WebSocket!");
-                runOnUiThread(() -> Toast.makeText(
-                        SwipeMoviesActivity.this,
-                        "Connected to swipe session",
-                        Toast.LENGTH_SHORT
-                ).show());
-            }
+        // Determine correct host dynamically
+        String baseHost;
+        if (ApiConfig.BASE_URL.contains("10.0.2.2")) {
+            baseHost = "10.0.2.2";
+        } else {
+            baseHost = ApiConfig.BASE_URL
+                    .replace("http://", "")
+                    .replace("https://", "")
+                    .split(":")[0];
+        }
 
-            @Override
-            public void onMessage(WebSocket webSocket, String text) {
-                Log.d("SwipeSocket", "📩 Message from server: " + text);
-                runOnUiThread(() -> {
-                    if (text.startsWith("LIKE_UPDATE")) {
-                        Toast.makeText(SwipeMoviesActivity.this,
-                                "👍 Someone liked a movie!", Toast.LENGTH_SHORT).show();
-                    } else if (text.startsWith("SESSION_COMPLETED")) {
-                        Toast.makeText(SwipeMoviesActivity.this,
-                                "🎬 Session completed!", Toast.LENGTH_LONG).show();
-                    }
-                });
-            }
+        String socketUrl = "ws://" + baseHost + ":8080/swipe/" + currentSessionId + "/" + currentUserId;
+        Log.d(TAG, "🌐 Connecting to WebSocket: " + socketUrl);
 
-            @Override
-            public void onFailure(WebSocket webSocket, Throwable t, Response response) {
-                Log.e("SwipeSocket", "❌ WebSocket error: " + t.getMessage());
-                runOnUiThread(() -> Toast.makeText(
-                        SwipeMoviesActivity.this,
-                        "WebSocket connection failed",
-                        Toast.LENGTH_SHORT
-                ).show());
-            }
-        });
+        manager.connectWebSocket(socketUrl);
     }
 
-    // ✅ Like button logic
+    // ✅ Like movie: send message + persist via REST
     private void handleLike() {
         if (movies.isEmpty() || currentIndex >= movies.size()) return;
         Movie current = movies.get(currentIndex);
         likedMovies.add(current);
 
-        if (swipeSocket != null) {
-            swipeSocket.send("LIKE:" + current.getId());
-            Log.d("SwipeSocket", "➡️ Sent LIKE for movie " + current.getId());
-        }
+        WebSocketManager.getInstance().sendMessage("LIKE:" + current.getId());
+        Log.d(TAG, "➡️ Sent LIKE for movie " + current.getId());
+
+        persistLikedMovie(currentUserId, current.getId());
 
         Toast.makeText(this, "❤️ Liked " + current.getTitle(), Toast.LENGTH_SHORT).show();
         nextMovie();
     }
 
-    // ✅ Dislike button logic
+    // ✅ Dislike logic (WebSocket only)
     private void handleDislike() {
         if (movies.isEmpty() || currentIndex >= movies.size()) return;
         Movie current = movies.get(currentIndex);
         dislikedMovies.add(current);
 
-        if (swipeSocket != null) {
-            swipeSocket.send("DISLIKE:" + current.getId());
-            Log.d("SwipeSocket", "➡️ Sent DISLIKE for movie " + current.getId());
-        }
+        WebSocketManager.getInstance().sendMessage("DISLIKE:" + current.getId());
+        Log.d(TAG, "➡️ Sent DISLIKE for movie " + current.getId());
 
         nextMovie();
     }
 
-    // ✅ Fetch movies from backend using Volley
+    // ✅ Persist liked movie to backend (REST)
+    private void persistLikedMovie(long userId, long movieId) {
+        String url = ApiConfig.ADD_LIKED_MOVIE + userId + "/add/" + movieId;
+        Log.d(TAG, "📡 Saving liked movie: " + url);
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                null,
+                response -> Log.d(TAG, "✅ Saved liked movie " + movieId + ": " + response),
+                error -> {
+                    String msg = (error.networkResponse != null)
+                            ? "Error " + error.networkResponse.statusCode + ": " + new String(error.networkResponse.data)
+                            : "Network error: " + error.toString();
+                    Log.e(TAG, "❌ Failed to save liked movie: " + msg);
+                }
+        );
+
+        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
+    }
+
+    // ✅ Load movies via REST
     private void fetchMoviesFromBackend() {
         String url = ApiConfig.GET_ALL_MOVIES;
 
@@ -162,17 +159,16 @@ public class SwipeMoviesActivity extends AppCompatActivity {
                         if (!movies.isEmpty()) showCurrentMovie();
 
                     } catch (JSONException e) {
-                        Log.e("SwipeMovies", "❌ JSON parse error: " + e.getMessage());
+                        Log.e(TAG, "❌ JSON parse error: " + e.getMessage());
                         Toast.makeText(this, "Error parsing movies", Toast.LENGTH_SHORT).show();
                     }
                 },
                 error -> {
-                    Log.e("SwipeMovies", "❌ Failed to fetch movies: " + error.toString());
+                    Log.e(TAG, "❌ Failed to fetch movies: " + error.toString());
                     Toast.makeText(this, "Failed to fetch movies", Toast.LENGTH_SHORT).show();
                 }
         );
 
-        // ✅ Use your custom VolleySingleton
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
 
@@ -191,7 +187,7 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         if (currentIndex < movies.size()) {
             showCurrentMovie();
         } else {
-            if (swipeSocket != null) swipeSocket.send("DONE");
+            WebSocketManager.getInstance().sendMessage("DONE");
             showSummaryDialog();
         }
     }
@@ -211,5 +207,40 @@ public class SwipeMoviesActivity extends AppCompatActivity {
                 .setMessage(summary.toString())
                 .setPositiveButton("OK", (d, w) -> finish())
                 .show();
+    }
+
+    // ✅ WebSocketListener implementation
+    @Override
+    public void onWebSocketOpen(ServerHandshake handshakedata) {
+        Log.d(TAG, "✅ WebSocket connected");
+    }
+
+    @Override
+    public void onWebSocketMessage(String message) {
+        Log.d(TAG, "📩 WS message: " + message);
+        runOnUiThread(() -> {
+            if (message.startsWith("LIKE_UPDATE")) {
+                Toast.makeText(this, "👍 Someone liked a movie!", Toast.LENGTH_SHORT).show();
+            } else if (message.startsWith("SESSION_COMPLETED")) {
+                Toast.makeText(this, "🎬 Session completed!", Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    @Override
+    public void onWebSocketClose(int code, String reason, boolean remote) {
+        Log.w(TAG, "⚠️ WebSocket closed: " + reason);
+    }
+
+    @Override
+    public void onWebSocketError(Exception ex) {
+        Log.e(TAG, "❌ WebSocket error", ex);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        WebSocketManager.getInstance().removeWebSocketListener();
+        WebSocketManager.getInstance().disconnectWebSocket();
     }
 }
