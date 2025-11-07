@@ -17,6 +17,7 @@
             android:textSize="24sp"
             android:layout_marginBottom="16dp"
             android:gravity="center"
+            android:textColor="#2B004C"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
 
@@ -25,6 +26,7 @@
             android:text="Movie Description"
             android:gravity="center"
             android:textSize="16sp"
+            android:textColor="#FFFFFF"
             android:layout_marginBottom="32dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />

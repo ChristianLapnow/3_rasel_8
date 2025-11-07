@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         app:title="Add Friends"
         app:titleCentered="true"
-        app:titleTextColor="@color/black"
+        android:textColor="#2B004C"
         app:navigationIcon="@drawable/ic_arrow_back_24"
         app:backgroundTint="#9D4EDD"
         app:layout_constraintTop_toTopOf="parent"

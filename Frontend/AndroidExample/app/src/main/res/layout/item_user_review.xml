@@ -16,7 +16,7 @@
         android:text="Movie Title"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:textColor="@android:color/black" />
+        android:textColor="#2B004C" />
 
     <!-- Stars -->
     <TextView
@@ -35,7 +35,7 @@
         android:text="This movie was great!"
         android:textSize="14sp"
         android:layout_marginTop="4dp"
-        android:textColor="#555555" />
+        android:textColor="#2B004C" />
 
     <!-- Horizontal row for Edit + Delete -->
     <LinearLayout

@@ -14,7 +14,8 @@
         android:text="Your Profile"
         android:textSize="26sp"
         android:textStyle="bold"
-        android:layout_marginBottom="40dp" />
+        android:layout_marginBottom="40dp"
+        android:textColor="#2B004C"/>
 
     <!-- Darkest purple -->
     <Button

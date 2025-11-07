@@ -13,14 +13,14 @@
         android:layout_height="wrap_content"
         android:textStyle="bold"
         android:textSize="18sp"
-        android:textColor="#333" />
+        android:textColor="#2B004C" />
 
     <TextView
         android:id="@+id/movie_genre"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Genre"
-        android:textColor="#666"
+        android:textColor="#2B004C"
         android:textSize="14sp" />
 
     <TextView
@@ -28,7 +28,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Description"
-        android:textColor="#444"
+        android:textColor="#2B004C"
         android:textSize="14sp"
         android:paddingTop="4dp" />
 </LinearLayout>

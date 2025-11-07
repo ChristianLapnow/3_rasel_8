@@ -19,7 +19,7 @@
         android:layout_marginTop="50dp"
         android:layout_marginBottom="10dp"
         android:textSize="60sp"
-        android:textColor="#3E03A6"/>
+        android:textColor="#2B004C"/>
 
     <!-- Clock -->
     <TextClock
@@ -28,7 +28,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
         android:textSize="15sp"
-        android:textColor="#3E03A6"
+        android:textColor="#2B004C"
         android:layout_marginBottom="36dp"/>
 
     <!-- Two columns are formed via weights (1 for left text, 2 for right editText) -->
