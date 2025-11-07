@@ -5,15 +5,27 @@ import android.util.Log;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonArrayRequest;
-import com.android.volley.toolbox.JsonObjectRequest;
-import org.json.JSONArray;
+
+import com.example.androidexample.VolleySingleton;
+
 import org.json.JSONException;
 import org.json.JSONObject;
-import java.util.*;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request.Builder;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
 
 public class SwipeMoviesActivity extends AppCompatActivity {
 
@@ -23,12 +35,12 @@ public class SwipeMoviesActivity extends AppCompatActivity {
     private int currentIndex = 0;
 
     private long currentUserId;
-    private List<Long> groupMembers = new ArrayList<>();
-    private String currentSessionId = "test_group_1";
+    private long currentSessionId = 1; // ✅ Replace with your real session ID from backend if needed
+    private WebSocket swipeSocket;
+    private final OkHttpClient client = new OkHttpClient();
 
-    private LocalSessionManager sessionManager;
-    private List<Movie> likedMovies = new ArrayList<>();
-    private List<Movie> dislikedMovies = new ArrayList<>();
+    private final List<Movie> likedMovies = new ArrayList<>();
+    private final List<Movie> dislikedMovies = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,77 +52,96 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         likeBtn = findViewById(R.id.like_btn);
         dislikeBtn = findViewById(R.id.dislike_btn);
 
-        // ✅ Load logged-in user ID
+        // ✅ Load current user ID from SharedPreferences
         currentUserId = Long.parseLong(
                 getSharedPreferences("UserPrefs", MODE_PRIVATE)
                         .getString("USER_ID", "1")
         );
 
-        try {
-            List<Long> extras = (List<Long>) getIntent().getSerializableExtra("groupMemberIds");
-            if (extras != null && !extras.isEmpty()) {
-                groupMembers = new ArrayList<>(extras);
-            } else {
-                groupMembers = Arrays.asList(1L, 2L, 3L);
-            }
-        } catch (Exception e) {
-            groupMembers = Arrays.asList(1L, 2L, 3L);
-        }
-
-        sessionManager = new LocalSessionManager();
-        sessionManager.createSession(currentSessionId, groupMembers);
-
+        // ✅ Connect to backend WebSocket and fetch movies
+        connectWebSocket();
         fetchMoviesFromBackend();
 
+        // ✅ Button actions
         likeBtn.setOnClickListener(v -> handleLike());
         dislikeBtn.setOnClickListener(v -> handleDislike());
     }
 
-    // ✅ When user presses Like
+    // ✅ Connect to WebSocket backend
+    private void connectWebSocket() {
+        String socketUrl = "ws://10.0.2.2:8080/swipe/" + currentSessionId + "/" + currentUserId;
+        okhttp3.Request request = new Builder().url(socketUrl).build();
+
+        swipeSocket = client.newWebSocket(request, new WebSocketListener() {
+            @Override
+            public void onOpen(WebSocket webSocket, Response response) {
+                Log.d("SwipeSocket", "✅ Connected to WebSocket!");
+                runOnUiThread(() -> Toast.makeText(
+                        SwipeMoviesActivity.this,
+                        "Connected to swipe session",
+                        Toast.LENGTH_SHORT
+                ).show());
+            }
+
+            @Override
+            public void onMessage(WebSocket webSocket, String text) {
+                Log.d("SwipeSocket", "📩 Message from server: " + text);
+                runOnUiThread(() -> {
+                    if (text.startsWith("LIKE_UPDATE")) {
+                        Toast.makeText(SwipeMoviesActivity.this,
+                                "👍 Someone liked a movie!", Toast.LENGTH_SHORT).show();
+                    } else if (text.startsWith("SESSION_COMPLETED")) {
+                        Toast.makeText(SwipeMoviesActivity.this,
+                                "🎬 Session completed!", Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(WebSocket webSocket, Throwable t, Response response) {
+                Log.e("SwipeSocket", "❌ WebSocket error: " + t.getMessage());
+                runOnUiThread(() -> Toast.makeText(
+                        SwipeMoviesActivity.this,
+                        "WebSocket connection failed",
+                        Toast.LENGTH_SHORT
+                ).show());
+            }
+        });
+    }
+
+    // ✅ Like button logic
     private void handleLike() {
         if (movies.isEmpty() || currentIndex >= movies.size()) return;
-
         Movie current = movies.get(currentIndex);
         likedMovies.add(current);
 
-        // ✅ NEW — Save like in backend
-        sendLikeToBackend(currentUserId, current.getId(), current.getTitle());
+        if (swipeSocket != null) {
+            swipeSocket.send("LIKE:" + current.getId());
+            Log.d("SwipeSocket", "➡️ Sent LIKE for movie " + current.getId());
+        }
 
-        sessionManager.addVote(currentSessionId, currentUserId, current.getId());
-        checkForMatch();
+        Toast.makeText(this, "❤️ Liked " + current.getTitle(), Toast.LENGTH_SHORT).show();
         nextMovie();
     }
 
-    // ✅ Save the liked movie to the server
-    private void sendLikeToBackend(long userId, int movieId, String movieTitle) {
-        String url = ApiConfig.ADD_LIKED_MOVIE + userId + "/add/" + movieId;
-
-        JsonObjectRequest request = new JsonObjectRequest(
-                Request.Method.POST,
-                url,
-                null,
-                response -> {
-                    Log.d("Swipe", "✅ Saved like for movie ID " + movieId);
-                    Toast.makeText(this, "❤️ Liked " + movieTitle, Toast.LENGTH_SHORT).show();
-                },
-                error -> {
-                    Log.e("Swipe", "❌ Failed to save like: " + error.toString());
-                    Toast.makeText(this, "⚠️ Couldn't save like", Toast.LENGTH_SHORT).show();
-                }
-        );
-
-        VolleySingleton.getInstance(this).addToRequestQueue(request);
-    }
-
+    // ✅ Dislike button logic
     private void handleDislike() {
         if (movies.isEmpty() || currentIndex >= movies.size()) return;
         Movie current = movies.get(currentIndex);
         dislikedMovies.add(current);
+
+        if (swipeSocket != null) {
+            swipeSocket.send("DISLIKE:" + current.getId());
+            Log.d("SwipeSocket", "➡️ Sent DISLIKE for movie " + current.getId());
+        }
+
         nextMovie();
     }
 
+    // ✅ Fetch movies from backend using Volley
     private void fetchMoviesFromBackend() {
         String url = ApiConfig.GET_ALL_MOVIES;
+
         JsonArrayRequest request = new JsonArrayRequest(
                 Request.Method.GET,
                 url,
@@ -126,20 +157,23 @@ public class SwipeMoviesActivity extends AppCompatActivity {
                             String description = movieJson.optString("description", "No description");
                             movies.add(new Movie(id, title, genre, description));
                         }
+
                         Collections.shuffle(movies);
-                        if (movies.size() > 10)
-                            movies = movies.subList(0, 10);
+                        if (!movies.isEmpty()) showCurrentMovie();
+
                     } catch (JSONException e) {
+                        Log.e("SwipeMovies", "❌ JSON parse error: " + e.getMessage());
                         Toast.makeText(this, "Error parsing movies", Toast.LENGTH_SHORT).show();
                     }
-
-                    if (!movies.isEmpty()) showCurrentMovie();
-                    else Toast.makeText(this, "No movies found", Toast.LENGTH_SHORT).show();
                 },
-                error -> Toast.makeText(this, "Failed to fetch movies", Toast.LENGTH_SHORT).show()
+                error -> {
+                    Log.e("SwipeMovies", "❌ Failed to fetch movies: " + error.toString());
+                    Toast.makeText(this, "Failed to fetch movies", Toast.LENGTH_SHORT).show();
+                }
         );
 
-        VolleySingleton.getInstance(this).addToRequestQueue(request);
+        // ✅ Use your custom VolleySingleton
+        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
 
     private void showCurrentMovie() {
@@ -157,22 +191,9 @@ public class SwipeMoviesActivity extends AppCompatActivity {
         if (currentIndex < movies.size()) {
             showCurrentMovie();
         } else {
+            if (swipeSocket != null) swipeSocket.send("DONE");
             showSummaryDialog();
         }
-    }
-
-    private void checkForMatch() {
-        Integer matched = sessionManager.getMatchedMovie(currentSessionId);
-        if (matched == null) return;
-
-        Movie matchedMovie = movies.stream().filter(m -> m.getId() == matched).findFirst().orElse(null);
-        if (matchedMovie == null) return;
-
-        new AlertDialog.Builder(this)
-                .setTitle("🎉 Movie Matched!")
-                .setMessage("Everyone liked \"" + matchedMovie.getTitle() + "\"!")
-                .setPositiveButton("OK", (d, w) -> finish())
-                .show();
     }
 
     private void showSummaryDialog() {
