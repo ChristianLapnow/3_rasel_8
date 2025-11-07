@@ -9,6 +9,7 @@ import android.util.Log;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.volley.Request;
@@ -16,7 +17,10 @@ import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.Volley;
 
 import org.json.JSONObject;
+
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 public class AvatarSelectActivity extends AppCompatActivity {
 
@@ -46,7 +50,6 @@ public class AvatarSelectActivity extends AppCompatActivity {
         continueBtn.setOnClickListener(v -> {
             if (selectedAvatar.isEmpty()) {
                 show("Select an avatar first!");
-                Log.w(TAG, "⚠️ No avatar selected before continue pressed");
                 return;
             }
             saveAndSendToBackend();
@@ -57,7 +60,7 @@ public class AvatarSelectActivity extends AppCompatActivity {
         selectedAvatar = avatar;
         Log.d(TAG, "🎨 Avatar selected: " + avatar);
 
-        // Reset backgrounds
+        // Reset all highlights
         avatar1.setBackgroundColor(Color.TRANSPARENT);
         avatar2.setBackgroundColor(Color.TRANSPARENT);
         avatar3.setBackgroundColor(Color.TRANSPARENT);
@@ -71,6 +74,8 @@ public class AvatarSelectActivity extends AppCompatActivity {
     private void saveAndSendToBackend() {
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String userId = prefs.getString("USER_ID", null);
+        String username = prefs.getString("USERNAME", "Unknown");
+        String email = prefs.getString("EMAIL", "placeholder@email.com");
 
         if (userId == null) {
             show("User ID not found. Login again.");
@@ -79,29 +84,35 @@ public class AvatarSelectActivity extends AppCompatActivity {
         }
 
         try {
+            JSONObject userObj = new JSONObject();
+            userObj.put("id", Integer.parseInt(userId));
+            userObj.put("name", username);
+            userObj.put("email", email);
+            userObj.put("admin", false);
+            userObj.put("manager", false);
+            userObj.put("password", "");
+            userObj.put("avatarUrl", selectedAvatar);
+
             JSONObject payload = new JSONObject();
-            JSONObject userObject = new JSONObject();
-            userObject.put("id", Integer.parseInt(userId));
-            payload.put("user", userObject);
-            payload.put("newAvatarUrl", selectedAvatar);
+            payload.put("user", userObj);
+            payload.put("newAvatarUrl", selectedAvatar); // ✅ correct key per Swagger
 
             String url = ApiConfig.SET_AVATAR_URL;
             Log.d(TAG, "➡️ PATCH " + url);
-            Log.d(TAG, "Request body: " + payload.toString());
-            Log.d(TAG, "User ID: " + userId + ", Selected Avatar: " + selectedAvatar);
+            Log.d(TAG, "Payload: " + payload.toString());
 
             JsonObjectRequest request = new JsonObjectRequest(
                     Request.Method.PATCH,
                     url,
                     payload,
                     response -> {
-                        Log.d(TAG, "✅ Avatar update response: " + response.toString());
-
+                        Log.d(TAG, "✅ Avatar update success: " + response);
                         prefs.edit().putString("USER_AVATAR", selectedAvatar).apply();
-                        show("Avatar Saved!");
-                        Log.d(TAG, "Saved USER_AVATAR in SharedPreferences: " + selectedAvatar);
+                        show("Avatar updated successfully!");
 
-                        startActivity(new Intent(this, WelcomeActivity.class));
+                        Intent intent = new Intent(this, WelcomeActivity.class);
+                        intent.putExtra("USERNAME", username);
+                        startActivity(intent);
                         finish();
                     },
                     error -> {
@@ -116,7 +127,14 @@ public class AvatarSelectActivity extends AppCompatActivity {
                         }
                         show("Failed to update avatar — backend unreachable or invalid request.");
                     }
-            );
+            ) {
+                @Override
+                public Map<String, String> getHeaders() {
+                    Map<String, String> headers = new HashMap<>();
+                    headers.put("Content-Type", "application/json; charset=UTF-8");
+                    return headers;
+                }
+            };
 
             Volley.newRequestQueue(this).add(request);
 

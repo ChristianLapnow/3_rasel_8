@@ -9,7 +9,6 @@ import android.widget.EditText;
 import android.widget.Toast;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
-import org.json.JSONException;
 import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,10 +30,7 @@ public class LoginActivity extends AppCompatActivity {
         loginButton = findViewById(R.id.login_btn);
         backButton = findViewById(R.id.back_btn);
 
-        // Login button logic
         loginButton.setOnClickListener(v -> loginUser());
-
-        // Back button logic
         backButton.setOnClickListener(v -> finish());
     }
 
@@ -47,7 +43,6 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Build URL: /api/users/login?username=...&password=...
         String url = android.net.Uri.parse(ApiConfig.LOGIN_URL)
                 .buildUpon()
                 .appendQueryParameter("username", username)
@@ -66,11 +61,9 @@ public class LoginActivity extends AppCompatActivity {
                         msg = "⚠️ Cannot reach server. Please check your internet or try again later.";
                     } else {
                         int statusCode = error.networkResponse.statusCode;
-                        if (statusCode >= 500) {
-                            msg = "⚠️ Server error (" + statusCode + ")";
-                        } else if (statusCode == 404) {
-                            msg = "⚠️ Login service not found (404).";
-                        } else {
+                        if (statusCode >= 500) msg = "⚠️ Server error (" + statusCode + ")";
+                        else if (statusCode == 404) msg = "⚠️ Login service not found (404).";
+                        else {
                             msg = "⚠️ Login failed. Check credentials.";
                             if (error.networkResponse.data != null) {
                                 msg += " " + new String(error.networkResponse.data);
@@ -94,30 +87,29 @@ public class LoginActivity extends AppCompatActivity {
 
     private void handleLoginSuccess(JSONObject response, String password) {
         try {
-            // Extract values safely
             long userId = response.optLong("id", -1);
             String name = response.optString("name", usernameEditText.getText().toString().trim());
             String email = response.optString("email", "");
+            String avatar = response.optString("avatarUrl", "avatar1"); // ✅ added line
 
             if (userId == -1) {
                 Toast.makeText(this, "❌ Invalid user data from server", Toast.LENGTH_LONG).show();
                 return;
             }
 
-            // "Unified" Shared prefs was different from signup and others, so switching back to UserPrefs
             SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
             prefs.edit().clear().apply();
+
             SharedPreferences.Editor editor = prefs.edit();
             editor.putString("USER_ID", String.valueOf(userId));
             editor.putString("USERNAME", name);
             editor.putString("EMAIL", email);
             editor.putString("PASSWORD", password);
+            editor.putString("USER_AVATAR", avatar); // ✅ save backend avatar
             editor.apply();
-
 
             Toast.makeText(this, "✅ Login successful!", Toast.LENGTH_SHORT).show();
 
-            // Move to Welcome screen
             Intent intent = new Intent(LoginActivity.this, WelcomeActivity.class);
             intent.putExtra("USERNAME", name);
             startActivity(intent);

@@ -11,6 +11,9 @@ import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+
 public class WelcomeActivity extends AppCompatActivity {
 
     private static final String TAG = "WELCOME_DEBUG";
@@ -37,18 +40,6 @@ public class WelcomeActivity extends AppCompatActivity {
             Log.w(TAG, "⚠️ No USER_ID found — defaulting to local test user (ID=1)");
         }
 
-        // connecting to notification websocket
-        //if (username != null && !username.isEmpty()) {
-          //  String notifUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/notification/" + username;
-
-         //   WebSocketManager wsManager = WebSocketManager.getInstance();
-         //   wsManager.setNotificationListener(msg -> runOnUiThread(() -> handleNotification(msg)));
-         //   wsManager.connectNotificationSocket(notifUrl);
-
-         //   Log.d("Notification", "Connected to notification socket for " + username);
-        //}
-
-
         // Link views
         welcomeText = findViewById(R.id.welcome_text);
         friendsBtn = findViewById(R.id.friends_btn);
@@ -57,22 +48,16 @@ public class WelcomeActivity extends AppCompatActivity {
         profileBtn = findViewById(R.id.profile_btn);
         avatarImage = findViewById(R.id.welcome_avatar);
 
-        // Log user info from SharedPreferences
-        String usernamePref = prefs.getString("USERNAME", "(not set)");
+        // 🔹 Load avatar from SharedPreferences (this is the fix)
         String avatarPref = prefs.getString("USER_AVATAR", "avatar1");
-        Log.d(TAG, "Loaded from SharedPreferences:");
-        Log.d(TAG, "  USER_ID = " + userId);
-        Log.d(TAG, "  USERNAME = " + usernamePref);
-        Log.d(TAG, "  USER_AVATAR = " + avatarPref);
-
-        // Load avatar
+        Log.d(TAG, "Loaded from SharedPreferences: USER_AVATAR = " + avatarPref);
         setAvatarImage(avatarPref);
 
         // Determine displayed username (Intent overrides SharedPreferences)
         String usernameIntent = getIntent().getStringExtra("USERNAME");
         String finalName = (usernameIntent != null && !usernameIntent.isEmpty())
                 ? usernameIntent
-                : usernamePref;
+                : username;
 
         if (finalName != null && !finalName.isEmpty()) {
             welcomeText.setText("Welcome, " + finalName + " 👋");
@@ -109,15 +94,12 @@ public class WelcomeActivity extends AppCompatActivity {
         super.onResume();
         Log.d(TAG, "🔄 WelcomeActivity resumed — refreshing UI");
 
-        updateWelcomeFromPrefsOrIntent();
-
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
-        String username = prefs.getString("USERNAME", null);
         String avatarKey = prefs.getString("USER_AVATAR", "avatar1");
         Log.d(TAG, "🔁 Reloading avatar from prefs: " + avatarKey);
         setAvatarImage(avatarKey);
 
-        // connect notification websocket
+        String username = prefs.getString("USERNAME", null);
         if (username != null && !username.isEmpty()) {
             String notifUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/notification/" + username;
 
@@ -128,27 +110,29 @@ public class WelcomeActivity extends AppCompatActivity {
             Log.d("NotificationWS", "🔄 Ensured notification socket connected for " + username);
         }
     }
+    private void fetchUserFromBackend(String userId) {
+        String url = ApiConfig.GET_USERS + userId;
 
-    private void updateWelcomeFromPrefsOrIntent() {
-        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
-        String name = prefs.getString("USERNAME", null);
-        Log.d("DEBUG_PREFS", "USERNAME = " + prefs.getString("USERNAME", "none"));
-        Log.d("DEBUG_PREFS", "USER_ID  = " + prefs.getString("USER_ID", "none"));
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.GET,
+                url,
+                null,
+                response -> {
+                    String avatar = response.optString("avatarUrl", "avatar1");
+                    Log.d(TAG, "✅ Fetched avatar from backend: " + avatar);
 
+                    SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+                    prefs.edit().putString("USER_AVATAR", avatar).apply();
+                    setAvatarImage(avatar);
+                },
+                error -> {
+                    Log.e(TAG, "❌ Failed to fetch user info", error);
+                }
+        );
 
-        if (name == null || name.isEmpty()) {
-            name = getIntent().getStringExtra("USERNAME");
-        }
-
-        if (name != null && !name.isEmpty()) {
-            welcomeText.setText("Welcome, " + name + " 👋");
-            Log.d(TAG, "✅ Updated welcome text from " +
-                    (getIntent().hasExtra("USERNAME") ? "Intent" : "SharedPreferences") +
-                    ": " + name);
-        } else {
-            Log.w(TAG, "⚠️ No username available in prefs or intent");
-        }
+        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
+
 
     private void setAvatarImage(String avatar) {
         Log.d(TAG, "🖼️ Setting avatar image for key: " + avatar);
@@ -170,9 +154,7 @@ public class WelcomeActivity extends AppCompatActivity {
 
     private void handleNotification(String msg) {
         Log.d("NotificationDebug", "🔥 Received notification message: " + msg);
-        runOnUiThread(() -> {
-            Toast.makeText(this, "📨 New friend request from " + msg, Toast.LENGTH_LONG).show();
-        });
+        runOnUiThread(() -> Toast.makeText(this, "📨 New friend request from " + msg, Toast.LENGTH_LONG).show());
     }
 
     @Override
@@ -180,6 +162,4 @@ public class WelcomeActivity extends AppCompatActivity {
         super.onDestroy();
         WebSocketManager.getInstance().disconnectNotificationSocket();
     }
-
-
 }
