@@ -104,14 +104,16 @@ public class LoginActivity extends AppCompatActivity {
                 return;
             }
 
-            // ✅ Save to one unified SharedPreferences (used by SwipeMovies, LikedMovies, etc.)
-            SharedPreferences prefs = getSharedPreferences("MyAppPrefs", MODE_PRIVATE);
+            // "Unified" Shared prefs was different from signup and others, so switching back to UserPrefs
+            SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+            prefs.edit().clear().apply();
             SharedPreferences.Editor editor = prefs.edit();
-            editor.putLong("userId", userId);
-            editor.putString("username", name);
-            editor.putString("email", email);
-            editor.putString("password", password);
+            editor.putString("USER_ID", String.valueOf(userId));
+            editor.putString("USERNAME", name);
+            editor.putString("EMAIL", email);
+            editor.putString("PASSWORD", password);
             editor.apply();
+
 
             Toast.makeText(this, "✅ Login successful!", Toast.LENGTH_SHORT).show();
 

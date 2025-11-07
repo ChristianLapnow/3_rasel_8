@@ -298,17 +298,6 @@ public class GroupCreateActivity extends AppCompatActivity implements WebSocketL
     }
 
     private void joinExistingGroup(long groupId) {
-        long userId = Long.parseLong(
-                getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                        .getString("USER_ID", "1")
-        );
-        String username = "User" + userId;
-
-        // Connect WebSocket directly
-        String serverUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/chat/" + groupId + "/" + username;
-        WebSocketManager.getInstance().connectWebSocket(serverUrl);
-        WebSocketManager.getInstance().setWebSocketListener(GroupCreateActivity.this);
-
         // Go to the lobby
         Intent intent = new Intent(this, LobbyActivity.class);
         intent.putExtra("FRIENDSHIP_ID", groupId);
