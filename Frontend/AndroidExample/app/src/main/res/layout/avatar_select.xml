@@ -62,7 +62,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
-        android:backgroundTint="#FFB300"
+        android:backgroundTint="#FF4FD8"
         android:text="Continue"
         android:textColor="#FFFFFF"
         android:textSize="20sp" />

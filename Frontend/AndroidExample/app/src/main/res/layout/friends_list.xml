@@ -29,5 +29,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Back"
-        android:layout_marginTop="200dp" />
+        android:layout_marginTop="200dp"
+        android:backgroundTint="#FF4FD8"/>
 </LinearLayout>
