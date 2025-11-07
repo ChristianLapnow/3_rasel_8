@@ -117,24 +117,39 @@ public class GroupCreateActivity extends AppCompatActivity {
             selectedFriendIds.add(currentUserId);
         }
 
-        String url = ApiConfig.GET_GROUPS_BY_USER + currentUserId;
-        Log.d("startSession", "Api URL: " + url);
+        // Use the all-friendships endpoint
+        String url = ApiConfig.GET_ALL_FRIENDSHIPS + currentUserId;
+        Log.d("startSession", "Fetching all friendships from: " + url);
 
         JsonArrayRequest getGroupsReq = new JsonArrayRequest(
                 Request.Method.GET,
                 url,
                 null,
                 response -> {
+                    try {
+                        Log.d("FETCH_GROUPS", "Response length: " + response.length());
+                        Log.d("FETCH_GROUPS", "Raw JSON: " + response.toString(2));
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
                     long existingGroupId = findExistingGroup(response, selectedFriendIds);
                     if (existingGroupId != -1) {
                         Toast.makeText(this, "Using existing group ID " + existingGroupId, Toast.LENGTH_SHORT).show();
                         openLobby(existingGroupId);
                     } else {
+                        Toast.makeText(this, "No existing group found — creating new one", Toast.LENGTH_SHORT).show();
                         createNewGroup(selectedFriendIds);
                     }
                 },
                 error -> {
                     error.printStackTrace();
+                    if (error.networkResponse != null) {
+                        Log.e("FETCH_GROUPS", "Code: " + error.networkResponse.statusCode);
+                        Log.e("FETCH_GROUPS", "Body: " + new String(error.networkResponse.data));
+                    } else {
+                        Log.e("FETCH_GROUPS", "No network response (server unreachable)");
+                    }
                     Toast.makeText(this, "Failed to fetch existing groups", Toast.LENGTH_SHORT).show();
                 }
         );
@@ -142,27 +157,40 @@ public class GroupCreateActivity extends AppCompatActivity {
         VolleySingleton.getInstance(this).add(getGroupsReq);
     }
 
+    /** Find if a group with the same members already exists (client-side filter for groups only) */
     private long findExistingGroup(JSONArray groupsArray, List<Long> selectedIds) {
         try {
             for (int i = 0; i < groupsArray.length(); i++) {
                 JSONObject groupObj = groupsArray.getJSONObject(i);
-                JSONArray usersArray = groupObj.getJSONArray("users");
+                long groupId = groupObj.optLong("id", -1);
+                JSONArray usersArray = groupObj.optJSONArray("users");
+
+                // Treat anything with 2 or more members as a group (should be a temporary fix)
+                if (usersArray == null || usersArray.length() < selectedIds.size()) continue;
+
 
                 List<Long> groupMemberIds = new ArrayList<>();
                 for (int j = 0; j < usersArray.length(); j++) {
                     JSONObject userObj = usersArray.getJSONObject(j);
-                    groupMemberIds.add(userObj.getLong("id"));
+                    groupMemberIds.add(userObj.optLong("id"));
                 }
+
+                Log.d("GROUP_CHECK", "Group ID " + groupId + " has members: " + groupMemberIds);
+                Log.d("GROUP_CHECK", "Selected IDs: " + selectedIds);
 
                 if (groupMemberIds.size() == selectedIds.size()
                         && groupMemberIds.containsAll(selectedIds)
                         && selectedIds.containsAll(groupMemberIds)) {
-                    return groupObj.getLong("id");
+                    Log.d("GROUP_CHECK", "✅ Match found for group " + groupId);
+                    return groupId;
                 }
             }
         } catch (Exception e) {
+            Log.e("GROUP_CHECK", "Error parsing groups: " + e.getMessage());
             e.printStackTrace();
         }
+
+        Log.d("GROUP_CHECK", "❌ No matching group found");
         return -1;
     }
 
@@ -188,12 +216,12 @@ public class GroupCreateActivity extends AppCompatActivity {
                 null,
                 resp -> {
                     long friendshipId = resp.optLong("id", -1);
-                    Toast.makeText(this, "✅ New group created (ID " + friendshipId + ")", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "New group created (ID " + friendshipId + ")", Toast.LENGTH_SHORT).show();
                     openLobby(friendshipId);
                 },
                 err -> {
                     err.printStackTrace();
-                    Toast.makeText(this, "❌ Failed to create group", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Failed to create group", Toast.LENGTH_LONG).show();
                     if (err.networkResponse != null)
                         Log.e("CREATE_GROUP", "Error: " + new String(err.networkResponse.data));
                 }
@@ -212,7 +240,7 @@ public class GroupCreateActivity extends AppCompatActivity {
         VolleySingleton.getInstance(this).add(createReq);
     }
 
-    /** Just open lobby */
+    /** Opens lobby screen */
     private void openLobby(long friendshipId) {
         ArrayList<Long> memberList = new ArrayList<>(selectedFriendIds);
         Intent intent = new Intent(GroupCreateActivity.this, LobbyActivity.class);
