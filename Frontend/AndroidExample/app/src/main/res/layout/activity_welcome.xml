@@ -7,6 +7,14 @@
     android:padding="32dp"
     android:background="@drawable/gradient_background">
 
+    <ImageView
+        android:id="@+id/welcome_avatar"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:src="@drawable/avatar1"
+        android:contentDescription="User avatar"
+        android:layout_marginBottom="24dp" />
+
     <TextView
         android:id="@+id/welcome_text"
         android:layout_width="wrap_content"
@@ -16,8 +24,9 @@
         android:textStyle="bold"
         android:textColor="#2B004C"
         android:layout_marginBottom="40dp" />
+
     <Button
-        android:id="@+id/movie_group_btn"
+        android:id="@+id/create_group_btn"
         android:layout_width="200dp"
         android:layout_height="wrap_content"
         android:text="👥 Movie Group"
@@ -33,7 +42,7 @@
         android:backgroundTint="#6610A8" />
 
     <Button
-        android:id="@+id/movies_btn"
+        android:id="@+id/add_movies_btn"
         android:layout_width="200dp"
         android:layout_height="wrap_content"
         android:text="Movies"
