@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 /**
  * @author Akshat and Trevor
  */ 
-
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -58,10 +57,17 @@ public class UserController {
     // Creates the user
     @PostMapping("/")
     User createUser(@RequestBody User user){
+
+        List<User> existingUsers = UserRepository.findAllByName(user.getName());
+        
+        if (existingUsers.size() != 0)
+            throw new RuntimeException("User with name " + user.getName() + " already exists");
+
         if (user == null)
             return null;
 
         UserRepository.save(user);
+
         return user;
     }
 
