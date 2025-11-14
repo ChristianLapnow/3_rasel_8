@@ -58,6 +58,12 @@ public class UserController {
     // Creates the user
     @PostMapping("/")
     User createUser(@RequestBody User user){
+
+        List<User> existingUsers = UserRepository.findByName(user.getName());
+        
+        if (existingUsers.size() != 0)
+            throw new RuntimeException("User with name " + user.getName() + " already exists");
+
         if (user == null)
             return null;
 

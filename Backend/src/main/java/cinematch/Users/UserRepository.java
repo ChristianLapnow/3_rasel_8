@@ -5,6 +5,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import cinematch.Users.User;
 
+import java.util.List;
+
 /**
  * 
  * @author Trevor
@@ -18,4 +20,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     void deleteById(int id);
 
     User findByName(String name);
+
+    List<User> findByName(String name);
 }
