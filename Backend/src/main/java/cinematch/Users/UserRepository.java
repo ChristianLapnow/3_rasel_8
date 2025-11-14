@@ -3,6 +3,8 @@ package cinematch.Users;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 import cinematch.Users.User;
 
 /**
@@ -18,4 +20,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     void deleteById(int id);
 
     User findByName(String name);
+
+    List<User> findAllByName(String name);
 }
