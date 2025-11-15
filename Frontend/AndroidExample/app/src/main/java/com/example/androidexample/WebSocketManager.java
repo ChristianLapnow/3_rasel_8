@@ -158,6 +158,15 @@ public class WebSocketManager {
         }
     }
 
+    public void sendNotification(String recipientUsername) {
+        if (notificationSocket != null && notificationSocket.isOpen()) {
+            Log.d("NotificationWS", "Sending notification to " + recipientUsername);
+            notificationSocket.send(recipientUsername);
+        } else {
+            Log.w("NotificationWS", "Notification socket not open; cannot send to " + recipientUsername);
+        }
+    }
+
 
 
     /**

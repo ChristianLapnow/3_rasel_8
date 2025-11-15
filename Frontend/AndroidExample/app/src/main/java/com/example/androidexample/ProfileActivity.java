@@ -20,7 +20,7 @@ public class ProfileActivity extends AppCompatActivity {
     private Button logoutBtn;
     private Button deleteAccountBtn;
     private Button viewReviewsBtn;
-    private Button likedMoviesBtn; // ✅ new button
+    private Button likedMoviesBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,7 +39,7 @@ public class ProfileActivity extends AppCompatActivity {
         updateInfoBtn = findViewById(R.id.update_info_btn);
         logoutBtn = findViewById(R.id.logout_btn);
         deleteAccountBtn = findViewById(R.id.delete_account_btn);
-        likedMoviesBtn = findViewById(R.id.btn_liked_movies); // ✅ link new button
+        likedMoviesBtn = findViewById(R.id.btn_liked_movies);
 
         // 🧠 Retrieve stored user info
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);

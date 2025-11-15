@@ -135,29 +135,26 @@ public class FriendsAdd extends AppCompatActivity {
     /** Sends a friend request via POST /api/friends/requests/create */
     private void sendFriendRequest(User target) {
         try {
-            // Prepare JSON body
             JSONObject body = new JSONObject();
             body.put("friendshipId", -1);
-            body.put("senderId", currentUserId); // logged-in user's ID
-            body.put("recipientId", target.id);  // ID of the user being added
+            body.put("senderId", currentUserId);
+            body.put("recipientId", target.id);
 
-            // Create the POST request
             JsonObjectRequest request = new JsonObjectRequest(
                     Request.Method.POST,
                     ApiConfig.CREATE_FRIEND_REQUEST,
                     body,
                     response -> {
-                        Toast.makeText(this,
-                                "Friend request sent to " + target.name,
-                                Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Friend request sent to " + target.name, Toast.LENGTH_SHORT).show();
+
+                        // send a WebSocket notification to the recipient
+                        WebSocketManager.getInstance().sendNotification(target.name);
                     },
                     error -> {
                         String msg = (error.getMessage() != null)
                                 ? error.getMessage()
                                 : "Unknown error";
-                        Toast.makeText(this,
-                                "Failed to send request: " + msg,
-                                Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Failed to send request: " + msg, Toast.LENGTH_LONG).show();
                     }
             ) {
                 @Override
@@ -166,11 +163,12 @@ public class FriendsAdd extends AppCompatActivity {
                 }
             };
 
-            // Add to request queue
             VolleySingleton.getInstance(this).add(request);
 
         } catch (JSONException e) {
             Toast.makeText(this, "JSON Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
+
+
 }
