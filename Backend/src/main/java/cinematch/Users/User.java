@@ -63,19 +63,19 @@ public class User {
     private String avatarUrl;
 
     @JsonIgnore
-    @ManyToMany(mappedBy=Friendship_.USERS)
+    @ManyToMany(mappedBy=Friendship_.USERS, cascade = CascadeType.ALL)
     private Set<Friendship> friendships;
 
     @JsonIgnore
-    @OneToMany(mappedBy=FriendRequest_.SENDER)
+    @OneToMany(mappedBy=FriendRequest_.SENDER, cascade = CascadeType.ALL)
     private Set<FriendRequest> sentFriendRequests;
 
     @JsonIgnore
-    @OneToMany(mappedBy=FriendRequest_.RECIPIENT)
+    @OneToMany(mappedBy=FriendRequest_.RECIPIENT, cascade = CascadeType.ALL)
     private Set<FriendRequest> recievedFriendRequests;
 
     @JsonIgnore
-    @OneToMany(mappedBy=Review_.USER)
+    @OneToMany(mappedBy=Review_.USER, cascade = CascadeType.ALL)
     private Set<Review> reviews;
 
     @JsonIgnore
