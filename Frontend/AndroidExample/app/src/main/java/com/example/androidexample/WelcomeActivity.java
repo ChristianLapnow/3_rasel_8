@@ -163,3 +163,4 @@ public class WelcomeActivity extends AppCompatActivity {
         WebSocketManager.getInstance().disconnectNotificationSocket();
     }
 }
+

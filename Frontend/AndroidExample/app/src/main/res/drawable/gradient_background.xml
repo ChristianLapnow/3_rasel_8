@@ -4,11 +4,12 @@
     android:shape="rectangle"
     tools:ignore="ExtraText">
 
-    <gradient
-        android:type="linear"
-        android:startColor="#6A00F4"
+    <gradient xmlns:android="http://schemas.android.com/apk/res/android"
+        android:startColor="#5A00FF"
+        android:centerColor="#A900FF"
         android:endColor="#FF4FD8"
-        android:angle="135"
-        android:dither="true" />
+        android:angle="270"
+        android:type="linear"/>
+
 
 </shape>
