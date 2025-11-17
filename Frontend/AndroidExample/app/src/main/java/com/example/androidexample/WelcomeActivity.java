@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.Toast;
@@ -52,6 +54,9 @@ public class WelcomeActivity extends AppCompatActivity {
         String avatarPref = prefs.getString("USER_AVATAR", "avatar1");
         Log.d(TAG, "Loaded from SharedPreferences: USER_AVATAR = " + avatarPref);
         setAvatarImage(avatarPref);
+
+        Animation floatAnim = AnimationUtils.loadAnimation(this, R.anim.avatar_float);
+        avatarImage.startAnimation(floatAnim);
 
         // Determine displayed username (Intent overrides SharedPreferences)
         String usernameIntent = getIntent().getStringExtra("USERNAME");

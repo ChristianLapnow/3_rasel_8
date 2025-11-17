@@ -11,6 +11,7 @@
         android:id="@+id/welcome_avatar"
         android:layout_width="120dp"
         android:layout_height="120dp"
+        android:animation="@anim/avatar_float"
         android:contentDescription="User avatar"
         android:layout_marginBottom="24dp" />
 
