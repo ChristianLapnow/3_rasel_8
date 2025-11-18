@@ -16,7 +16,7 @@
         android:textSize="24sp"
         android:textStyle="bold"
         android:gravity="center"
-        android:textColor="#2B004C"
+        android:textColor="#FFFFFF"
         android:layout_marginBottom="12dp"/>
 
     <androidx.recyclerview.widget.RecyclerView
@@ -27,11 +27,12 @@
         android:scrollbars="vertical"
         tools:listitem="@layout/item_user_review"/>
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/back_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Back"
-        android:layout_marginTop="10dp"
-        android:backgroundTint="#FF4FD8"/>
+        android:textColor="#FFFFFF"
+        android:padding="12dp"
+        android:background="@drawable/back_button_bg"/>
 </LinearLayout>

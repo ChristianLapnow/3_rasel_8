@@ -8,40 +8,43 @@
 
     <TextView
         android:text="Select friends to start movie match"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:layout_marginBottom="12dp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textColor="#2B004C"/>
+        android:textColor="#FFFFFF"
+        android:paddingTop="16dp"
+        android:paddingBottom="8dp"/>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvFriendsSelect"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:textColor="#FFFFFF"/>
 
     <Button
         android:id="@+id/start_match_btn"
         android:text="🎬 Start Group Match"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:backgroundTint="#FF4FD8"/>
+        android:layout_marginTop="0dp"
+        android:backgroundTint="#5A00FF"/>
 
     <Button
         android:id="@+id/join_group_btn"
         android:text="Join Exising Group"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:backgroundTint="#FF4FD8"/>
+        android:layout_marginTop="0dp"
+        android:backgroundTint="#5A00FF"/>
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/back_btn"
-        android:text="⬅️ Back"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:backgroundTint="#FF4FD8"/>
+        android:text="Back"
+        android:textColor="#FFFFFF"
+        android:padding="12dp"
+        android:background="@drawable/back_button_bg"/>
 </LinearLayout>

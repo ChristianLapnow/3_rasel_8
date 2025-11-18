@@ -28,12 +28,13 @@ public class WelcomeActivity extends AppCompatActivity {
     private static final String TAG = "WELCOME_DEBUG";
 
     private TextView welcomeText;
-    private Button friendsBtn, addMoviesBtn, createGroupBtn, profileBtn;
+    private Button friendsBtn, addMoviesBtn, createGroupBtn;
     private ImageView avatarImage;
-    private ImageButton notifBtn;
+    private ImageButton notifBtn, profileMenuBtn;
     private PopupWindow notifPopup;
+    private PopupWindow profilePopup;
+    private View blurBg;
     private List<String> notifList = new ArrayList<>();
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,11 +59,12 @@ public class WelcomeActivity extends AppCompatActivity {
         friendsBtn = findViewById(R.id.friends_btn);
         addMoviesBtn = findViewById(R.id.movies_btn);
         createGroupBtn = findViewById(R.id.movie_group_btn);
-        profileBtn = findViewById(R.id.profile_btn);
+
+        profileMenuBtn = findViewById(R.id.btn_profile_menu); // 🔥 NEW TOP-RIGHT ICON
         avatarImage = findViewById(R.id.welcome_avatar);
         notifBtn = findViewById(R.id.btn_notifications);
 
-        // Load avatar from SharedPreferences (this is the fix)
+        // Load avatar from SharedPreferences
         String avatarPref = prefs.getString("USER_AVATAR", "avatar1");
         Log.d(TAG, "Loaded from SharedPreferences: USER_AVATAR = " + avatarPref);
         setAvatarImage(avatarPref);
@@ -70,7 +72,7 @@ public class WelcomeActivity extends AppCompatActivity {
         Animation floatAnim = AnimationUtils.loadAnimation(this, R.anim.avatar_float);
         avatarImage.startAnimation(floatAnim);
 
-        // Determine displayed username (Intent overrides SharedPreferences)
+        // Username setup
         String usernameIntent = getIntent().getStringExtra("USERNAME");
         String finalName = (usernameIntent != null && !usernameIntent.isEmpty())
                 ? usernameIntent
@@ -78,39 +80,29 @@ public class WelcomeActivity extends AppCompatActivity {
 
         if (finalName != null && !finalName.isEmpty()) {
             welcomeText.setText("Welcome, " + finalName + " 👋");
-            Log.d(TAG, "✅ Displaying welcome text for user: " + finalName);
         } else {
             welcomeText.setText("Welcome 👋");
-            Log.w(TAG, "⚠️ No username found — showing generic welcome message");
         }
 
-        // Buttons
-        createGroupBtn.setOnClickListener(v -> {
-            Log.d(TAG, "🧑‍🤝‍🧑 Create Group button clicked");
-            startActivity(new Intent(WelcomeActivity.this, GroupCreateActivity.class));
-        });
+        // MAIN BUTTONS
+        createGroupBtn.setOnClickListener(v ->
+                startActivity(new Intent(WelcomeActivity.this, GroupCreateActivity.class)));
 
-        friendsBtn.setOnClickListener(v -> {
-            Log.d(TAG, "👥 Friends button clicked");
-            startActivity(new Intent(WelcomeActivity.this, FriendsHome.class));
-        });
+        friendsBtn.setOnClickListener(v ->
+                startActivity(new Intent(WelcomeActivity.this, FriendsHome.class)));
 
-        addMoviesBtn.setOnClickListener(v -> {
-            Log.d(TAG, "🎬 Add Movies button clicked");
-            startActivity(new Intent(WelcomeActivity.this, MovieListActivity.class));
-        });
+        addMoviesBtn.setOnClickListener(v ->
+                startActivity(new Intent(WelcomeActivity.this, MovieListActivity.class)));
 
-        profileBtn.setOnClickListener(v -> {
-            Log.d(TAG, "👤 Profile button clicked");
-            startActivity(new Intent(WelcomeActivity.this, ProfileActivity.class));
-        });
+        // 🔥 NEW PROFILE DROPDOWN
+        profileMenuBtn.setOnClickListener(this::showProfileDropdown);
 
+        // Notifications
         notifBtn.setOnClickListener(v -> {
-            // for showing notifications
             if (notifPopup != null && notifPopup.isShowing()) {
                 notifPopup.dismiss();
             } else {
-                showNotificationPopup(v); // always rebuilds fresh
+                showNotificationPopup(v);
             }
         });
     }
@@ -118,51 +110,115 @@ public class WelcomeActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        Log.d(TAG, "🔄 WelcomeActivity resumed — refreshing UI");
 
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String avatarKey = prefs.getString("USER_AVATAR", "avatar1");
-        Log.d(TAG, "🔁 Reloading avatar from prefs: " + avatarKey);
         setAvatarImage(avatarKey);
 
         String username = prefs.getString("USERNAME", null);
         if (username != null && !username.isEmpty()) {
-            WebSocketManager.getInstance().disconnectNotificationSocket(); // disconnect from previous websocket if one
+
+            WebSocketManager.getInstance().disconnectNotificationSocket();
             String notifUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/notification/" + username;
 
             WebSocketManager wsManager = WebSocketManager.getInstance();
             wsManager.setNotificationListener(this::handleNotification);
             wsManager.connectNotificationSocket(notifUrl);
-
-            Log.d("NotificationWS", "🔄 Reconnected notification socket connected for " + username);
         }
     }
-    private void fetchUserFromBackend(String userId) {
-        String url = ApiConfig.GET_USERS + userId;
 
-        JsonObjectRequest request = new JsonObjectRequest(
-                Request.Method.GET,
-                url,
-                null,
-                response -> {
-                    String avatar = response.optString("avatarUrl", "avatar1");
-                    Log.d(TAG, "✅ Fetched avatar from backend: " + avatar);
+    //PROFILE DROPDOWN LOGIC
+    private void showProfileDropdown(View anchor) {
 
-                    SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
-                    prefs.edit().putString("USER_AVATAR", avatar).apply();
-                    setAvatarImage(avatar);
-                },
-                error -> {
-                    Log.e(TAG, "❌ Failed to fetch user info", error);
-                }
+        // If popup is already showing, hide it and remove blur
+        if (profilePopup != null && profilePopup.isShowing()) {
+            profilePopup.dismiss();
+            blurBg.setVisibility(View.GONE);
+            return;
+        }
+
+        blurBg = findViewById(R.id.blur_background);
+        blurBg.setVisibility(View.VISIBLE); // show dim background
+
+        // Inflate dropdown
+        View popupView = getLayoutInflater().inflate(R.layout.profile_dropdown, null);
+
+        profilePopup = new PopupWindow(
+                popupView,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                true
         );
 
-        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
+        profilePopup.setElevation(20);
+
+        // Show popup under profile icon
+        profilePopup.showAsDropDown(anchor, -40, 12);
+
+        // 🔥 Play animation
+        popupView.startAnimation(
+                AnimationUtils.loadAnimation(this, R.anim.profile_dropdown_anim)
+        );
+
+        // Hide popup when clicking dimmed background
+        blurBg.setOnClickListener(v -> {
+            profilePopup.dismiss();
+            blurBg.setVisibility(View.GONE);
+        });
+
+        // Ensure blur is removed when popup closes
+        profilePopup.setOnDismissListener(() -> blurBg.setVisibility(View.GONE));
+
+        // BUTTON HANDLERS
+        popupView.findViewById(R.id.drop_view_info).setOnClickListener(v -> {
+            startActivity(new Intent(this, AccountInfoActivity.class));
+            profilePopup.dismiss();
+        });
+
+        popupView.findViewById(R.id.drop_view_reviews).setOnClickListener(v -> {
+            startActivity(new Intent(this, UserReviewsActivity.class));
+            profilePopup.dismiss();
+        });
+
+        popupView.findViewById(R.id.drop_liked_movies).setOnClickListener(v -> {
+            startActivity(new Intent(this, LikedMoviesActivity.class));
+            profilePopup.dismiss();
+        });
+
+        popupView.findViewById(R.id.drop_update_info).setOnClickListener(v -> {
+            startActivity(new Intent(this, UpdateInfoActivity.class));
+            profilePopup.dismiss();
+        });
+
+        popupView.findViewById(R.id.drop_logout).setOnClickListener(v -> {
+            logoutUser();
+            profilePopup.dismiss();
+        });
+
+        popupView.findViewById(R.id.drop_delete_account).setOnClickListener(v -> {
+            deleteAccount();
+            profilePopup.dismiss();
+        });
     }
 
 
+    //LOGOUT + DELETE
+    private void logoutUser() {
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        prefs.edit().clear().apply();
+
+        Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
+
+        startActivity(new Intent(this, LoginActivity.class));
+        finish();
+    }
+
+    private void deleteAccount() {
+        Toast.makeText(this, "Account deletion not implemented yet", Toast.LENGTH_SHORT).show();
+    }
+
+    //AVATAR + NOTIFICATION LOGIC
     private void setAvatarImage(String avatar) {
-        Log.d(TAG, "🖼️ Setting avatar image for key: " + avatar);
         switch (avatar) {
             case "avatar2":
                 avatarImage.setImageResource(R.drawable.avatar2);
@@ -180,26 +236,17 @@ public class WelcomeActivity extends AppCompatActivity {
     }
 
     private void handleNotification(String msg) {
-        Log.d("NotificationDebug", "🔥 Received notification message: " + msg);
         runOnUiThread(() ->  {
             notifList.add(msg);
             Toast.makeText(this, "📨 New friend request from " + msg, Toast.LENGTH_LONG).show();
 
-            // update notification popup if showing
             if (notifPopup != null && notifPopup.isShowing()) {
                 updateNotificationPopup();
             }
         });
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        WebSocketManager.getInstance().disconnectNotificationSocket();
-    }
-
     private void showNotificationPopup(View anchor) {
-
         View popupView = getLayoutInflater().inflate(R.layout.popup_notifications, null);
         LinearLayout notifContainer = popupView.findViewById(R.id.notifications_list);
 
@@ -224,23 +271,19 @@ public class WelcomeActivity extends AppCompatActivity {
     }
 
     private void updateNotificationPopup() {
-        runOnUiThread(() -> {
-            if (notifPopup == null || !notifPopup.isShowing()) return;
+        if (notifPopup == null || !notifPopup.isShowing()) return;
 
-            View popupView = notifPopup.getContentView();
-            LinearLayout notifContainer = popupView.findViewById(R.id.notifications_list);
+        View popupView = notifPopup.getContentView();
+        LinearLayout notifContainer = popupView.findViewById(R.id.notifications_list);
 
-            notifContainer.removeAllViews();
+        notifContainer.removeAllViews();
 
-            for (String n : notifList) {
-                TextView tv = new TextView(this);
-                tv.setText("• " + n);
-                tv.setTextSize(15);
-                tv.setPadding(4, 6, 4, 6);
-                notifContainer.addView(tv);
-            }
-        });
+        for (String n : notifList) {
+            TextView tv = new TextView(this);
+            tv.setText("• " + n);
+            tv.setTextSize(15);
+            tv.setPadding(4, 6, 4, 6);
+            notifContainer.addView(tv);
+        }
     }
-
 }
-

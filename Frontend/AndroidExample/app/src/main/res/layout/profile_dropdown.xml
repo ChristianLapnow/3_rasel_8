@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/popup_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <Button
+        android:id="@+id/drop_view_info"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:text="View Information"
+        android:backgroundTint="#4B0082"
+        android:layout_marginBottom="10dp"/>
+
+    <Button
+        android:id="@+id/drop_view_reviews"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:text="View Reviews"
+        android:backgroundTint="#6610A8"
+        android:layout_marginBottom="10dp"/>
+
+    <Button
+        android:id="@+id/drop_liked_movies"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:text="Liked Movies"
+        android:backgroundTint="#7A1FA2"
+        android:layout_marginBottom="10dp"/>
+
+    <Button
+        android:id="@+id/drop_update_info"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:text="Update Info"
+        android:backgroundTint="#9C27B0"
+        android:layout_marginBottom="10dp"/>
+
+    <Button
+        android:id="@+id/drop_logout"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:text="Logout"
+        android:backgroundTint="#C850C0"
+        android:layout_marginTop="10dp"/>
+
+    <Button
+        android:id="@+id/drop_delete_account"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:text="Delete Account"
+        android:backgroundTint="#FF0000"
+        android:layout_marginTop="10dp"/>
+
+</LinearLayout>

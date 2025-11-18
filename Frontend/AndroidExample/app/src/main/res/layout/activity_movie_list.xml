@@ -18,12 +18,14 @@
         android:layout_height="wrap_content"
         android:text="Add New Movie"
         android:layout_marginTop="20dp"
-        android:backgroundTint="#FF4FD8"/>
-    <Button
+        android:backgroundTint="#5A00FF"/>
+
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/back_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Back"
-        android:layout_marginTop="16dp"
-        android:backgroundTint="#FF4FD8"/>
+        android:textColor="#FFFFFF"
+        android:padding="12dp"
+        android:background="@drawable/back_button_bg"/>
 </LinearLayout>
