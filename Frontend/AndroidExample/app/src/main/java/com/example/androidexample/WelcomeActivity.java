@@ -4,8 +4,12 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.Toast;
@@ -16,6 +20,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class WelcomeActivity extends AppCompatActivity {
 
     private static final String TAG = "WELCOME_DEBUG";
@@ -23,6 +30,10 @@ public class WelcomeActivity extends AppCompatActivity {
     private TextView welcomeText;
     private Button friendsBtn, addMoviesBtn, createGroupBtn, profileBtn;
     private ImageView avatarImage;
+    private ImageButton notifBtn;
+    private PopupWindow notifPopup;
+    private List<String> notifList = new ArrayList<>();
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,15 +53,16 @@ public class WelcomeActivity extends AppCompatActivity {
             Log.w(TAG, "⚠️ No USER_ID found — defaulting to local test user (ID=1)");
         }
 
-        // Link views
+        // Link UI Elements
         welcomeText = findViewById(R.id.welcome_text);
         friendsBtn = findViewById(R.id.friends_btn);
         addMoviesBtn = findViewById(R.id.movies_btn);
         createGroupBtn = findViewById(R.id.movie_group_btn);
         profileBtn = findViewById(R.id.profile_btn);
         avatarImage = findViewById(R.id.welcome_avatar);
+        notifBtn = findViewById(R.id.btn_notifications);
 
-        // 🔹 Load avatar from SharedPreferences (this is the fix)
+        // Load avatar from SharedPreferences (this is the fix)
         String avatarPref = prefs.getString("USER_AVATAR", "avatar1");
         Log.d(TAG, "Loaded from SharedPreferences: USER_AVATAR = " + avatarPref);
         setAvatarImage(avatarPref);
@@ -92,6 +104,15 @@ public class WelcomeActivity extends AppCompatActivity {
             Log.d(TAG, "👤 Profile button clicked");
             startActivity(new Intent(WelcomeActivity.this, ProfileActivity.class));
         });
+
+        notifBtn.setOnClickListener(v -> {
+            // for showing notifications
+            if (notifPopup != null && notifPopup.isShowing()) {
+                notifPopup.dismiss();
+            } else {
+                showNotificationPopup(v); // always rebuilds fresh
+            }
+        });
     }
 
     @Override
@@ -106,13 +127,14 @@ public class WelcomeActivity extends AppCompatActivity {
 
         String username = prefs.getString("USERNAME", null);
         if (username != null && !username.isEmpty()) {
+            WebSocketManager.getInstance().disconnectNotificationSocket(); // disconnect from previous websocket if one
             String notifUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/notification/" + username;
 
             WebSocketManager wsManager = WebSocketManager.getInstance();
             wsManager.setNotificationListener(this::handleNotification);
             wsManager.connectNotificationSocket(notifUrl);
 
-            Log.d("NotificationWS", "🔄 Ensured notification socket connected for " + username);
+            Log.d("NotificationWS", "🔄 Reconnected notification socket connected for " + username);
         }
     }
     private void fetchUserFromBackend(String userId) {
@@ -159,7 +181,15 @@ public class WelcomeActivity extends AppCompatActivity {
 
     private void handleNotification(String msg) {
         Log.d("NotificationDebug", "🔥 Received notification message: " + msg);
-        runOnUiThread(() -> Toast.makeText(this, "📨 New friend request from " + msg, Toast.LENGTH_LONG).show());
+        runOnUiThread(() ->  {
+            notifList.add(msg);
+            Toast.makeText(this, "📨 New friend request from " + msg, Toast.LENGTH_LONG).show();
+
+            // update notification popup if showing
+            if (notifPopup != null && notifPopup.isShowing()) {
+                updateNotificationPopup();
+            }
+        });
     }
 
     @Override
@@ -167,5 +197,50 @@ public class WelcomeActivity extends AppCompatActivity {
         super.onDestroy();
         WebSocketManager.getInstance().disconnectNotificationSocket();
     }
+
+    private void showNotificationPopup(View anchor) {
+
+        View popupView = getLayoutInflater().inflate(R.layout.popup_notifications, null);
+        LinearLayout notifContainer = popupView.findViewById(R.id.notifications_list);
+
+        notifContainer.removeAllViews();
+        for (String n : notifList) {
+            TextView tv = new TextView(this);
+            tv.setText("• " + n);
+            tv.setTextSize(15);
+            tv.setPadding(4, 6, 4, 6);
+            notifContainer.addView(tv);
+        }
+
+        notifPopup = new PopupWindow(
+                popupView,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                true
+        );
+
+        notifPopup.setElevation(10);
+        notifPopup.showAsDropDown(anchor, 0, 20);
+    }
+
+    private void updateNotificationPopup() {
+        runOnUiThread(() -> {
+            if (notifPopup == null || !notifPopup.isShowing()) return;
+
+            View popupView = notifPopup.getContentView();
+            LinearLayout notifContainer = popupView.findViewById(R.id.notifications_list);
+
+            notifContainer.removeAllViews();
+
+            for (String n : notifList) {
+                TextView tv = new TextView(this);
+                tv.setText("• " + n);
+                tv.setTextSize(15);
+                tv.setPadding(4, 6, 4, 6);
+                notifContainer.addView(tv);
+            }
+        });
+    }
+
 }
 

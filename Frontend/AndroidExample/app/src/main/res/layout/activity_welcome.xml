@@ -1,61 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="32dp"
     android:background="@drawable/gradient_background">
 
-    <ImageView
-        android:id="@+id/welcome_avatar"
-        android:layout_width="120dp"
-        android:layout_height="120dp"
-        android:animation="@anim/avatar_float"
-        android:contentDescription="User avatar"
-        android:layout_marginBottom="24dp" />
+    <!-- Notifications Button -->
+    <ImageButton
+        android:id="@+id/btn_notifications"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentTop="true"
+        android:layout_margin="16dp"
+        android:background="@android:color/transparent"
+        android:src="@drawable/ic_notifications"
+        android:contentDescription="Notifications" />
 
-
-    <TextView
-        android:id="@+id/welcome_text"
-        android:layout_width="wrap_content"
+    <!-- Welcome Activity Layout (centered) -->
+    <LinearLayout
+        android:id="@+id/main_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="🎉 Welcome to Cinematch!"
-        android:textSize="26sp"
-        android:textStyle="bold"
-        android:textColor="#2B004C"
-        android:layout_marginBottom="40dp" />
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_centerInParent="true"
+        android:padding="32dp">
 
-    <Button
-        android:id="@+id/movie_group_btn"
-        android:layout_width="200dp"
-        android:layout_height="wrap_content"
-        android:text="👥 Movie Group"
-        android:layout_marginBottom="20dp"
-        android:backgroundTint="#4B0082" />
+        <ImageView
+            android:id="@+id/welcome_avatar"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:animation="@anim/avatar_float"
+            android:contentDescription="User avatar"
+            android:layout_marginBottom="24dp" />
 
-    <Button
-        android:id="@+id/friends_btn"
-        android:layout_width="200dp"
-        android:layout_height="wrap_content"
-        android:text="Friends"
-        android:layout_marginBottom="20dp"
-        android:backgroundTint="#6610A8" />
+        <TextView
+            android:id="@+id/welcome_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🎉 Welcome to Cinematch!"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="#2B004C"
+            android:layout_marginBottom="40dp" />
 
-    <Button
-        android:id="@+id/movies_btn"
-        android:layout_width="200dp"
-        android:layout_height="wrap_content"
-        android:text="Movies"
-        android:layout_marginBottom="20dp"
-        android:backgroundTint="#9C27B0" />
+        <Button
+            android:id="@+id/movie_group_btn"
+            android:layout_width="200dp"
+            android:layout_height="wrap_content"
+            android:text="👥 Movie Group"
+            android:layout_marginBottom="20dp"
+            android:backgroundTint="#4B0082" />
 
-    <Button
-        android:id="@+id/profile_btn"
-        android:layout_width="200dp"
-        android:layout_height="wrap_content"
-        android:text="Profile"
-        android:backgroundTint="#FF4FD8" />
+        <Button
+            android:id="@+id/friends_btn"
+            android:layout_width="200dp"
+            android:layout_height="wrap_content"
+            android:text="Friends"
+            android:layout_marginBottom="20dp"
+            android:backgroundTint="#6610A8" />
 
-</LinearLayout>
+        <Button
+            android:id="@+id/movies_btn"
+            android:layout_width="200dp"
+            android:layout_height="wrap_content"
+            android:text="Movies"
+            android:layout_marginBottom="20dp"
+            android:backgroundTint="#9C27B0" />
 
+        <Button
+            android:id="@+id/profile_btn"
+            android:layout_width="200dp"
+            android:layout_height="wrap_content"
+            android:text="Profile"
+            android:backgroundTint="#FF4FD8" />
+
+    </LinearLayout>
+
+</RelativeLayout>
