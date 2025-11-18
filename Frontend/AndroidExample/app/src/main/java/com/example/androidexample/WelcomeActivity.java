@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.Toast;
@@ -23,6 +24,7 @@ public class WelcomeActivity extends AppCompatActivity {
     private TextView welcomeText;
     private Button friendsBtn, addMoviesBtn, createGroupBtn, profileBtn;
     private ImageView avatarImage;
+    private ImageButton notifBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +51,7 @@ public class WelcomeActivity extends AppCompatActivity {
         createGroupBtn = findViewById(R.id.movie_group_btn);
         profileBtn = findViewById(R.id.profile_btn);
         avatarImage = findViewById(R.id.welcome_avatar);
+        notifBtn = findViewById(R.id.btn_notifications);
 
         // 🔹 Load avatar from SharedPreferences (this is the fix)
         String avatarPref = prefs.getString("USER_AVATAR", "avatar1");
@@ -91,6 +94,10 @@ public class WelcomeActivity extends AppCompatActivity {
         profileBtn.setOnClickListener(v -> {
             Log.d(TAG, "👤 Profile button clicked");
             startActivity(new Intent(WelcomeActivity.this, ProfileActivity.class));
+        });
+
+        notifBtn.setOnClickListener(v -> {
+            // show notifications
         });
     }
 
