@@ -17,6 +17,32 @@ import com.android.volley.toolbox.JsonObjectRequest;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+/**
+ * WriteReviewActivity allows a user to create a new movie review or edit an existing one.
+ *
+ * <p>This activity handles two modes:</p>
+ * <ul>
+ *     <li><b>Create Mode</b> – user submits a new review for a movie</li>
+ *     <li><b>Edit Mode</b> – user updates the stars and comment of an existing review</li>
+ * </ul>
+ *
+ * <p>Data sent to the backend includes:</p>
+ * <ul>
+ *     <li>User ID</li>
+ *     <li>Movie ID</li>
+ *     <li>Star rating (1–5)</li>
+ *     <li>Review comment</li>
+ * </ul>
+ *
+ * <p>The backend supports:</p>
+ * <ul>
+ *     <li>POST /review – for creating a review</li>
+ *     <li>PATCH /review/stars – update only the star rating</li>
+ *     <li>PATCH /review/comment – update only the comment text</li>
+ * </ul>
+ *
+ * @author Henry
+ */
 public class WriteReviewActivity extends AppCompatActivity {
 
     private TextView movieTitleText;
@@ -28,10 +54,16 @@ public class WriteReviewActivity extends AppCompatActivity {
     private String movieTitle;
     private long userId;
 
-    // Edit mode variables
+    // Edit mode fields
     private long reviewId = -1;
     private boolean isEditMode = false;
 
+    /**
+     * Initializes UI components, loads movie/user data, determines edit mode,
+     * and sets appropriate click listeners.
+     *
+     * @param savedInstanceState previous state (unused)
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -42,23 +74,21 @@ public class WriteReviewActivity extends AppCompatActivity {
         reviewInput = findViewById(R.id.review_input);
         submitButton = findViewById(R.id.submit_review_btn);
 
-        // Get SharedPreferences user ID
+        // Load user ID from SharedPreferences
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         String userIdStr = prefs.getString("USER_ID", null);
         if (userIdStr != null) userId = Long.parseLong(userIdStr);
 
-        // Get data from Intent
+        // Load data passed from previous activity
         movieId = getIntent().getIntExtra("movieId", -1);
         movieTitle = getIntent().getStringExtra("movieTitle");
         reviewId = getIntent().getLongExtra("REVIEW_ID", -1);
 
-        // Detect edit mode
         isEditMode = (reviewId != -1);
 
-        // Set title text
         movieTitleText.setText(movieTitle != null ? movieTitle : "Movie");
 
-        // Pre-fill fields if editing
+        // If editing, pre-fill UI fields
         if (isEditMode) {
             int stars = getIntent().getIntExtra("STARS", 0);
             String comment = getIntent().getStringExtra("COMMENT");
@@ -80,7 +110,17 @@ public class WriteReviewActivity extends AppCompatActivity {
     }
 
     /**
-     * Create a new review (POST)
+     * Sends a POST request to create a new movie review.
+     *
+     * <p>Validates that:</p>
+     * <ul>
+     *     <li>A star rating is selected</li>
+     *     <li>A review comment is written</li>
+     *     <li>User and movie IDs are valid</li>
+     * </ul>
+     *
+     * <p>On success: closes activity</p>
+     * <p>On error: logs backend response and shows a toast</p>
      */
     private void submitReview() {
         float rating = ratingBar.getRating();
@@ -136,7 +176,15 @@ public class WriteReviewActivity extends AppCompatActivity {
     }
 
     /**
-     * Update existing review (PATCH stars + comment)
+     * Sends two PATCH requests to update an existing review:
+     * <ol>
+     *     <li>PATCH stars</li>
+     *     <li>PATCH comment</li>
+     * </ol>
+     *
+     * <p>Both patches are queued separately so that each update succeeds independently.</p>
+     *
+     * @param reviewId the ID of the existing review to update
      */
     private void updateReview(long reviewId) {
         float rating = ratingBar.getRating();
@@ -149,7 +197,7 @@ public class WriteReviewActivity extends AppCompatActivity {
 
         Log.d("EDIT_REVIEW", "Editing reviewId=" + reviewId);
 
-        // PATCH 1: Update stars
+        // PATCH request 1: update stars
         JSONObject starsBody = new JSONObject();
         JSONObject reviewRef = new JSONObject();
         try {
@@ -171,7 +219,7 @@ public class WriteReviewActivity extends AppCompatActivity {
                 }
         );
 
-        // PATCH 2: Update comment
+        // PATCH request 2: update comment
         JSONObject commentBody = new JSONObject();
         try {
             commentBody.put("review", reviewRef);
