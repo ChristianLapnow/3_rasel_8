@@ -22,6 +22,23 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * SignupPage handles the user account creation process.
+ *
+ * <p>This activity allows users to enter a username, email, password, and password confirmation.
+ * It validates input before sending the data to a backend API to create a new user.
+ * On success, it stores user info in SharedPreferences and navigates to the avatar selection screen.</p>
+ *
+ * <p>Features include:</p>
+ * <ul>
+ *     <li>Live text animations while typing</li>
+ *     <li>Password validation (length, numeric, uppercase, match)</li>
+ *     <li>Volley POST request to create new user</li>
+ *     <li>Error logging for invalid or offline backend responses</li>
+ * </ul>
+ *
+ * @author Henry
+ */
 public class SignupPage extends AppCompatActivity {
 
     private EditText usernameEditText, passwordEditText, confirmEditText, emailEditText;
@@ -31,6 +48,12 @@ public class SignupPage extends AppCompatActivity {
     private static final String TAG = "SIGNUP_DEBUG";
     String URL_SIGNUP = ApiConfig.CREATE_USER;
 
+    /**
+     * Initializes UI elements, sets listeners for animations and button actions,
+     * and configures the signup form behavior.
+     *
+     * @param savedInstanceState previous state (unused)
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -49,6 +72,7 @@ public class SignupPage extends AppCompatActivity {
 
         backButton.setOnClickListener(v -> finish());
 
+        // Animate labels when typing
         usernameEditText.setOnKeyListener((v, i, ev) -> { animate(usernameTxt); return false; });
         emailEditText.setOnKeyListener((v, i, ev) -> { animate(emailTxt); return false; });
         passwordEditText.setOnKeyListener((v, i, ev) -> { animate(passwordTxt); return false; });
@@ -57,6 +81,18 @@ public class SignupPage extends AppCompatActivity {
         signupButton.setOnClickListener(v -> validateSignup());
     }
 
+    /**
+     * Validates the signup form fields and checks for:
+     * <ul>
+     *     <li>Non-empty username</li>
+     *     <li>Password length of at least 6</li>
+     *     <li>Password contains at least one digit</li>
+     *     <li>Password contains at least one uppercase letter</li>
+     *     <li>Password confirmation matches</li>
+     * </ul>
+     *
+     * <p>If valid, attempts to create the user via API.</p>
+     */
     private void validateSignup() {
         String username = usernameEditText.getText().toString().trim();
         String email = emailEditText.getText().toString().trim();
@@ -73,6 +109,25 @@ public class SignupPage extends AppCompatActivity {
         createUser(username, email, password);
     }
 
+    /**
+     * Sends a POST request to create a user account.
+     *
+     * @param username new user's username
+     * @param email new user's email address
+     * @param password new user's password
+     *
+     * <p>On success:</p>
+     * <ul>
+     *     <li>User information is saved in SharedPreferences</li>
+     *     <li>Redirects to AvatarSelectActivity</li>
+     * </ul>
+     *
+     * <p>On failure:</p>
+     * <ul>
+     *     <li>Error details logged</li>
+     *     <li>User still forwarded to AvatarSelectActivity (offline mode)</li>
+     * </ul>
+     */
     private void createUser(String username, String email, String password) {
         try {
             JSONObject body = new JSONObject();
@@ -80,7 +135,6 @@ public class SignupPage extends AppCompatActivity {
             body.put("email", email);
             body.put("password", password);
 
-            // Log request details
             Log.d(TAG, "➡️ Creating user...");
             Log.d(TAG, "POST URL: " + URL_SIGNUP);
             Log.d(TAG, "Request Body: " + body.toString());
@@ -124,6 +178,12 @@ public class SignupPage extends AppCompatActivity {
                         finish();
                     }
             ) {
+                /**
+                 * Adds JSON headers to the POST request.
+                 *
+                 * @return map with Content-Type header set
+                 * @throws AuthFailureError if header insertion fails
+                 */
                 @Override
                 public Map<String, String> getHeaders() throws AuthFailureError {
                     Map<String, String> headers = new HashMap<>();
@@ -141,14 +201,27 @@ public class SignupPage extends AppCompatActivity {
         }
     }
 
+    /**
+     * Plays a quick scaling animation on the given text label.
+     *
+     * @param t TextView to animate
+     */
     private void animate(TextView t) {
-        ScaleAnimation anim = new ScaleAnimation(1f,1.05f,1f,1.05f,
-                Animation.RELATIVE_TO_SELF,0.5f,
-                Animation.RELATIVE_TO_SELF,0.5f);
+        ScaleAnimation anim = new ScaleAnimation(
+                1f, 1.05f,
+                1f, 1.05f,
+                Animation.RELATIVE_TO_SELF, 0.5f,
+                Animation.RELATIVE_TO_SELF, 0.5f
+        );
         anim.setDuration(150);
         t.startAnimation(anim);
     }
 
+    /**
+     * Shows a toast message and logs it.
+     *
+     * @param m message text
+     */
     private void show(String m) {
         Toast.makeText(this, m, Toast.LENGTH_LONG).show();
         Log.d(TAG, "TOAST: " + m);

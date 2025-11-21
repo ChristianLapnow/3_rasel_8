@@ -28,6 +28,21 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * LobbyActivity handles the UI and WebSocket communication for users inside a movie lobby.
+ * Users can:
+ * <ul>
+ *     <li>View other members in the lobby</li>
+ *     <li>Chat using a WebSocket connection</li>
+ *     <li>Start the movie-swiping activity</li>
+ *     <li>Leave the lobby</li>
+ * </ul>
+ *
+ * This activity loads lobby users from the backend and keeps the WebSocket connection active
+ * for real-time chat updates.
+ *
+ * @author Henry
+ */
 public class LobbyActivity extends AppCompatActivity implements WebSocketListener {
 
     private View usersView, chatView;
@@ -46,6 +61,12 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
     private final Handler handler = new Handler();
     private Runnable refreshTask;
 
+    /**
+     * Initializes all lobby UI components, loads user data, and establishes a WebSocket connection
+     * for lobby chat functionality.
+     *
+     * @param savedInstanceState previous instance state (unused)
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -67,7 +88,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         chatRecycler.setLayoutManager(new LinearLayoutManager(this));
         chatRecycler.setAdapter(chatAdapter);
 
-        // Toggle buttons
+        // Toggle views
         btnUsers.setOnClickListener(v -> {
             usersView.setVisibility(View.VISIBLE);
             chatView.setVisibility(View.GONE);
@@ -77,10 +98,11 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             chatView.setVisibility(View.VISIBLE);
         });
 
-        // Load user info
+        // Load logged-in user data
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         username = prefs.getString("USERNAME", "Unknown");
         friendshipId = getIntent().getLongExtra("friendshipId", 0);
+
         Log.d(TAG, "Username: " + username);
         Log.d(TAG, "FriendshipId: " + friendshipId);
 
@@ -92,20 +114,17 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
 
         groupCode.setText("Group Code: " + friendshipId);
 
-        // Load initial members and start periodic updates
+        // Load initial users
         loadGroupUsers(friendshipId);
 
-        // Connect to WebSocket (for chat only)
+        // WebSocket setup
         String wsUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/chat/" + friendshipId + "/" + username;
-        Log.d(TAG, "Connecting websocket for user: " + username);
-        Log.d(TAG, "Connecting to: " + wsUrl);
-
+        Log.d(TAG, "Connecting to WebSocket: " + wsUrl);
 
         WebSocketManager socketManager = WebSocketManager.getInstance();
-        socketManager.disconnectWebSocket(); // force any previous websocket to close before reconnecting
+        socketManager.disconnectWebSocket();
         socketManager.setWebSocketListener(this);
         socketManager.connectWebSocket(wsUrl);
-
 
         sendBtn.setOnClickListener(v -> {
             String text = chatInput.getText().toString().trim();
@@ -126,7 +145,12 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         });
     }
 
-    /** Load all members of this group from backend */
+    /**
+     * Loads all users in this friendship group from the backend,
+     * updates the local user list, and refreshes the lobby UI.
+     *
+     * @param friendshipId the ID representing this lobby group
+     */
     private void loadGroupUsers(long friendshipId) {
         long currentUserId = Long.parseLong(
                 getSharedPreferences("UserPrefs", MODE_PRIVATE)
@@ -144,12 +168,14 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
                     try {
                         for (int i = 0; i < response.length(); i++) {
                             JSONObject friendship = response.getJSONObject(i);
+
                             if (friendship.optLong("id") == friendshipId) {
                                 JSONArray usersArray = friendship.getJSONArray("users");
 
                                 activeUsers.clear();
                                 for (int j = 0; j < usersArray.length(); j++) {
-                                    String name = usersArray.getJSONObject(j).optString("name", "Unknown");
+                                    String name = usersArray.getJSONObject(j)
+                                            .optString("name", "Unknown");
                                     activeUsers.add(name);
                                 }
 
@@ -172,29 +198,45 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         VolleySingleton.getInstance(this).add(req);
     }
 
-    /** Refreshes the user list in the lobby */
+    /**
+     * Refreshes the list of active users displayed in the lobby UI.
+     */
     private void updateActiveUserList() {
         LinearLayout usersList = findViewById(R.id.users_list);
         usersList.removeAllViews();
 
         LayoutInflater inflater = LayoutInflater.from(this);
+
         for (String name : activeUsers) {
             View userView = inflater.inflate(R.layout.item_lobby_user, usersList, false);
+
             TextView nameView = userView.findViewById(R.id.user_name);
             TextView iconView = userView.findViewById(R.id.user_icon);
 
             nameView.setText(name);
             iconView.setText(name.substring(0, 1).toUpperCase());
+
             usersList.addView(userView);
         }
     }
 
     // ---------------- WebSocket callbacks ----------------
+
+    /**
+     * Called when the WebSocket successfully connects.
+     *
+     * @param handshakedata connection handshake data
+     */
     @Override
     public void onWebSocketOpen(ServerHandshake handshakedata) {
         runOnUiThread(() -> chatAdapter.addMessage("✅ Connected to chat"));
     }
 
+    /**
+     * Called when a chat message is received from the WebSocket.
+     *
+     * @param message text message from server
+     */
     @Override
     public void onWebSocketMessage(String message) {
         runOnUiThread(() -> {
@@ -203,17 +245,32 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         });
     }
 
+    /**
+     * Called when the WebSocket connection closes.
+     *
+     * @param code closure status code
+     * @param reason reason for closing
+     * @param remote whether closed by server
+     */
     @Override
     public void onWebSocketClose(int code, String reason, boolean remote) {
         runOnUiThread(() -> chatAdapter.addMessage("❌ Disconnected: " + reason));
     }
 
+    /**
+     * Called when there is a WebSocket error.
+     *
+     * @param ex exception thrown during WebSocket operations
+     */
     @Override
     public void onWebSocketError(Exception ex) {
         Log.e(TAG, "WebSocket Error", ex);
         runOnUiThread(() -> chatAdapter.addMessage("⚠️ Error: " + ex.getMessage()));
     }
 
+    /**
+     * Ensures WebSocket is cleanly closed when the activity is destroyed.
+     */
     @Override
     protected void onDestroy() {
         super.onDestroy();
