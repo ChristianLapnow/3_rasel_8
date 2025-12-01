@@ -2,16 +2,22 @@ package com.example.androidexample;
 
 import android.os.Bundle;
 import android.util.Log;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.GestureDetectorCompat;
 
 import com.android.volley.Request;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
 
 import org.json.JSONException;
@@ -24,8 +30,21 @@ import java.util.List;
 
 public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketListener {
 
-    private TextView titleText, descriptionText;
+    private static final String TAG = "SwipeMoviesActivity";
+
+    // UI
+    private TextView titleText, descriptionText, genreText;
     private Button likeBtn, dislikeBtn;
+    private View movieCard;
+    private TextView labelLike, labelNope;
+
+    // Animations
+    private Animation cardPopInAnim, cardFloatAnim, likePulseAnim, dislikeShakeAnim;
+
+    // Gesture detector for swipe
+    private GestureDetectorCompat gestureDetector;
+
+    // Data
     private List<Movie> movies = new ArrayList<>();
     private int currentIndex = 0;
 
@@ -36,17 +55,31 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
     private final List<Movie> likedMovies = new ArrayList<>();
     private final List<Movie> dislikedMovies = new ArrayList<>();
 
-    private static final String TAG = "SwipeMoviesActivity";
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_swipe_movies);
 
+        // Find views
         titleText = findViewById(R.id.movie_title);
         descriptionText = findViewById(R.id.movie_description);
+        genreText = findViewById(R.id.movie_genre);
         likeBtn = findViewById(R.id.like_btn);
         dislikeBtn = findViewById(R.id.dislike_btn);
+        movieCard = findViewById(R.id.movie_card);
+        labelLike = findViewById(R.id.label_like);
+        labelNope = findViewById(R.id.label_nope);
+
+        // Load animations
+        cardPopInAnim = AnimationUtils.loadAnimation(this, R.anim.card_pop_in);
+        cardFloatAnim = AnimationUtils.loadAnimation(this, R.anim.card_float);
+        likePulseAnim = AnimationUtils.loadAnimation(this, R.anim.like_button_pulse);
+        dislikeShakeAnim = AnimationUtils.loadAnimation(this, R.anim.dislike_button_shake);
+
+        // Start idle float on the card
+        if (movieCard != null) {
+            movieCard.startAnimation(cardFloatAnim);
+        }
 
         // ✅ Load user ID
         currentUserId = Long.parseLong(
@@ -63,8 +96,105 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         // ✅ Fetch movie list
         fetchMoviesFromBackend();
 
-        likeBtn.setOnClickListener(v -> handleLike());
-        dislikeBtn.setOnClickListener(v -> handleDislike());
+        // Buttons trigger swipe animations (which then call handleLike/handleDislike)
+        likeBtn.setOnClickListener(v -> {
+            v.startAnimation(likePulseAnim);
+            swipeRight();
+        });
+
+        dislikeBtn.setOnClickListener(v -> {
+            v.startAnimation(dislikeShakeAnim);
+            swipeLeft();
+        });
+
+        // Gesture detector for flings on the card
+        gestureDetector = new GestureDetectorCompat(this,
+                new GestureDetector.SimpleOnGestureListener() {
+                    private static final int SWIPE_THRESHOLD = 100;
+                    private static final int SWIPE_VELOCITY_THRESHOLD = 100;
+
+                    @Override
+                    public boolean onDown(MotionEvent e) {
+                        return true;
+                    }
+
+                    @Override
+                    public boolean onFling(MotionEvent e1, MotionEvent e2,
+                                           float velocityX, float velocityY) {
+                        if (e1 == null || e2 == null) return false;
+
+                        float diffX = e2.getX() - e1.getX();
+                        float diffY = e2.getY() - e1.getY();
+
+                        if (Math.abs(diffX) > Math.abs(diffY)
+                                && Math.abs(diffX) > SWIPE_THRESHOLD
+                                && Math.abs(velocityX) > SWIPE_VELOCITY_THRESHOLD) {
+
+                            if (diffX > 0) {
+                                swipeRight(); // 👉 like
+                            } else {
+                                swipeLeft();  // 👈 dislike
+                            }
+                            return true;
+                        }
+                        return false;
+                    }
+                });
+
+        if (movieCard != null) {
+            movieCard.setOnTouchListener((v, event) -> gestureDetector.onTouchEvent(event));
+        }
+    }
+
+    // 🔁 Swipe helpers – they animate then call your existing logic
+
+    private void swipeRight() {
+        if (movies.isEmpty() || currentIndex >= movies.size()) return;
+
+        if (labelLike != null) {
+            labelLike.setAlpha(0f);
+            labelLike.animate().alpha(1f).setDuration(120).start();
+        }
+        animateCard(1, this::handleLike);
+    }
+
+    private void swipeLeft() {
+        if (movies.isEmpty() || currentIndex >= movies.size()) return;
+
+        if (labelNope != null) {
+            labelNope.setAlpha(0f);
+            labelNope.animate().alpha(1f).setDuration(120).start();
+        }
+        animateCard(-1, this::handleDislike);
+    }
+
+    private void animateCard(int direction, Runnable endAction) {
+        if (movieCard == null) {
+            endAction.run();
+            return;
+        }
+
+        float width = movieCard.getWidth();
+        if (width == 0) {
+            width = getResources().getDisplayMetrics().widthPixels;
+        }
+
+        movieCard.animate()
+                .translationX(direction * width)
+                .rotation(direction * 15f)
+                .alpha(0f)
+                .setDuration(220)
+                .withEndAction(() -> {
+                    movieCard.setTranslationX(0f);
+                    movieCard.setRotation(0f);
+                    movieCard.setAlpha(1f);
+
+                    if (labelLike != null) labelLike.setAlpha(0f);
+                    if (labelNope != null) labelNope.setAlpha(0f);
+
+                    endAction.run();  // like/dislike logic
+                })
+                .start();
     }
 
     // ✅ Start swipe session
@@ -95,7 +225,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
 
-    // ✅ Finish swipe session (StringRequest instead of JsonObjectRequest)
+    // ✅ Finish swipe session
     private void finishSwipeSession() {
         if (currentSessionId == -1) {
             Log.w(TAG, "⚠️ No active swipe session to finish.");
@@ -144,7 +274,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         manager.connectWebSocket(socketUrl);
     }
 
-    // ✅ Handle Like
+    // ✅ Handle Like (unchanged logic)
     private void handleLike() {
         if (movies.isEmpty() || currentIndex >= movies.size()) return;
         Movie current = movies.get(currentIndex);
@@ -234,6 +364,16 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
             Movie m = movies.get(currentIndex);
             titleText.setText(m.getTitle());
             descriptionText.setText(m.getDescription());
+            if (genreText != null) {
+                genreText.setText(m.getGenre());
+            }
+
+            if (labelLike != null) labelLike.setAlpha(0f);
+            if (labelNope != null) labelNope.setAlpha(0f);
+
+            if (movieCard != null) {
+                movieCard.startAnimation(cardPopInAnim);
+            }
         } else {
             showSummaryDialog();
         }
@@ -245,7 +385,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
             showCurrentMovie();
         } else {
             WebSocketManager.getInstance().sendMessage("DONE");
-            finishSwipeSession(); // ✅ Now correctly handled
+            finishSwipeSession();
             showSummaryDialog();
         }
     }
