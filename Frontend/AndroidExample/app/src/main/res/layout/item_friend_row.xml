@@ -7,6 +7,16 @@
     android:paddingStart="16dp"
     android:paddingEnd="8dp">
 
+    <!-- NEW: avatar image -->
+    <ImageView
+        android:id="@+id/ivFriendAvatar"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:scaleType="centerCrop"
+        android:contentDescription="User avatar"
+        android:src="@drawable/avatar1" />
+
+
     <TextView
         android:id="@+id/tvFriendName"
         android:layout_width="0dp"
@@ -17,7 +27,8 @@
         android:maxLines="1"
         android:ellipsize="end"
         android:textColor="#2B004C"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintStart_toEndOf="@id/ivFriendAvatar"
+        android:layout_marginStart="8dp"
         app:layout_constraintEnd_toStartOf="@id/btnRemove"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"/>
@@ -34,4 +45,5 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"/>
+
 </androidx.constraintlayout.widget.ConstraintLayout>
