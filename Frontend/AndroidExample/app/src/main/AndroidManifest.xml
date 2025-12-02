@@ -15,62 +15,62 @@
         android:theme="@style/Theme.AndroidExample"
         tools:targetApi="31">
         <activity
-            android:name=".SignupPage"
+            android:name=".userFunctionality.SignupPage"
             android:exported="false" />
-        <activity android:name=".LikedMoviesActivity" />
+        <activity android:name=".likedMovies.LikedMoviesActivity" />
         <activity
-            android:name=".LoginActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ProfileActivity"
+            android:name=".userFunctionality.LoginActivity"
             android:exported="false" />
         <activity
-            android:name=".AvatarSelectActivity"
+            android:name=".userFunctionality.ProfileActivity"
             android:exported="false" />
         <activity
-            android:name=".UpdateInfoActivity"
+            android:name=".userFunctionality.AvatarSelectActivity"
             android:exported="false" />
         <activity
-            android:name=".WelcomeActivity"
+            android:name=".userFunctionality.UpdateInfoActivity"
             android:exported="false" />
         <activity
-            android:name=".MovieListActivity"
+            android:name=".userFunctionality.WelcomeActivity"
             android:exported="false" />
         <activity
-            android:name=".AddMovieActivity"
+            android:name=".movie.MovieListActivity"
             android:exported="false" />
         <activity
-            android:name=".FriendsHome"
+            android:name=".movie.AddMovieActivity"
             android:exported="false" />
         <activity
-            android:name=".FriendsAdd"
+            android:name=".friends.FriendsHome"
             android:exported="false" />
         <activity
-            android:name=".FriendsRequests"
+            android:name=".friends.FriendsAdd"
             android:exported="false" />
         <activity
-        android:name=".AccountInfoActivity"
+            android:name=".friends.FriendsRequests"
+            android:exported="false" />
+        <activity
+        android:name=".userFunctionality.AccountInfoActivity"
         android:exported="false" />
-        <activity android:name=".LobbyActivity"
+        <activity android:name=".lobby.LobbyActivity"
             android:exported="true"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
         <activity
-            android:name=".SwipeMoviesActivity"
+            android:name=".swiping.SwipeMoviesActivity"
             android:exported="false" />
         <activity
-            android:name=".GroupCreateActivity"
+            android:name=".lobby.GroupCreateActivity"
             android:exported="false" />
         <activity
-            android:name=".FriendsList"
+            android:name=".friends.FriendsList"
             android:exported="false" />
         <activity
-            android:name=".WriteReviewActivity"
+            android:name=".reviews.WriteReviewActivity"
             android:exported="false" />
         <activity
-            android:name=".UserReviewsActivity"
+            android:name=".reviews.UserReviewsActivity"
             android:exported="false" />
         <activity
-            android:name=".MainActivity"
+            android:name=".userFunctionality.MainActivity"
             android:exported="true">
 
 
