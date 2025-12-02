@@ -209,7 +209,7 @@ public class WelcomeActivity extends AppCompatActivity {
 
         Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
 
-        startActivity(new Intent(this, LoginActivity.class));
+        startActivity(new Intent(this, MainActivity.class));
         finish();
     }
 
