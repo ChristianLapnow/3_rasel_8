@@ -8,7 +8,7 @@
     android:gravity="center_horizontal"
     android:padding="24dp"
     android:background="@drawable/lobby_background"
-    tools:context=".LobbyActivity">
+    tools:context=".lobby.LobbyActivity">
 
     <!-- Title -->
     <TextView
