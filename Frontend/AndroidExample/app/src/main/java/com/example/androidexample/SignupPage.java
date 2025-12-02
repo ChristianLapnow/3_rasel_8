@@ -173,9 +173,6 @@ public class SignupPage extends AppCompatActivity {
                         }
 
                         show("Backend offline or invalid response");
-
-                        startActivity(new Intent(SignupPage.this, AvatarSelectActivity.class));
-                        finish();
                     }
             ) {
                 /**
