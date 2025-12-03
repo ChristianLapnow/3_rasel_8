@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AddMovieActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.movie</a> &gt; <span class="el_source">AddMovieActivity.java</span></div><h1>AddMovieActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample.movie;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Toast;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.example.androidexample.R;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+
+<span class="nc" id="L22">public class AddMovieActivity extends AppCompatActivity {</span>
+
+    private EditText titleEditText, genreEditText, descriptionEditText;
+    private Button saveButton, cancelButton;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L29">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L30">        setContentView(R.layout.activity_add_movie);</span>
+
+<span class="nc" id="L32">        titleEditText = findViewById(R.id.movie_title_edt);</span>
+<span class="nc" id="L33">        genreEditText = findViewById(R.id.movie_genre_edt);</span>
+<span class="nc" id="L34">        descriptionEditText = findViewById(R.id.movie_description_edt);</span>
+<span class="nc" id="L35">        saveButton = findViewById(R.id.save_movie_btn);</span>
+<span class="nc" id="L36">        cancelButton = findViewById(R.id.cancel_btn);</span>
+
+<span class="nc" id="L38">        saveButton.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L39">            String title = titleEditText.getText().toString().trim();</span>
+<span class="nc" id="L40">            String genre = genreEditText.getText().toString().trim();</span>
+<span class="nc" id="L41">            String description = descriptionEditText.getText().toString().trim();</span>
+
+<span class="nc bnc" id="L43" title="All 4 branches missed.">            if (title.isEmpty() || genre.isEmpty()) {</span>
+<span class="nc" id="L44">                Toast.makeText(this, &quot;Please fill in title and genre&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L45">                return;</span>
+            }
+
+            // Make sure we never send empty strings that could become null
+<span class="nc bnc" id="L49" title="All 2 branches missed.">            if (description.isEmpty()) {</span>
+<span class="nc" id="L50">                description = &quot;No description provided.&quot;;</span>
+            }
+
+<span class="nc" id="L53">            addMovieToBackend(title, genre, description);</span>
+<span class="nc" id="L54">        });</span>
+
+<span class="nc" id="L56">        cancelButton.setOnClickListener(v -&gt; finish());</span>
+<span class="nc" id="L57">    }</span>
+
+    /**
+     * Sends a POST request to the backend to save a new movie *persistently*.
+     *
+     * This method takes the movie details entered by the user and builds a JSON object
+     * that matches the backend's expected format. It then sends a POST request to the
+     * `/api/movie/` endpoint, which stores the movie in the backend database.
+     *
+     * Notes:
+     * - This does NOT just update the local list — it saves the movie permanently in the backend.
+     * - Once saved, the movie will still exist even if the app restarts or the user navigates away.
+     * - The backend handles storage, so future GET requests will include this new movie.
+     */
+    private void addMovieToBackend(String title, String genre, String description) {
+<span class="nc" id="L72">        String url = ApiConfig.ADD_MOVIE;</span>
+
+        // Ensure description is never empty
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if (description.isEmpty()) {</span>
+<span class="nc" id="L76">            description = &quot;No description provided.&quot;;</span>
+        }
+
+<span class="nc" id="L79">        JSONObject movieJson = new JSONObject();</span>
+        try {
+<span class="nc" id="L81">            movieJson.put(&quot;title&quot;, title);</span>
+<span class="nc" id="L82">            movieJson.put(&quot;genre&quot;, genre);</span>
+<span class="nc" id="L83">            movieJson.put(&quot;description&quot;, description);</span>
+<span class="nc" id="L84">            movieJson.put(&quot;director&quot;, &quot;Unknown&quot;);</span>
+<span class="nc" id="L85">        } catch (JSONException e) {</span>
+<span class="nc" id="L86">            e.printStackTrace();</span>
+<span class="nc" id="L87">        }</span>
+
+        // Debug: See exactly what is being sent
+<span class="nc" id="L90">        Log.d(&quot;MOVIE_POST&quot;, movieJson.toString());</span>
+
+<span class="nc" id="L92">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                url,
+                movieJson,
+                response -&gt; {
+<span class="nc" id="L97">                    Toast.makeText(AddMovieActivity.this, &quot;Movie added successfully!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L98">                    setResult(RESULT_OK, new Intent());</span>
+<span class="nc" id="L99">                    finish();</span>
+<span class="nc" id="L100">                },</span>
+                error -&gt; {
+<span class="nc" id="L102">                    error.printStackTrace();</span>
+<span class="nc" id="L103">                    Toast.makeText(AddMovieActivity.this, &quot;Failed to add movie&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L104">                }</span>
+        );
+
+<span class="nc" id="L107">        VolleySingleton.getInstance(this).addToRequestQueue(request);</span>
+<span class="nc" id="L108">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

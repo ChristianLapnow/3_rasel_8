@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SignupPage.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.userFunctionality</a> &gt; <span class="el_source">SignupPage.java</span></div><h1>SignupPage.java</h1><pre class="source lang-java linenums">package com.example.androidexample.userFunctionality;
+
+import androidx.appcompat.app.AppCompatActivity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+import android.view.animation.Animation;
+import android.view.animation.ScaleAnimation;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.example.androidexample.R;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
+
+import org.json.JSONObject;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * SignupPage handles the user account creation process.
+ *
+ * &lt;p&gt;This activity allows users to enter a username, email, password, and password confirmation.
+ * It validates input before sending the data to a backend API to create a new user.
+ * On success, it stores user info in SharedPreferences and navigates to the avatar selection screen.&lt;/p&gt;
+ *
+ * &lt;p&gt;Features include:&lt;/p&gt;
+ * &lt;ul&gt;
+ *     &lt;li&gt;Live text animations while typing&lt;/li&gt;
+ *     &lt;li&gt;Password validation (length, numeric, uppercase, match)&lt;/li&gt;
+ *     &lt;li&gt;Volley POST request to create new user&lt;/li&gt;
+ *     &lt;li&gt;Error logging for invalid or offline backend responses&lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * @author Henry
+ */
+<span class="fc" id="L44">public class SignupPage extends AppCompatActivity {</span>
+
+    private EditText usernameEditText, passwordEditText, confirmEditText, emailEditText;
+    private Button signupButton, backButton;
+    private TextView usernameTxt, emailTxt, passwordTxt, confirmPasswordTxt;
+
+    private static final String TAG = &quot;SIGNUP_DEBUG&quot;;
+<span class="fc" id="L51">    String URL_SIGNUP = ApiConfig.CREATE_USER;</span>
+
+    /**
+     * Initializes UI elements, sets listeners for animations and button actions,
+     * and configures the signup form behavior.
+     *
+     * @param savedInstanceState previous state (unused)
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L61">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L62">        setContentView(R.layout.page_signup);</span>
+
+<span class="fc" id="L64">        usernameEditText = findViewById(R.id.signup_username_edt);</span>
+<span class="fc" id="L65">        passwordEditText = findViewById(R.id.signup_password_edt);</span>
+<span class="fc" id="L66">        confirmEditText = findViewById(R.id.signup_confirm_edt);</span>
+<span class="fc" id="L67">        emailEditText = findViewById(R.id.signup_email_edt);</span>
+<span class="fc" id="L68">        signupButton = findViewById(R.id.signup_signup_btn);</span>
+<span class="fc" id="L69">        backButton = findViewById(R.id.signup_back_btn);</span>
+<span class="fc" id="L70">        usernameTxt = findViewById(R.id.username_text);</span>
+<span class="fc" id="L71">        emailTxt = findViewById(R.id.email_text);</span>
+<span class="fc" id="L72">        passwordTxt = findViewById(R.id.password_text);</span>
+<span class="fc" id="L73">        confirmPasswordTxt = findViewById(R.id.confirm_password_text);</span>
+
+<span class="pc" id="L75">        backButton.setOnClickListener(v -&gt; finish());</span>
+
+        // Animate labels when typing
+<span class="fc" id="L78">        usernameEditText.setOnKeyListener((v, i, ev) -&gt; { animate(usernameTxt); return false; });</span>
+<span class="fc" id="L79">        emailEditText.setOnKeyListener((v, i, ev) -&gt; { animate(emailTxt); return false; });</span>
+<span class="fc" id="L80">        passwordEditText.setOnKeyListener((v, i, ev) -&gt; { animate(passwordTxt); return false; });</span>
+<span class="fc" id="L81">        confirmEditText.setOnKeyListener((v, i, ev) -&gt; { animate(confirmPasswordTxt); return false; });</span>
+
+<span class="fc" id="L83">        signupButton.setOnClickListener(v -&gt; validateSignup());</span>
+<span class="fc" id="L84">    }</span>
+
+    /**
+     * Validates the signup form fields and checks for:
+     * &lt;ul&gt;
+     *     &lt;li&gt;Non-empty username&lt;/li&gt;
+     *     &lt;li&gt;Password length of at least 6&lt;/li&gt;
+     *     &lt;li&gt;Password contains at least one digit&lt;/li&gt;
+     *     &lt;li&gt;Password contains at least one uppercase letter&lt;/li&gt;
+     *     &lt;li&gt;Password confirmation matches&lt;/li&gt;
+     * &lt;/ul&gt;
+     *
+     * &lt;p&gt;If valid, attempts to create the user via API.&lt;/p&gt;
+     */
+    private void validateSignup() {
+<span class="fc" id="L99">        String username = usernameEditText.getText().toString().trim();</span>
+<span class="fc" id="L100">        String email = emailEditText.getText().toString().trim();</span>
+<span class="fc" id="L101">        String password = passwordEditText.getText().toString();</span>
+<span class="fc" id="L102">        String confirm = confirmEditText.getText().toString();</span>
+
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">        if (username.isEmpty()) { show(&quot;Enter username&quot;); return; }</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        if (password.length() &lt; 6) { show(&quot;Password must be at least 6 characters&quot;); return; }</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (!password.matches(&quot;.*\\d.*&quot;)) { show(&quot;Password must contain a number&quot;); return; }</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (!password.matches(&quot;.*[A-Z].*&quot;)) { show(&quot;Password must contain uppercase letter&quot;); return; }</span>
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        if (!password.equals(confirm)) { show(&quot;Passwords do not match&quot;); return; }</span>
+
+<span class="fc" id="L110">        show(&quot;Signing up...&quot;);</span>
+<span class="fc" id="L111">        createUser(username, email, password);</span>
+<span class="fc" id="L112">    }</span>
+
+    /**
+     * Sends a POST request to create a user account.
+     *
+     * @param username new user's username
+     * @param email new user's email address
+     * @param password new user's password
+     *
+     * &lt;p&gt;On success:&lt;/p&gt;
+     * &lt;ul&gt;
+     *     &lt;li&gt;User information is saved in SharedPreferences&lt;/li&gt;
+     *     &lt;li&gt;Redirects to AvatarSelectActivity&lt;/li&gt;
+     * &lt;/ul&gt;
+     *
+     * &lt;p&gt;On failure:&lt;/p&gt;
+     * &lt;ul&gt;
+     *     &lt;li&gt;Error details logged&lt;/li&gt;
+     *     &lt;li&gt;User still forwarded to AvatarSelectActivity (offline mode)&lt;/li&gt;
+     * &lt;/ul&gt;
+     */
+    private void createUser(String username, String email, String password) {
+        try {
+<span class="fc" id="L135">            JSONObject body = new JSONObject();</span>
+<span class="fc" id="L136">            body.put(&quot;name&quot;, username);</span>
+<span class="fc" id="L137">            body.put(&quot;email&quot;, email);</span>
+<span class="fc" id="L138">            body.put(&quot;password&quot;, password);</span>
+
+<span class="fc" id="L140">            Log.d(TAG, &quot;➡️ Creating user...&quot;);</span>
+<span class="fc" id="L141">            Log.d(TAG, &quot;POST URL: &quot; + URL_SIGNUP);</span>
+<span class="fc" id="L142">            Log.d(TAG, &quot;Request Body: &quot; + body.toString());</span>
+
+<span class="fc" id="L144">            JsonObjectRequest req = new JsonObjectRequest(</span>
+                    Request.Method.POST,
+                    URL_SIGNUP,
+                    body,
+                    response -&gt; {
+<span class="fc" id="L149">                        Log.d(TAG, &quot;✅ Signup response: &quot; + response);</span>
+
+<span class="fc" id="L151">                        String userId = response.optString(&quot;id&quot;, &quot;LOCAL_TEST_USER&quot;);</span>
+<span class="fc" id="L152">                        Log.d(TAG, &quot;Parsed userId: &quot; + userId);</span>
+
+<span class="fc" id="L154">                        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="fc" id="L155">                        prefs.edit().clear().apply();</span>
+<span class="fc" id="L156">                        prefs.edit()</span>
+<span class="fc" id="L157">                                .putString(&quot;USERNAME&quot;, username)</span>
+<span class="fc" id="L158">                                .putString(&quot;USER_ID&quot;, userId)</span>
+<span class="fc" id="L159">                                .apply();</span>
+
+<span class="fc" id="L161">                        show(&quot;Account created!&quot;);</span>
+<span class="fc" id="L162">                        startActivity(new Intent(SignupPage.this, AvatarSelectActivity.class));</span>
+<span class="fc" id="L163">                        finish();</span>
+<span class="fc" id="L164">                    },</span>
+                    error -&gt; {
+<span class="nc" id="L166">                        Log.e(TAG, &quot;❌ Signup error: &quot; + error);</span>
+
+<span class="nc bnc" id="L168" title="All 2 branches missed.">                        if (error.networkResponse != null) {</span>
+<span class="nc" id="L169">                            int statusCode = error.networkResponse.statusCode;</span>
+<span class="nc" id="L170">                            String data = new String(error.networkResponse.data, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L171">                            Log.e(TAG, &quot;Error Code: &quot; + statusCode);</span>
+<span class="nc" id="L172">                            Log.e(TAG, &quot;Error Body: &quot; + data);</span>
+<span class="nc" id="L173">                        } else {</span>
+<span class="nc" id="L174">                            Log.e(TAG, &quot;Network error (no response): &quot; + error.getMessage());</span>
+                        }
+
+<span class="nc" id="L177">                        show(&quot;Backend offline or invalid response&quot;);</span>
+<span class="nc" id="L178">                    }</span>
+<span class="fc" id="L179">            ) {</span>
+                /**
+                 * Adds JSON headers to the POST request.
+                 *
+                 * @return map with Content-Type header set
+                 * @throws AuthFailureError if header insertion fails
+                 */
+                @Override
+                public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="fc" id="L188">                    Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L189">                    headers.put(&quot;Content-Type&quot;, &quot;application/json; charset=UTF-8&quot;);</span>
+<span class="fc" id="L190">                    Log.d(TAG, &quot;Request Headers: &quot; + headers);</span>
+<span class="fc" id="L191">                    return headers;</span>
+                }
+            };
+
+<span class="fc" id="L195">            VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(req);</span>
+
+<span class="nc" id="L197">        } catch (Exception e) {</span>
+<span class="nc" id="L198">            Log.e(TAG, &quot;💥 JSON creation error&quot;, e);</span>
+<span class="nc" id="L199">            show(&quot;Internal error: &quot; + e.getMessage());</span>
+<span class="fc" id="L200">        }</span>
+<span class="fc" id="L201">    }</span>
+
+    /**
+     * Plays a quick scaling animation on the given text label.
+     *
+     * @param t TextView to animate
+     */
+    private void animate(TextView t) {
+<span class="fc" id="L209">        ScaleAnimation anim = new ScaleAnimation(</span>
+                1f, 1.05f,
+                1f, 1.05f,
+                Animation.RELATIVE_TO_SELF, 0.5f,
+                Animation.RELATIVE_TO_SELF, 0.5f
+        );
+<span class="fc" id="L215">        anim.setDuration(150);</span>
+<span class="fc" id="L216">        t.startAnimation(anim);</span>
+<span class="fc" id="L217">    }</span>
+
+    /**
+     * Shows a toast message and logs it.
+     *
+     * @param m message text
+     */
+    private void show(String m) {
+<span class="fc" id="L225">        Toast.makeText(this, m, Toast.LENGTH_LONG).show();</span>
+<span class="fc" id="L226">        Log.d(TAG, &quot;TOAST: &quot; + m);</span>
+<span class="fc" id="L227">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GroupCreateActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.lobby</a> &gt; <span class="el_source">GroupCreateActivity.java</span></div><h1>GroupCreateActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample.lobby;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import android.content.Intent;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.util.Log;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.Toast;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.example.androidexample.R;
+import com.example.androidexample.friends.FriendRow;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L29">public class GroupCreateActivity extends AppCompatActivity {</span>
+
+    private androidx.recyclerview.widget.RecyclerView rvFriends;
+    private GroupSelectAdapter adapter;
+    private Button startMatchBtn, joinGroupBtn, backBtn;
+
+    private long currentUserId;
+<span class="nc" id="L36">    private List&lt;FriendRow&gt; allFriends = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L37">    private List&lt;Long&gt; selectedFriendIds = new ArrayList&lt;&gt;();</span>
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L41">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L42">        setContentView(R.layout.activity_group_create);</span>
+
+<span class="nc" id="L44">        rvFriends = findViewById(R.id.rvFriendsSelect);</span>
+<span class="nc" id="L45">        startMatchBtn = findViewById(R.id.start_match_btn);</span>
+<span class="nc" id="L46">        joinGroupBtn = findViewById(R.id.join_group_btn);</span>
+<span class="nc" id="L47">        backBtn = findViewById(R.id.back_btn);</span>
+
+<span class="nc" id="L49">        rvFriends.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L50">        rvFriends.setHasFixedSize(true);</span>
+
+<span class="nc" id="L52">        adapter = new GroupSelectAdapter(this::toggleSelection);</span>
+<span class="nc" id="L53">        rvFriends.setAdapter(adapter);</span>
+
+        // Load current user ID
+<span class="nc" id="L56">        currentUserId = Long.parseLong(</span>
+<span class="nc" id="L57">                getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE)</span>
+<span class="nc" id="L58">                        .getString(&quot;USER_ID&quot;, &quot;1&quot;)</span>
+        );
+
+<span class="nc" id="L61">        fetchFriends();</span>
+
+<span class="nc" id="L63">        startMatchBtn.setOnClickListener(v -&gt; startSession());</span>
+<span class="nc" id="L64">        joinGroupBtn.setOnClickListener(v -&gt; showJoinGroupDialog());</span>
+<span class="nc" id="L65">        backBtn.setOnClickListener(v -&gt; finish());</span>
+<span class="nc" id="L66">    }</span>
+
+    /** Fetch friends using /api/users/friends/{id} */
+    private void fetchFriends() {
+<span class="nc" id="L70">        String url = ApiConfig.GET_FRIENDS_BY_USER + currentUserId;</span>
+<span class="nc" id="L71">        JsonArrayRequest req = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+                resp -&gt; {
+<span class="nc" id="L76">                    List&lt;FriendRow&gt; friends = parseFriendRows(resp, currentUserId);</span>
+<span class="nc" id="L77">                    adapter.setItems(friends);</span>
+<span class="nc" id="L78">                },</span>
+                err -&gt; {
+<span class="nc" id="L80">                    err.printStackTrace();</span>
+<span class="nc" id="L81">                    Toast.makeText(this, &quot;Failed to load friends&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L82">                }</span>
+        );
+<span class="nc" id="L84">        VolleySingleton.getInstance(this).add(req);</span>
+<span class="nc" id="L85">    }</span>
+
+    private List&lt;FriendRow&gt; parseFriendRows(JSONArray arr, long me) {
+<span class="nc" id="L88">        List&lt;FriendRow&gt; out = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        if (arr == null) return out;</span>
+
+<span class="nc bnc" id="L91" title="All 2 branches missed.">        for (int i = 0; i &lt; arr.length(); i++) {</span>
+            try {
+<span class="nc" id="L93">                JSONObject u = arr.getJSONObject(i);</span>
+<span class="nc" id="L94">                long uid = u.optLong(&quot;id&quot;, 0);</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">                if (uid == me) continue; // Skip yourself</span>
+<span class="nc" id="L96">                String name = u.optString(&quot;name&quot;, &quot;&quot;);</span>
+<span class="nc" id="L97">                out.add(new FriendRow(0, uid, name));</span>
+<span class="nc" id="L98">            } catch (Exception e) {</span>
+<span class="nc" id="L99">                e.printStackTrace();</span>
+<span class="nc" id="L100">            }</span>
+        }
+<span class="nc" id="L102">        allFriends = out;</span>
+<span class="nc" id="L103">        return out;</span>
+    }
+
+    private void toggleSelection(FriendRow friend) {
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        if (selectedFriendIds.contains(friend.userId)) {</span>
+<span class="nc" id="L108">            selectedFriendIds.remove(friend.userId);</span>
+        } else {
+<span class="nc" id="L110">            selectedFriendIds.add(friend.userId);</span>
+        }
+<span class="nc" id="L112">    }</span>
+
+    /** Starts or reuses a group session */
+    private void startSession() {
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        if (selectedFriendIds.isEmpty()) {</span>
+<span class="nc" id="L117">            Toast.makeText(this, &quot;Select at least one friend!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L118">            return;</span>
+        }
+
+<span class="nc bnc" id="L121" title="All 2 branches missed.">        if (!selectedFriendIds.contains(currentUserId)) {</span>
+<span class="nc" id="L122">            selectedFriendIds.add(currentUserId);</span>
+        }
+
+        // Use the all-friendships endpoint
+<span class="nc" id="L126">        String url = ApiConfig.GET_ALL_FRIENDSHIPS + currentUserId;</span>
+<span class="nc" id="L127">        Log.d(&quot;startSession&quot;, &quot;Fetching all friendships from: &quot; + url);</span>
+
+<span class="nc" id="L129">        JsonArrayRequest getGroupsReq = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+                response -&gt; {
+                    try {
+<span class="nc" id="L135">                        Log.d(&quot;FETCH_GROUPS&quot;, &quot;Response length: &quot; + response.length());</span>
+<span class="nc" id="L136">                        Log.d(&quot;FETCH_GROUPS&quot;, &quot;Raw JSON: &quot; + response.toString(2));</span>
+<span class="nc" id="L137">                    } catch (Exception e) {</span>
+<span class="nc" id="L138">                        e.printStackTrace();</span>
+<span class="nc" id="L139">                    }</span>
+
+<span class="nc" id="L141">                    long existingGroupId = findExistingGroup(response, selectedFriendIds);</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">                    if (existingGroupId != -1) {</span>
+<span class="nc" id="L143">                        Toast.makeText(this, &quot;Using existing group ID &quot; + existingGroupId, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L144">                        openLobby(existingGroupId);</span>
+                    } else {
+<span class="nc" id="L146">                        Toast.makeText(this, &quot;No existing group found — creating new one&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L147">                        createNewGroup(selectedFriendIds);</span>
+                    }
+<span class="nc" id="L149">                },</span>
+                error -&gt; {
+<span class="nc" id="L151">                    error.printStackTrace();</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                    if (error.networkResponse != null) {</span>
+<span class="nc" id="L153">                        Log.e(&quot;FETCH_GROUPS&quot;, &quot;Code: &quot; + error.networkResponse.statusCode);</span>
+<span class="nc" id="L154">                        Log.e(&quot;FETCH_GROUPS&quot;, &quot;Body: &quot; + new String(error.networkResponse.data));</span>
+                    } else {
+<span class="nc" id="L156">                        Log.e(&quot;FETCH_GROUPS&quot;, &quot;No network response (server unreachable)&quot;);</span>
+                    }
+<span class="nc" id="L158">                    Toast.makeText(this, &quot;Failed to fetch existing groups&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L159">                }</span>
+        );
+
+<span class="nc" id="L162">        VolleySingleton.getInstance(this).add(getGroupsReq);</span>
+<span class="nc" id="L163">    }</span>
+
+    /** Find if a group with the same members already exists (client-side filter for groups only) */
+    private long findExistingGroup(JSONArray groupsArray, List&lt;Long&gt; selectedIds) {
+        try {
+<span class="nc bnc" id="L168" title="All 2 branches missed.">            for (int i = 0; i &lt; groupsArray.length(); i++) {</span>
+<span class="nc" id="L169">                JSONObject groupObj = groupsArray.getJSONObject(i);</span>
+<span class="nc" id="L170">                long groupId = groupObj.optLong(&quot;id&quot;, -1);</span>
+<span class="nc" id="L171">                JSONArray usersArray = groupObj.optJSONArray(&quot;users&quot;);</span>
+
+                // Treat anything with 2 or more members as a group (should be a temporary fix)
+<span class="nc bnc" id="L174" title="All 4 branches missed.">                if (usersArray == null || usersArray.length() &lt; selectedIds.size()) continue;</span>
+
+
+<span class="nc" id="L177">                List&lt;Long&gt; groupMemberIds = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L178" title="All 2 branches missed.">                for (int j = 0; j &lt; usersArray.length(); j++) {</span>
+<span class="nc" id="L179">                    JSONObject userObj = usersArray.getJSONObject(j);</span>
+<span class="nc" id="L180">                    groupMemberIds.add(userObj.optLong(&quot;id&quot;));</span>
+                }
+
+<span class="nc" id="L183">                Log.d(&quot;GROUP_CHECK&quot;, &quot;Group ID &quot; + groupId + &quot; has members: &quot; + groupMemberIds);</span>
+<span class="nc" id="L184">                Log.d(&quot;GROUP_CHECK&quot;, &quot;Selected IDs: &quot; + selectedIds);</span>
+
+<span class="nc bnc" id="L186" title="All 2 branches missed.">                if (groupMemberIds.size() == selectedIds.size()</span>
+<span class="nc bnc" id="L187" title="All 2 branches missed.">                        &amp;&amp; groupMemberIds.containsAll(selectedIds)</span>
+<span class="nc bnc" id="L188" title="All 2 branches missed.">                        &amp;&amp; selectedIds.containsAll(groupMemberIds)) {</span>
+<span class="nc" id="L189">                    Log.d(&quot;GROUP_CHECK&quot;, &quot;✅ Match found for group &quot; + groupId);</span>
+<span class="nc" id="L190">                    return groupId;</span>
+                }
+            }
+<span class="nc" id="L193">        } catch (Exception e) {</span>
+<span class="nc" id="L194">            Log.e(&quot;GROUP_CHECK&quot;, &quot;Error parsing groups: &quot; + e.getMessage());</span>
+<span class="nc" id="L195">            e.printStackTrace();</span>
+<span class="nc" id="L196">        }</span>
+
+<span class="nc" id="L198">        Log.d(&quot;GROUP_CHECK&quot;, &quot;❌ No matching group found&quot;);</span>
+<span class="nc" id="L199">        return -1;</span>
+    }
+
+    private void createNewGroup(List&lt;Long&gt; userIds) {
+<span class="nc" id="L203">        JSONArray usersArray = new JSONArray();</span>
+        try {
+<span class="nc bnc" id="L205" title="All 2 branches missed.">            for (Long id : userIds) {</span>
+<span class="nc" id="L206">                JSONObject userObj = new JSONObject();</span>
+<span class="nc" id="L207">                userObj.put(&quot;id&quot;, id);</span>
+<span class="nc" id="L208">                usersArray.put(userObj);</span>
+<span class="nc" id="L209">            }</span>
+<span class="nc" id="L210">        } catch (Exception e) {</span>
+<span class="nc" id="L211">            e.printStackTrace();</span>
+<span class="nc" id="L212">            Toast.makeText(this, &quot;Error creating request body&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L213">            return;</span>
+<span class="nc" id="L214">        }</span>
+
+<span class="nc" id="L216">        String url = ApiConfig.CREATE_FRIEND;</span>
+
+<span class="nc" id="L218">        JsonObjectRequest createReq = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                url,
+                null,
+                resp -&gt; {
+<span class="nc" id="L223">                    long friendshipId = resp.optLong(&quot;id&quot;, -1);</span>
+<span class="nc" id="L224">                    Toast.makeText(this, &quot;New group created (ID &quot; + friendshipId + &quot;)&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L225">                    openLobby(friendshipId);</span>
+<span class="nc" id="L226">                },</span>
+                err -&gt; {
+<span class="nc" id="L228">                    err.printStackTrace();</span>
+<span class="nc" id="L229">                    Toast.makeText(this, &quot;Failed to create group&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc bnc" id="L230" title="All 2 branches missed.">                    if (err.networkResponse != null)</span>
+<span class="nc" id="L231">                        Log.e(&quot;CREATE_GROUP&quot;, &quot;Error: &quot; + new String(err.networkResponse.data));</span>
+<span class="nc" id="L232">                }</span>
+<span class="nc" id="L233">        ) {</span>
+            @Override
+            public byte[] getBody() {
+<span class="nc" id="L236">                return usersArray.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);</span>
+            }
+
+            @Override
+            public String getBodyContentType() {
+<span class="nc" id="L241">                return &quot;application/json; charset=UTF-8&quot;;</span>
+            }
+        };
+
+<span class="nc" id="L245">        VolleySingleton.getInstance(this).add(createReq);</span>
+<span class="nc" id="L246">    }</span>
+
+    /** Opens lobby screen */
+    private void openLobby(long friendshipId) {
+<span class="nc" id="L250">        ArrayList&lt;Long&gt; memberList = new ArrayList&lt;&gt;(selectedFriendIds);</span>
+
+<span class="nc" id="L252">        Intent intent = new Intent(GroupCreateActivity.this, LobbyActivity.class);</span>
+<span class="nc" id="L253">        intent.putExtra(&quot;groupMemberIds&quot;, memberList);</span>
+<span class="nc" id="L254">        intent.putExtra(&quot;friendshipId&quot;, friendshipId);</span>
+
+        // Give backend time to initialize the Chat object before connecting
+<span class="nc" id="L257">        new Handler().postDelayed(() -&gt; startActivity(intent), 800);</span>
+<span class="nc" id="L258">    }</span>
+
+    /** Join existing group by code */
+    private void showJoinGroupDialog() {
+<span class="nc" id="L262">        android.widget.EditText input = new android.widget.EditText(this);</span>
+<span class="nc" id="L263">        input.setHint(&quot;Enter Group Code&quot;);</span>
+<span class="nc" id="L264">        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);</span>
+<span class="nc" id="L265">        input.setGravity(Gravity.CENTER);</span>
+<span class="nc" id="L266">        input.setHintTextColor(Color.parseColor(&quot;#9C27B0&quot;));</span>
+<span class="nc" id="L267">        input.setTextColor(Color.BLACK);</span>
+
+<span class="nc" id="L269">        new android.app.AlertDialog.Builder(this)</span>
+<span class="nc" id="L270">                .setTitle(&quot;Join Group&quot;)</span>
+<span class="nc" id="L271">                .setMessage(&quot;Enter the group code:&quot;)</span>
+<span class="nc" id="L272">                .setView(input)</span>
+<span class="nc" id="L273">                .setPositiveButton(&quot;Join&quot;, (dialog, which) -&gt; {</span>
+<span class="nc" id="L274">                    String groupIdStr = input.getText().toString().trim();</span>
+<span class="nc bnc" id="L275" title="All 2 branches missed.">                    if (groupIdStr.isEmpty()) {</span>
+<span class="nc" id="L276">                        Toast.makeText(this, &quot;Please enter a group code&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L277">                        return;</span>
+                    }
+
+                    try {
+<span class="nc" id="L281">                        long groupId = Long.parseLong(groupIdStr);</span>
+<span class="nc" id="L282">                        joinExistingGroup(groupId);</span>
+<span class="nc" id="L283">                    } catch (NumberFormatException e) {</span>
+<span class="nc" id="L284">                        Toast.makeText(this, &quot;Invalid group code&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L285">                    }</span>
+<span class="nc" id="L286">                })</span>
+<span class="nc" id="L287">                .setNegativeButton(&quot;Cancel&quot;, null)</span>
+<span class="nc" id="L288">                .show();</span>
+<span class="nc" id="L289">    }</span>
+
+    private void joinExistingGroup(long groupId) {
+<span class="nc" id="L292">        Intent intent = new Intent(this, LobbyActivity.class);</span>
+<span class="nc" id="L293">        intent.putExtra(&quot;friendshipId&quot;, groupId);</span>
+<span class="nc" id="L294">        startActivity(intent);</span>
+<span class="nc" id="L295">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

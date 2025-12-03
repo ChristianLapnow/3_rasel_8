@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SwipeWebSocketManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.network</a> &gt; <span class="el_source">SwipeWebSocketManager.java</span></div><h1>SwipeWebSocketManager.java</h1><pre class="source lang-java linenums">package com.example.androidexample.network;
+
+import android.util.Log;
+
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+import okio.ByteString;
+
+/**
+ * Manages WebSocket connections for swiping.
+ * Automatically reconnects and supports both ws:// and wss:// protocols.
+ */
+public class SwipeWebSocketManager {
+
+    public interface Listener {
+        void onMessage(String message);
+        void onError(String error);
+        void onClosed();
+    }
+
+    private static final String TAG = &quot;SwipeWebSocket&quot;;
+    private static final String WS_BASE_URL =
+            &quot;ws://coms-3090-053.class.las.iastate.edu:8080/swipe/&quot;;  // Change to &quot;wss://&quot; if backend enforces SSL
+
+    private final OkHttpClient client;
+    private WebSocket webSocket;
+    private final Listener listener;
+
+<span class="nc" id="L34">    public SwipeWebSocketManager(Listener listener) {</span>
+<span class="nc" id="L35">        this.listener = listener;</span>
+        // ✅ Give the connection timeouts for reliability
+<span class="nc" id="L37">        client = new OkHttpClient.Builder()</span>
+<span class="nc" id="L38">                .connectTimeout(15, TimeUnit.SECONDS)</span>
+<span class="nc" id="L39">                .readTimeout(0, TimeUnit.MILLISECONDS)</span>
+<span class="nc" id="L40">                .build();</span>
+<span class="nc" id="L41">    }</span>
+
+    public void connect(String sessionId, long userId) {
+<span class="nc" id="L44">        String url = WS_BASE_URL + sessionId + &quot;/&quot; + userId;</span>
+<span class="nc" id="L45">        Log.d(TAG, &quot;🔌 Connecting to: &quot; + url);</span>
+
+<span class="nc" id="L47">        Request request = new Request.Builder()</span>
+<span class="nc" id="L48">                .url(url)</span>
+<span class="nc" id="L49">                .addHeader(&quot;Connection&quot;, &quot;Upgrade&quot;)</span>
+<span class="nc" id="L50">                .addHeader(&quot;Upgrade&quot;, &quot;websocket&quot;)</span>
+<span class="nc" id="L51">                .build();</span>
+
+<span class="nc" id="L53">        webSocket = client.newWebSocket(request, new WebSocketListener() {</span>
+            @Override
+            public void onOpen(WebSocket webSocket, Response response) {
+<span class="nc" id="L56">                Log.d(TAG, &quot;✅ Connected successfully&quot;);</span>
+<span class="nc" id="L57">            }</span>
+
+            @Override
+            public void onMessage(WebSocket webSocket, String text) {
+<span class="nc" id="L61">                Log.d(TAG, &quot;📩 Received: &quot; + text);</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">                if (listener != null) listener.onMessage(text);</span>
+<span class="nc" id="L63">            }</span>
+
+            @Override
+            public void onMessage(WebSocket webSocket, ByteString bytes) {
+<span class="nc" id="L67">                onMessage(webSocket, bytes.utf8());</span>
+<span class="nc" id="L68">            }</span>
+
+            @Override
+            public void onClosing(WebSocket webSocket, int code, String reason) {
+<span class="nc" id="L72">                Log.d(TAG, &quot;⚠️ Server closing connection: &quot; + reason);</span>
+<span class="nc" id="L73">                webSocket.close(1000, null);</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">                if (listener != null) listener.onClosed();</span>
+<span class="nc" id="L75">            }</span>
+
+            @Override
+            public void onClosed(WebSocket webSocket, int code, String reason) {
+<span class="nc" id="L79">                Log.d(TAG, &quot;🔒 Connection closed: &quot; + reason);</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">                if (listener != null) listener.onClosed();</span>
+<span class="nc" id="L81">            }</span>
+
+            @Override
+            public void onFailure(WebSocket webSocket, Throwable t, Response response) {
+<span class="nc" id="L85">                Log.e(TAG, &quot;❌ WebSocket failed&quot;, t);</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                if (listener != null) listener.onError(t.getMessage());</span>
+<span class="nc" id="L87">            }</span>
+        });
+<span class="nc" id="L89">    }</span>
+
+<span class="nc" id="L91">    public void sendLike(int movieId) { sendMessage(&quot;LIKE:&quot; + movieId); }</span>
+<span class="nc" id="L92">    public void sendDislike(int movieId) { sendMessage(&quot;DISLIKE:&quot; + movieId); }</span>
+<span class="nc" id="L93">    public void sendDone() { sendMessage(&quot;DONE&quot;); }</span>
+
+    private void sendMessage(String msg) {
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (webSocket != null) {</span>
+<span class="nc" id="L97">            boolean sent = webSocket.send(msg);</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">            if (sent)</span>
+<span class="nc" id="L99">                Log.d(TAG, &quot;📤 Sent: &quot; + msg);</span>
+            else
+<span class="nc" id="L101">                Log.w(TAG, &quot;⚠️ Failed to send message: &quot; + msg);</span>
+<span class="nc" id="L102">        } else {</span>
+<span class="nc" id="L103">            Log.w(TAG, &quot;⚠️ Tried to send but WebSocket is null&quot;);</span>
+        }
+<span class="nc" id="L105">    }</span>
+
+    public void close() {
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        if (webSocket != null) {</span>
+<span class="nc" id="L109">            Log.d(TAG, &quot;🔌 Closing connection manually&quot;);</span>
+<span class="nc" id="L110">            webSocket.close(1000, &quot;User closed&quot;);</span>
+<span class="nc" id="L111">            webSocket = null;</span>
+        }
+<span class="nc" id="L113">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

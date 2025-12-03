@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WriteReviewActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.reviews</a> &gt; <span class="el_source">WriteReviewActivity.java</span></div><h1>WriteReviewActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample.reviews;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.RatingBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.example.androidexample.R;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * WriteReviewActivity allows a user to create a new movie review or edit an existing one.
+ *
+ * &lt;p&gt;This activity handles two modes:&lt;/p&gt;
+ * &lt;ul&gt;
+ *     &lt;li&gt;&lt;b&gt;Create Mode&lt;/b&gt; – user submits a new review for a movie&lt;/li&gt;
+ *     &lt;li&gt;&lt;b&gt;Edit Mode&lt;/b&gt; – user updates the stars and comment of an existing review&lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * &lt;p&gt;Data sent to the backend includes:&lt;/p&gt;
+ * &lt;ul&gt;
+ *     &lt;li&gt;User ID&lt;/li&gt;
+ *     &lt;li&gt;Movie ID&lt;/li&gt;
+ *     &lt;li&gt;Star rating (1–5)&lt;/li&gt;
+ *     &lt;li&gt;Review comment&lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * &lt;p&gt;The backend supports:&lt;/p&gt;
+ * &lt;ul&gt;
+ *     &lt;li&gt;POST /review – for creating a review&lt;/li&gt;
+ *     &lt;li&gt;PATCH /review/stars – update only the star rating&lt;/li&gt;
+ *     &lt;li&gt;PATCH /review/comment – update only the comment text&lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * @author Henry
+ */
+<span class="fc" id="L49">public class WriteReviewActivity extends AppCompatActivity {</span>
+
+    private TextView movieTitleText;
+    private RatingBar ratingBar;
+    private EditText reviewInput;
+    private Button submitButton;
+
+    private int movieId;
+    private String movieTitle;
+    private long userId;
+
+    // Edit mode fields
+<span class="fc" id="L61">    private long reviewId = -1;</span>
+<span class="fc" id="L62">    private boolean isEditMode = false;</span>
+
+    /**
+     * Initializes UI components, loads movie/user data, determines edit mode,
+     * and sets appropriate click listeners.
+     *
+     * @param savedInstanceState previous state (unused)
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L72">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L73">        setContentView(R.layout.activity_write_review);</span>
+
+<span class="fc" id="L75">        movieTitleText = findViewById(R.id.movie_title_text);</span>
+<span class="fc" id="L76">        ratingBar = findViewById(R.id.rating_bar);</span>
+<span class="fc" id="L77">        reviewInput = findViewById(R.id.review_input);</span>
+<span class="fc" id="L78">        submitButton = findViewById(R.id.submit_review_btn);</span>
+
+        // Load user ID from SharedPreferences
+<span class="fc" id="L81">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="fc" id="L82">        String userIdStr = prefs.getString(&quot;USER_ID&quot;, null);</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (userIdStr != null) userId = Long.parseLong(userIdStr);</span>
+
+        // Load data passed from previous activity
+<span class="fc" id="L86">        movieId = getIntent().getIntExtra(&quot;movieId&quot;, -1);</span>
+<span class="fc" id="L87">        movieTitle = getIntent().getStringExtra(&quot;movieTitle&quot;);</span>
+<span class="fc" id="L88">        reviewId = getIntent().getLongExtra(&quot;REVIEW_ID&quot;, -1);</span>
+
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        isEditMode = (reviewId != -1);</span>
+
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        movieTitleText.setText(movieTitle != null ? movieTitle : &quot;Movie&quot;);</span>
+
+        // If editing, pre-fill UI fields
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">        if (isEditMode) {</span>
+<span class="nc" id="L96">            int stars = getIntent().getIntExtra(&quot;STARS&quot;, 0);</span>
+<span class="nc" id="L97">            String comment = getIntent().getStringExtra(&quot;COMMENT&quot;);</span>
+
+<span class="nc" id="L99">            ratingBar.setRating(stars);</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">            reviewInput.setText(comment != null ? comment : &quot;&quot;);</span>
+<span class="nc" id="L101">            submitButton.setText(&quot;Update Review&quot;);</span>
+<span class="nc" id="L102">        } else {</span>
+<span class="fc" id="L103">            submitButton.setText(&quot;Submit Review&quot;);</span>
+        }
+
+<span class="fc" id="L106">        submitButton.setOnClickListener(v -&gt; {</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">            if (isEditMode) {</span>
+<span class="nc" id="L108">                updateReview(reviewId);</span>
+            } else {
+<span class="fc" id="L110">                submitReview();</span>
+            }
+<span class="fc" id="L112">        });</span>
+<span class="fc" id="L113">    }</span>
+
+    /**
+     * Sends a POST request to create a new movie review.
+     *
+     * &lt;p&gt;Validates that:&lt;/p&gt;
+     * &lt;ul&gt;
+     *     &lt;li&gt;A star rating is selected&lt;/li&gt;
+     *     &lt;li&gt;A review comment is written&lt;/li&gt;
+     *     &lt;li&gt;User and movie IDs are valid&lt;/li&gt;
+     * &lt;/ul&gt;
+     *
+     * &lt;p&gt;On success: closes activity&lt;/p&gt;
+     * &lt;p&gt;On error: logs backend response and shows a toast&lt;/p&gt;
+     */
+    private void submitReview() {
+<span class="fc" id="L129">        float rating = ratingBar.getRating();</span>
+<span class="fc" id="L130">        String reviewText = reviewInput.getText().toString().trim();</span>
+
+<span class="pc bpc" id="L132" title="2 of 4 branches missed.">        if (rating == 0 || reviewText.isEmpty()) {</span>
+<span class="nc" id="L133">            Toast.makeText(this, &quot;Please rate and write your review.&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L134">            return;</span>
+        }
+
+<span class="pc bpc" id="L137" title="2 of 4 branches missed.">        if (movieId == -1 || userId == 0) {</span>
+<span class="nc" id="L138">            Toast.makeText(this, &quot;Invalid movie or user ID.&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L139">            return;</span>
+        }
+
+<span class="fc" id="L142">        String url = ApiConfig.CREATE_REVIEW;</span>
+<span class="fc" id="L143">        Log.d(&quot;WRITE_REVIEW&quot;, &quot;POST &quot; + url);</span>
+
+<span class="fc" id="L145">        JSONObject body = new JSONObject();</span>
+        try {
+<span class="fc" id="L147">            JSONObject userObj = new JSONObject().put(&quot;id&quot;, userId);</span>
+<span class="fc" id="L148">            JSONObject movieObj = new JSONObject().put(&quot;id&quot;, movieId);</span>
+
+<span class="fc" id="L150">            body.put(&quot;user&quot;, userObj);</span>
+<span class="fc" id="L151">            body.put(&quot;movie&quot;, movieObj);</span>
+<span class="fc" id="L152">            body.put(&quot;stars&quot;, (int) rating);</span>
+<span class="fc" id="L153">            body.put(&quot;comment&quot;, reviewText);</span>
+<span class="nc" id="L154">        } catch (JSONException e) {</span>
+<span class="nc" id="L155">            e.printStackTrace();</span>
+<span class="nc" id="L156">            return;</span>
+<span class="fc" id="L157">        }</span>
+
+<span class="fc" id="L159">        JsonObjectRequest req = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                url,
+                body,
+                resp -&gt; {
+<span class="nc" id="L164">                    Toast.makeText(this, &quot;✅ Review submitted successfully!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L165">                    Log.d(&quot;WRITE_REVIEW&quot;, &quot;Response: &quot; + resp);</span>
+<span class="nc" id="L166">                    finish();</span>
+<span class="nc" id="L167">                },</span>
+                err -&gt; {
+<span class="fc" id="L169">                    err.printStackTrace();</span>
+<span class="fc" id="L170">                    Toast.makeText(this, &quot;❌ Failed to submit review.&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">                    if (err.networkResponse != null) {</span>
+<span class="nc" id="L172">                        Log.e(&quot;WRITE_REVIEW&quot;, &quot;Code: &quot; + err.networkResponse.statusCode);</span>
+<span class="nc" id="L173">                        Log.e(&quot;WRITE_REVIEW&quot;, &quot;Body: &quot; + new String(err.networkResponse.data));</span>
+                    }
+<span class="fc" id="L175">                }</span>
+        );
+
+<span class="fc" id="L178">        VolleySingleton.getInstance(this).addToRequestQueue(req);</span>
+<span class="fc" id="L179">    }</span>
+
+    /**
+     * Sends two PATCH requests to update an existing review:
+     * &lt;ol&gt;
+     *     &lt;li&gt;PATCH stars&lt;/li&gt;
+     *     &lt;li&gt;PATCH comment&lt;/li&gt;
+     * &lt;/ol&gt;
+     *
+     * &lt;p&gt;Both patches are queued separately so that each update succeeds independently.&lt;/p&gt;
+     *
+     * @param reviewId the ID of the existing review to update
+     */
+    private void updateReview(long reviewId) {
+<span class="nc" id="L193">        float rating = ratingBar.getRating();</span>
+<span class="nc" id="L194">        String reviewText = reviewInput.getText().toString().trim();</span>
+
+<span class="nc bnc" id="L196" title="All 4 branches missed.">        if (rating == 0 || reviewText.isEmpty()) {</span>
+<span class="nc" id="L197">            Toast.makeText(this, &quot;Please rate and write your review.&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L198">            return;</span>
+        }
+
+<span class="nc" id="L201">        Log.d(&quot;EDIT_REVIEW&quot;, &quot;Editing reviewId=&quot; + reviewId);</span>
+
+        // PATCH request 1: update stars
+<span class="nc" id="L204">        JSONObject starsBody = new JSONObject();</span>
+<span class="nc" id="L205">        JSONObject reviewRef = new JSONObject();</span>
+        try {
+<span class="nc" id="L207">            reviewRef.put(&quot;id&quot;, reviewId);</span>
+<span class="nc" id="L208">            starsBody.put(&quot;review&quot;, reviewRef);</span>
+<span class="nc" id="L209">            starsBody.put(&quot;newStars&quot;, (int) rating);</span>
+<span class="nc" id="L210">        } catch (JSONException e) {</span>
+<span class="nc" id="L211">            e.printStackTrace();</span>
+<span class="nc" id="L212">        }</span>
+
+<span class="nc" id="L214">        JsonObjectRequest patchStars = new JsonObjectRequest(</span>
+                Request.Method.PATCH,
+                ApiConfig.SET_REVIEW_STARS,
+                starsBody,
+<span class="nc" id="L218">                response -&gt; Log.d(&quot;EDIT_REVIEW&quot;, &quot;✅ Stars updated&quot;),</span>
+                error -&gt; {
+<span class="nc" id="L220">                    error.printStackTrace();</span>
+<span class="nc" id="L221">                    Log.e(&quot;EDIT_REVIEW&quot;, &quot;❌ Failed to update stars&quot;);</span>
+<span class="nc" id="L222">                }</span>
+        );
+
+        // PATCH request 2: update comment
+<span class="nc" id="L226">        JSONObject commentBody = new JSONObject();</span>
+        try {
+<span class="nc" id="L228">            commentBody.put(&quot;review&quot;, reviewRef);</span>
+<span class="nc" id="L229">            commentBody.put(&quot;newComment&quot;, reviewText);</span>
+<span class="nc" id="L230">        } catch (JSONException e) {</span>
+<span class="nc" id="L231">            e.printStackTrace();</span>
+<span class="nc" id="L232">        }</span>
+
+<span class="nc" id="L234">        JsonObjectRequest patchComment = new JsonObjectRequest(</span>
+                Request.Method.PATCH,
+                ApiConfig.SET_REVIEW_COMMENT,
+                commentBody,
+                response -&gt; {
+<span class="nc" id="L239">                    Toast.makeText(this, &quot;✅ Review updated!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L240">                    Log.d(&quot;EDIT_REVIEW&quot;, &quot;✅ Comment updated&quot;);</span>
+<span class="nc" id="L241">                    finish();</span>
+<span class="nc" id="L242">                },</span>
+                error -&gt; {
+<span class="nc" id="L244">                    error.printStackTrace();</span>
+<span class="nc" id="L245">                    Toast.makeText(this, &quot;❌ Failed to update review&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L246">                }</span>
+        );
+
+<span class="nc" id="L249">        VolleySingleton.getInstance(this).addToRequestQueue(patchStars);</span>
+<span class="nc" id="L250">        VolleySingleton.getInstance(this).addToRequestQueue(patchComment);</span>
+<span class="nc" id="L251">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

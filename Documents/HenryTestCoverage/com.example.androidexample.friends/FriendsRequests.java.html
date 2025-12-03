@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FriendsRequests.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.friends</a> &gt; <span class="el_source">FriendsRequests.java</span></div><h1>FriendsRequests.java</h1><pre class="source lang-java linenums">package com.example.androidexample.friends;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.Toast;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.R;
+import com.example.androidexample.network.VolleySingleton;
+import com.google.android.material.appbar.MaterialToolbar;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L23">public class FriendsRequests extends AppCompatActivity {</span>
+    private long currentUserId;
+    private static final String TAG = &quot;FriendsRequests&quot;;
+    private androidx.recyclerview.widget.RecyclerView rvReceived, rvSent;
+    private FriendRequestAdapter receivedAdapter, sentAdapter;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L31">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L32">        setContentView(R.layout.friends_requests);</span>
+
+        // get id of current user
+<span class="nc" id="L35">        String UserID = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE)</span>
+<span class="nc" id="L36">                .getString(&quot;USER_ID&quot;, null);</span>
+<span class="nc" id="L37">        currentUserId = Long.parseLong(UserID);</span>
+
+        // toolbar back
+<span class="nc" id="L40">        MaterialToolbar bar = findViewById(R.id.topAppBar);</span>
+<span class="nc" id="L41">        bar.setNavigationOnClickListener(v -&gt; finish());</span>
+
+
+<span class="nc" id="L44">        rvReceived = findViewById(R.id.rvReceived);</span>
+<span class="nc" id="L45">        rvSent     = findViewById(R.id.rvSent);</span>
+
+<span class="nc" id="L47">        rvReceived.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L48">        rvSent.setLayoutManager(new LinearLayoutManager(this));</span>
+
+        // for received requests
+<span class="nc" id="L51">        receivedAdapter = new FriendRequestAdapter(</span>
+                FriendRequestAdapter.Mode.RECEIVED, currentUserId,
+<span class="nc" id="L53">                new FriendRequestAdapter.Listener() {</span>
+                    @Override public void onAccept(RequestItem item) {
+<span class="nc" id="L55">                        acceptFriendRequest(item);</span>
+<span class="nc" id="L56">                        deleteFriendRequest(item.requestId, false);  // backend doesn't delete the request if accepted to deleting here</span>
+<span class="nc" id="L57">                    }</span>
+                    @Override public void onDecline(RequestItem item) {
+<span class="nc" id="L59">                        deleteFriendRequest(item.requestId, true);</span>
+<span class="nc" id="L60">                    }</span>
+                });
+
+        // for sent requests
+<span class="nc" id="L64">        sentAdapter = new FriendRequestAdapter(</span>
+                FriendRequestAdapter.Mode.SENT, currentUserId,
+<span class="nc" id="L66">                new FriendRequestAdapter.Listener() {</span>
+<span class="nc" id="L67">                    @Override public void onAccept(RequestItem item) { /* not used */ }</span>
+                    @Override public void onDecline(RequestItem item) {
+                        // cancel your own outgoing request
+<span class="nc" id="L70">                        deleteFriendRequest(item.requestId, true);</span>
+<span class="nc" id="L71">                    }</span>
+                });
+
+<span class="nc" id="L74">        rvReceived.setAdapter(receivedAdapter);</span>
+<span class="nc" id="L75">        rvSent.setAdapter(sentAdapter);</span>
+
+<span class="nc" id="L77">        fetchReceived();</span>
+<span class="nc" id="L78">        fetchSent();</span>
+<span class="nc" id="L79">    }</span>
+
+    /** GET /api/friends/requests/recieved/{userId} */
+    private void fetchReceived() {
+<span class="nc" id="L83">        String url = ApiConfig.GET_REQUESTS_RECEIVED + currentUserId;</span>
+<span class="nc" id="L84">        Log.d(TAG, &quot;Fetching RECEIVED requests from: &quot; + url);</span>
+
+<span class="nc" id="L86">        JsonArrayRequest req = new JsonArrayRequest(</span>
+                Request.Method.GET, url, null,
+                resp -&gt; {
+<span class="nc" id="L89">                    Log.d(TAG, &quot;Received RECEIVED JSON: &quot; + resp.toString());</span>
+<span class="nc" id="L90">                    List&lt;RequestItem&gt; items = parseRequestsArray(resp);</span>
+<span class="nc" id="L91">                    Log.d(TAG, &quot;Parsed RECEIVED requests: &quot; + items.size());</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">                    for (RequestItem item : items) {</span>
+<span class="nc" id="L93">                        Log.d(TAG, &quot;Received Request → from: &quot; + item.senderName +</span>
+                                &quot; to: &quot; + item.recipientName +
+                                &quot; (id=&quot; + item.friendshipId + &quot;)&quot;);
+<span class="nc" id="L96">                    }</span>
+<span class="nc" id="L97">                    receivedAdapter.setItems(items);</span>
+<span class="nc" id="L98">                },</span>
+                err -&gt; {
+<span class="nc" id="L100">                    Log.e(TAG, &quot;Error fetching RECEIVED: &quot; + safeMsg(err), err);</span>
+<span class="nc" id="L101">                    Toast.makeText(this, &quot;Failed to load received: &quot; + safeMsg(err), Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L102">                }</span>
+        );
+<span class="nc" id="L104">        VolleySingleton.getInstance(this).add(req);</span>
+<span class="nc" id="L105">    }</span>
+
+    /** GET /api/friends/requests/sent/{userId} */
+    private void fetchSent() {
+<span class="nc" id="L109">        String url = ApiConfig.GET_REQUESTS_SENT + currentUserId;</span>
+<span class="nc" id="L110">        Log.d(TAG, &quot;Fetching SENT requests from: &quot; + url);</span>
+
+<span class="nc" id="L112">        JsonArrayRequest req = new JsonArrayRequest(</span>
+                Request.Method.GET, url, null,
+                resp -&gt; {
+<span class="nc" id="L115">                    Log.d(TAG, &quot;Received SENT JSON: &quot; + resp.toString());</span>
+<span class="nc" id="L116">                    List&lt;RequestItem&gt; items = parseRequestsArray(resp);</span>
+<span class="nc" id="L117">                    Log.d(TAG, &quot;Parsed SENT requests: &quot; + items.size());</span>
+<span class="nc bnc" id="L118" title="All 2 branches missed.">                    for (RequestItem item : items) {</span>
+<span class="nc" id="L119">                        Log.d(TAG, &quot;Sent Request -&gt; from: &quot; + item.senderName +</span>
+                                &quot; to: &quot; + item.recipientName +
+                                &quot; (id=&quot; + item.friendshipId + &quot;)&quot;);
+<span class="nc" id="L122">                    }</span>
+<span class="nc" id="L123">                    sentAdapter.setItems(items);</span>
+<span class="nc" id="L124">                },</span>
+                err -&gt; {
+<span class="nc" id="L126">                    Log.e(TAG, &quot;Error fetching SENT: &quot; + safeMsg(err), err);</span>
+<span class="nc" id="L127">                    Toast.makeText(this, &quot;Failed to load sent: &quot; + safeMsg(err), Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L128">                }</span>
+        );
+<span class="nc" id="L130">        VolleySingleton.getInstance(this).add(req);</span>
+<span class="nc" id="L131">    }</span>
+
+
+    /** Parse array -&gt; List&lt;RequestItem&gt;. Designed to be tolerant of fields. */
+    private List&lt;RequestItem&gt; parseRequestsArray(JSONArray arr) {
+<span class="nc" id="L136">        List&lt;RequestItem&gt; list = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L137" title="All 2 branches missed.">        if (arr == null) return list;</span>
+
+<span class="nc bnc" id="L139" title="All 2 branches missed.">        for (int i = 0; i &lt; arr.length(); i++) {</span>
+            try {
+<span class="nc" id="L141">                JSONObject o = arr.getJSONObject(i);</span>
+
+<span class="nc" id="L143">                long requestId = o.optLong(&quot;id&quot;, 0);  // this friendshipId is needed for delete</span>
+<span class="nc" id="L144">                long friendshipId = 0;</span>
+<span class="nc" id="L145">                JSONObject fr = o.optJSONObject(&quot;friendship&quot;);</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">                if (fr != null) friendshipId = fr.optLong(&quot;id&quot;, 0);</span>
+<span class="nc" id="L147">                else friendshipId = o.optLong(&quot;friendshipId&quot;, 0);</span>
+
+<span class="nc" id="L149">                JSONObject s = o.optJSONObject(&quot;sender&quot;);</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">                long senderId = s != null ? s.optLong(&quot;id&quot;, 0) : o.optLong(&quot;senderId&quot;, 0);</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">                String senderName = s != null ? s.optString(&quot;name&quot;, &quot;&quot;) : o.optString(&quot;senderName&quot;, &quot;&quot;);</span>
+
+<span class="nc" id="L153">                JSONObject r = o.optJSONObject(&quot;recipient&quot;);</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">                long recipientId = r != null ? r.optLong(&quot;id&quot;, 0) : o.optLong(&quot;recipientId&quot;, 0);</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">                String recipientName = r != null ? r.optString(&quot;name&quot;, &quot;&quot;) : o.optString(&quot;recipientName&quot;, &quot;&quot;);</span>
+
+<span class="nc" id="L157">                list.add(new RequestItem(requestId, friendshipId, senderId, senderName, recipientId, recipientName));</span>
+<span class="nc" id="L158">            } catch (Exception ignored) {}</span>
+        }
+<span class="nc" id="L160">        return list;</span>
+    }
+
+    private String safeMsg(com.android.volley.VolleyError e) {
+<span class="nc bnc" id="L164" title="All 4 branches missed.">        return e != null &amp;&amp; e.getMessage() != null ? e.getMessage() : &quot;Unknown error&quot;;</span>
+    }
+
+    /** Accept a pending request by creating a friendship between the two users. */
+    private void acceptFriendRequest(RequestItem item) {
+        try {
+<span class="nc bnc" id="L170" title="All 2 branches missed.">            long otherUserId = (item.senderId == currentUserId) ? item.recipientId : item.senderId;</span>
+
+            // Build top-level array: [ {&quot;id&quot;: currentUserId}, {&quot;id&quot;: otherUserId} ]
+<span class="nc" id="L173">            org.json.JSONArray bodyArray = new org.json.JSONArray();</span>
+<span class="nc" id="L174">            bodyArray.put(new org.json.JSONObject().put(&quot;id&quot;, currentUserId));</span>
+<span class="nc" id="L175">            bodyArray.put(new org.json.JSONObject().put(&quot;id&quot;, otherUserId));</span>
+
+<span class="nc" id="L177">            Log.d(TAG, &quot;Accepting request; POST &quot; + ApiConfig.CREATE_FRIEND + &quot; body=&quot; + bodyArray);</span>
+
+<span class="nc" id="L179">            com.android.volley.toolbox.JsonObjectRequest post =</span>
+                    new com.android.volley.toolbox.JsonObjectRequest(
+                            com.android.volley.Request.Method.POST,
+                            ApiConfig.CREATE_FRIEND,
+                            /* jsonRequest = */ null,
+                            resp -&gt; {
+<span class="nc" id="L185">                                Log.d(TAG, &quot;Accept success: &quot; + resp);</span>
+<span class="nc" id="L186">                                Toast.makeText(this, &quot;Friend added!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L187">                                fetchReceived();</span>
+<span class="nc" id="L188">                                fetchSent();</span>
+<span class="nc" id="L189">                            },</span>
+                            err -&gt; {
+<span class="nc" id="L191">                                Toast.makeText(this, &quot;Failed to accept&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L192">                            }</span>
+<span class="nc" id="L193">                    ) {</span>
+                        @Override
+                        public byte[] getBody() { // send the array as raw body
+<span class="nc" id="L196">                            return bodyArray.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);</span>
+                        }
+                        @Override
+                        public String getBodyContentType() {
+<span class="nc" id="L200">                            return &quot;application/json; charset=UTF-8&quot;;</span>
+                        }
+                    };
+
+<span class="nc" id="L204">            VolleySingleton.getInstance(this).add(post);</span>
+
+<span class="nc" id="L206">        } catch (Exception e) {</span>
+<span class="nc" id="L207">            Log.e(TAG, &quot;acceptFriendRequest JSON error: &quot; + e.getMessage(), e);</span>
+<span class="nc" id="L208">            Toast.makeText(this, &quot;Error: &quot; + e.getMessage(), Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L209">        }</span>
+<span class="nc" id="L210">    }</span>
+
+    /** DELETE /api/friends/requests/delete/{friendRequestId} */
+    private void deleteFriendRequest(long requestId, boolean realDelete) {
+<span class="nc" id="L214">        String url = ApiConfig.DELETE_FRIEND_REQUEST + requestId;</span>
+<span class="nc" id="L215">        Log.d(TAG, &quot;Deleting friend request: &quot; + url);</span>
+
+<span class="nc" id="L217">        com.android.volley.toolbox.StringRequest del =</span>
+                new com.android.volley.toolbox.StringRequest(
+                        com.android.volley.Request.Method.DELETE,
+                        url,
+                        resp -&gt; {
+<span class="nc" id="L222">                            Log.d(TAG, &quot;Delete friend request OK: &quot; + resp);</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">                            if (realDelete)</span>
+<span class="nc" id="L224">                                Toast.makeText(this, &quot;Request deleted&quot;, Toast.LENGTH_SHORT).show();</span>
+                            // need to update list here
+<span class="nc" id="L226">                            fetchReceived();</span>
+<span class="nc" id="L227">                            fetchSent();</span>
+<span class="nc" id="L228">                        },</span>
+                        err -&gt; {
+<span class="nc bnc" id="L230" title="All 4 branches missed.">                            int code = (err != null &amp;&amp; err.networkResponse != null) ? err.networkResponse.statusCode : -1;</span>
+<span class="nc bnc" id="L231" title="All 6 branches missed.">                            String body = (err != null &amp;&amp; err.networkResponse != null &amp;&amp; err.networkResponse.data != null)</span>
+<span class="nc" id="L232">                                    ? new String(err.networkResponse.data) : &quot;(no body)&quot;;</span>
+<span class="nc" id="L233">                            Log.e(TAG, &quot;Delete friend request error status=&quot; + code + &quot; body=&quot; + body, err);</span>
+<span class="nc" id="L234">                            Toast.makeText(this, &quot;Failed to delete&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L235">                        }</span>
+                );
+<span class="nc" id="L237">        VolleySingleton.getInstance(this).add(del);</span>
+<span class="nc" id="L238">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>
