@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FriendsList.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.friends</a> &gt; <span class="el_source">FriendsList.java</span></div><h1>FriendsList.java</h1><pre class="source lang-java linenums">package com.example.androidexample.friends;
+
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.Button;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.R;
+import com.example.androidexample.network.VolleySingleton;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L24">public class FriendsList extends AppCompatActivity {</span>
+
+    private static final String TAG = &quot;FriendsList&quot;;
+    private androidx.recyclerview.widget.RecyclerView rvFriends;
+    private FriendsListAdapter adapter;
+    private long currentUserId;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L33">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L34">        setContentView(R.layout.friends_list);</span>
+
+<span class="nc" id="L36">        rvFriends = findViewById(R.id.rvFriends);</span>
+<span class="nc" id="L37">        Button backButton = findViewById(R.id.back_btn);</span>
+
+<span class="nc" id="L39">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L40">        String userIdStr = prefs.getString(&quot;USER_ID&quot;, null);</span>
+<span class="nc" id="L41">        currentUserId = Long.parseLong(userIdStr);</span>
+
+<span class="nc" id="L43">        rvFriends.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L44">        rvFriends.setHasFixedSize(true);</span>
+<span class="nc" id="L45">        adapter = new FriendsListAdapter(this::deleteFriend);</span>
+<span class="nc" id="L46">        rvFriends.setAdapter(adapter);</span>
+
+<span class="nc" id="L48">        fetchFriends();</span>
+
+<span class="nc" id="L50">        backButton.setOnClickListener(v -&gt; finish());</span>
+<span class="nc" id="L51">    }</span>
+
+    private void fetchFriends() {
+<span class="nc" id="L54">        String url = ApiConfig.GET_FRIENDS_BY_USER + currentUserId;</span>
+
+<span class="nc" id="L56">        JsonArrayRequest req = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+<span class="nc" id="L60">                resp -&gt; adapter.setItems(parseFriendRows(resp, currentUserId)),</span>
+<span class="nc" id="L61">                err  -&gt; Log.e(TAG, &quot;friends GET error: &quot; +</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">                        (err.getMessage() == null ? &quot;&quot; : err.getMessage()), err)</span>
+        );
+
+<span class="nc" id="L65">        VolleySingleton.getInstance(this).add(req);</span>
+<span class="nc" id="L66">    }</span>
+
+    // Build rows with friendshipId + other user's name/id + avatarUrl
+    private List&lt;FriendRow&gt; parseFriendRows(JSONArray arr, long me) {
+<span class="nc" id="L70">        List&lt;FriendRow&gt; out = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        if (arr == null) return out;</span>
+
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        for (int i = 0; i &lt; arr.length(); i++) {</span>
+            try {
+<span class="nc" id="L75">                JSONObject u = arr.getJSONObject(i);</span>
+
+<span class="nc" id="L77">                long uid = u.optLong(&quot;id&quot;, 0);</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">                if (uid == me) continue; // skip yourself</span>
+
+<span class="nc" id="L80">                String name = u.optString(&quot;name&quot;, &quot;&quot;);</span>
+
+                // IMPORTANT: backend field name is &quot;avatarUrl&quot;
+                // no default here – we want exactly what's stored
+<span class="nc" id="L84">                String avatar = u.optString(&quot;avatarUrl&quot;, null);</span>
+
+<span class="nc" id="L86">                long friendshipId = u.optLong(&quot;friendshipId&quot;, 0);</span>
+
+<span class="nc" id="L88">                Log.d(TAG, &quot;Friend parsed JSON = &quot; + u.toString());</span>
+<span class="nc" id="L89">                Log.d(TAG, &quot;Friend parsed -&gt; id=&quot; + uid +</span>
+                        &quot;, name=&quot; + name +
+                        &quot;, avatar=&quot; + avatar);
+
+<span class="nc" id="L93">                out.add(new FriendRow(friendshipId, uid, name, avatar));</span>
+
+<span class="nc" id="L95">            } catch (Exception e) {</span>
+<span class="nc" id="L96">                Log.e(TAG, &quot;parseFriendRows error idx=&quot; + i + &quot; &quot; + e.getMessage(), e);</span>
+<span class="nc" id="L97">            }</span>
+        }
+
+<span class="nc" id="L100">        return out;</span>
+    }
+
+    /** DELETE /api/friends/delete/{friendshipId} */
+    private void deleteFriend(FriendRow row, int position) {
+<span class="nc" id="L105">        long friendshipId = row.friendshipId;</span>
+<span class="nc" id="L106">        long friendUserId = row.userId;</span>
+
+<span class="nc" id="L108">        Log.d(TAG, &quot;Requesting delete -&gt; friendshipId=&quot; + friendshipId +</span>
+                &quot;, friendUserId=&quot; + friendUserId + &quot;, me=&quot; + currentUserId);
+
+<span class="nc" id="L111">        String url = ApiConfig.DELETE_FRIEND + friendshipId;</span>
+<span class="nc" id="L112">        tryDelete(row, position, url);</span>
+<span class="nc" id="L113">    }</span>
+
+    private void tryDelete(FriendRow row, int position, String url) {
+<span class="nc" id="L116">        Log.d(TAG, &quot;Trying DELETE: &quot; + url);</span>
+
+<span class="nc" id="L118">        com.android.volley.toolbox.StringRequest del =</span>
+                new com.android.volley.toolbox.StringRequest(
+                        com.android.volley.Request.Method.DELETE,
+                        url,
+                        resp -&gt; {
+<span class="nc" id="L123">                            Log.d(TAG, &quot;Delete OK at: &quot; + url + &quot; resp=&quot; + resp);</span>
+<span class="nc" id="L124">                            Toast.makeText(this, &quot;Deleted Friend!&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L125">                            adapter.removeAt(position);</span>
+<span class="nc" id="L126">                        },</span>
+                        err -&gt; {
+<span class="nc bnc" id="L128" title="All 4 branches missed.">                            int code = (err != null &amp;&amp; err.networkResponse != null)</span>
+<span class="nc" id="L129">                                    ? err.networkResponse.statusCode : -1;</span>
+<span class="nc" id="L130">                            Log.e(TAG, &quot;Delete failed at: &quot; + url +</span>
+                                    &quot;  status=&quot; + code + &quot;  error=&quot; + err);
+<span class="nc" id="L132">                        }</span>
+<span class="nc" id="L133">                ) {</span>
+                    @Override
+                    public String getBodyContentType() {
+<span class="nc" id="L136">                        return &quot;application/json; charset=UTF-8&quot;;</span>
+                    }
+
+                    @Override
+                    public java.util.Map&lt;String, String&gt; getHeaders() {
+<span class="nc" id="L141">                        java.util.Map&lt;String, String&gt; h = new java.util.HashMap&lt;&gt;();</span>
+<span class="nc" id="L142">                        h.put(&quot;Accept&quot;, &quot;*/*&quot;);</span>
+<span class="nc" id="L143">                        return h;</span>
+                    }
+                };
+
+<span class="nc" id="L147">        del.setRetryPolicy(new com.android.volley.DefaultRetryPolicy(8000, 0, 1f));</span>
+<span class="nc" id="L148">        VolleySingleton.getInstance(this).add(del);</span>
+<span class="nc" id="L149">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SwipeMoviesActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.swiping</a> &gt; <span class="el_source">SwipeMoviesActivity.java</span></div><h1>SwipeMoviesActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample.swiping;
+
+import android.os.Bundle;
+import android.util.Log;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.GestureDetectorCompat;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.StringRequest;
+import com.example.androidexample.movie.Movie;
+import com.example.androidexample.R;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
+import com.example.androidexample.network.WebSocketListener;
+import com.example.androidexample.network.WebSocketManager;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.java_websocket.handshake.ServerHandshake;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+<span class="nc" id="L37">public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketListener {</span>
+
+    private static final String TAG = &quot;SwipeMoviesActivity&quot;;
+
+    // UI
+    private TextView titleText, descriptionText, genreText;
+    private Button likeBtn, dislikeBtn;
+    private View movieCard;
+    private TextView labelLike, labelNope;
+
+    // Animations
+    private Animation cardPopInAnim, cardFloatAnim, likePulseAnim, dislikeShakeAnim;
+
+    // Gesture detector for swipe
+    private GestureDetectorCompat gestureDetector;
+
+    // Data
+<span class="nc" id="L54">    private List&lt;Movie&gt; movies = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L55">    private int currentIndex = 0;</span>
+
+    private long currentUserId;
+<span class="nc" id="L58">    private long currentSessionId = -1; // Assigned after session start</span>
+<span class="nc" id="L59">    private long currentFriendshipId = 1; // TEMP – can make dynamic later</span>
+
+<span class="nc" id="L61">    private final List&lt;Movie&gt; likedMovies = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L62">    private final List&lt;Movie&gt; dislikedMovies = new ArrayList&lt;&gt;();</span>
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L66">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L67">        setContentView(R.layout.activity_swipe_movies);</span>
+
+        // Find views
+<span class="nc" id="L70">        titleText = findViewById(R.id.movie_title);</span>
+<span class="nc" id="L71">        descriptionText = findViewById(R.id.movie_description);</span>
+<span class="nc" id="L72">        genreText = findViewById(R.id.movie_genre);</span>
+<span class="nc" id="L73">        likeBtn = findViewById(R.id.like_btn);</span>
+<span class="nc" id="L74">        dislikeBtn = findViewById(R.id.dislike_btn);</span>
+<span class="nc" id="L75">        movieCard = findViewById(R.id.movie_card);</span>
+<span class="nc" id="L76">        labelLike = findViewById(R.id.label_like);</span>
+<span class="nc" id="L77">        labelNope = findViewById(R.id.label_nope);</span>
+
+        // Load animations
+<span class="nc" id="L80">        cardPopInAnim = AnimationUtils.loadAnimation(this, R.anim.card_pop_in);</span>
+<span class="nc" id="L81">        cardFloatAnim = AnimationUtils.loadAnimation(this, R.anim.card_float);</span>
+<span class="nc" id="L82">        likePulseAnim = AnimationUtils.loadAnimation(this, R.anim.like_button_pulse);</span>
+<span class="nc" id="L83">        dislikeShakeAnim = AnimationUtils.loadAnimation(this, R.anim.dislike_button_shake);</span>
+
+        // Start idle float on the card
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        if (movieCard != null) {</span>
+<span class="nc" id="L87">            movieCard.startAnimation(cardFloatAnim);</span>
+        }
+
+        // ✅ Load user ID
+<span class="nc" id="L91">        currentUserId = Long.parseLong(</span>
+<span class="nc" id="L92">                getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE)</span>
+<span class="nc" id="L93">                        .getString(&quot;USER_ID&quot;, &quot;1&quot;)</span>
+        );
+
+<span class="nc" id="L96">        Log.d(TAG, &quot;Logged in as userId=&quot; + currentUserId);</span>
+<span class="nc" id="L97">        Toast.makeText(this, &quot;🎬 Logged in as user &quot; + currentUserId, Toast.LENGTH_SHORT).show();</span>
+
+        // ✅ Start new session before connecting WebSocket
+<span class="nc" id="L100">        startSwipeSession(currentFriendshipId);</span>
+
+        // ✅ Fetch movie list
+<span class="nc" id="L103">        fetchMoviesFromBackend();</span>
+
+        // Buttons trigger swipe animations (which then call handleLike/handleDislike)
+<span class="nc" id="L106">        likeBtn.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L107">            v.startAnimation(likePulseAnim);</span>
+<span class="nc" id="L108">            swipeRight();</span>
+<span class="nc" id="L109">        });</span>
+
+<span class="nc" id="L111">        dislikeBtn.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L112">            v.startAnimation(dislikeShakeAnim);</span>
+<span class="nc" id="L113">            swipeLeft();</span>
+<span class="nc" id="L114">        });</span>
+
+        // Gesture detector for flings on the card
+<span class="nc" id="L117">        gestureDetector = new GestureDetectorCompat(this,</span>
+<span class="nc" id="L118">                new GestureDetector.SimpleOnGestureListener() {</span>
+                    private static final int SWIPE_THRESHOLD = 100;
+                    private static final int SWIPE_VELOCITY_THRESHOLD = 100;
+
+                    @Override
+                    public boolean onDown(MotionEvent e) {
+<span class="nc" id="L124">                        return true;</span>
+                    }
+
+                    @Override
+                    public boolean onFling(MotionEvent e1, MotionEvent e2,
+                                           float velocityX, float velocityY) {
+<span class="nc bnc" id="L130" title="All 4 branches missed.">                        if (e1 == null || e2 == null) return false;</span>
+
+<span class="nc" id="L132">                        float diffX = e2.getX() - e1.getX();</span>
+<span class="nc" id="L133">                        float diffY = e2.getY() - e1.getY();</span>
+
+<span class="nc bnc" id="L135" title="All 2 branches missed.">                        if (Math.abs(diffX) &gt; Math.abs(diffY)</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">                                &amp;&amp; Math.abs(diffX) &gt; SWIPE_THRESHOLD</span>
+<span class="nc bnc" id="L137" title="All 2 branches missed.">                                &amp;&amp; Math.abs(velocityX) &gt; SWIPE_VELOCITY_THRESHOLD) {</span>
+
+<span class="nc bnc" id="L139" title="All 2 branches missed.">                            if (diffX &gt; 0) {</span>
+<span class="nc" id="L140">                                swipeRight(); // 👉 like</span>
+                            } else {
+<span class="nc" id="L142">                                swipeLeft();  // 👈 dislike</span>
+                            }
+<span class="nc" id="L144">                            return true;</span>
+                        }
+<span class="nc" id="L146">                        return false;</span>
+                    }
+                });
+
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        if (movieCard != null) {</span>
+<span class="nc" id="L151">            movieCard.setOnTouchListener((v, event) -&gt; gestureDetector.onTouchEvent(event));</span>
+        }
+<span class="nc" id="L153">    }</span>
+
+    // 🔁 Swipe helpers – they animate then call your existing logic
+
+    private void swipeRight() {
+<span class="nc bnc" id="L158" title="All 4 branches missed.">        if (movies.isEmpty() || currentIndex &gt;= movies.size()) return;</span>
+
+<span class="nc bnc" id="L160" title="All 2 branches missed.">        if (labelLike != null) {</span>
+<span class="nc" id="L161">            labelLike.setAlpha(0f);</span>
+<span class="nc" id="L162">            labelLike.animate().alpha(1f).setDuration(120).start();</span>
+        }
+<span class="nc" id="L164">        animateCard(1, this::handleLike);</span>
+<span class="nc" id="L165">    }</span>
+
+    private void swipeLeft() {
+<span class="nc bnc" id="L168" title="All 4 branches missed.">        if (movies.isEmpty() || currentIndex &gt;= movies.size()) return;</span>
+
+<span class="nc bnc" id="L170" title="All 2 branches missed.">        if (labelNope != null) {</span>
+<span class="nc" id="L171">            labelNope.setAlpha(0f);</span>
+<span class="nc" id="L172">            labelNope.animate().alpha(1f).setDuration(120).start();</span>
+        }
+<span class="nc" id="L174">        animateCard(-1, this::handleDislike);</span>
+<span class="nc" id="L175">    }</span>
+
+    private void animateCard(int direction, Runnable endAction) {
+<span class="nc bnc" id="L178" title="All 2 branches missed.">        if (movieCard == null) {</span>
+<span class="nc" id="L179">            endAction.run();</span>
+<span class="nc" id="L180">            return;</span>
+        }
+
+<span class="nc" id="L183">        float width = movieCard.getWidth();</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        if (width == 0) {</span>
+<span class="nc" id="L185">            width = getResources().getDisplayMetrics().widthPixels;</span>
+        }
+
+<span class="nc" id="L188">        movieCard.animate()</span>
+<span class="nc" id="L189">                .translationX(direction * width)</span>
+<span class="nc" id="L190">                .rotation(direction * 15f)</span>
+<span class="nc" id="L191">                .alpha(0f)</span>
+<span class="nc" id="L192">                .setDuration(220)</span>
+<span class="nc" id="L193">                .withEndAction(() -&gt; {</span>
+<span class="nc" id="L194">                    movieCard.setTranslationX(0f);</span>
+<span class="nc" id="L195">                    movieCard.setRotation(0f);</span>
+<span class="nc" id="L196">                    movieCard.setAlpha(1f);</span>
+
+<span class="nc bnc" id="L198" title="All 2 branches missed.">                    if (labelLike != null) labelLike.setAlpha(0f);</span>
+<span class="nc bnc" id="L199" title="All 2 branches missed.">                    if (labelNope != null) labelNope.setAlpha(0f);</span>
+
+<span class="nc" id="L201">                    endAction.run();  // like/dislike logic</span>
+<span class="nc" id="L202">                })</span>
+<span class="nc" id="L203">                .start();</span>
+<span class="nc" id="L204">    }</span>
+
+    // ✅ Start swipe session
+    private void startSwipeSession(long friendshipId) {
+<span class="nc" id="L208">        String url = ApiConfig.BASE_URL + &quot;swipe/start/&quot; + friendshipId;</span>
+<span class="nc" id="L209">        Log.d(TAG, &quot;🎬 Starting swipe session: &quot; + url);</span>
+
+<span class="nc" id="L211">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                url,
+                null,
+                response -&gt; {
+<span class="nc" id="L216">                    currentSessionId = response.optLong(&quot;id&quot;, -1);</span>
+<span class="nc" id="L217">                    Log.d(TAG, &quot;✅ Swipe session started: ID=&quot; + currentSessionId);</span>
+
+<span class="nc bnc" id="L219" title="All 2 branches missed.">                    if (currentSessionId != -1) {</span>
+<span class="nc" id="L220">                        connectWebSocket();</span>
+                    } else {
+<span class="nc" id="L222">                        Log.e(TAG, &quot;❌ No session ID returned from backend&quot;);</span>
+                    }
+<span class="nc" id="L224">                },</span>
+                error -&gt; {
+<span class="nc" id="L226">                    Log.e(TAG, &quot;❌ Failed to start swipe session&quot;, error);</span>
+<span class="nc" id="L227">                    Toast.makeText(this, &quot;Failed to start swipe session&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L228">                }</span>
+        );
+
+<span class="nc" id="L231">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="nc" id="L232">    }</span>
+
+    // ✅ Finish swipe session
+    private void finishSwipeSession() {
+<span class="nc bnc" id="L236" title="All 2 branches missed.">        if (currentSessionId == -1) {</span>
+<span class="nc" id="L237">            Log.w(TAG, &quot;⚠️ No active swipe session to finish.&quot;);</span>
+<span class="nc" id="L238">            return;</span>
+        }
+
+<span class="nc" id="L241">        String url = ApiConfig.BASE_URL + &quot;swipe/finish/&quot; + currentSessionId;</span>
+<span class="nc" id="L242">        Log.d(TAG, &quot;🏁 Finishing swipe session: &quot; + url);</span>
+
+<span class="nc" id="L244">        StringRequest request = new StringRequest(</span>
+                Request.Method.POST,
+                url,
+<span class="nc" id="L247">                response -&gt; Log.d(TAG, &quot;✅ Swipe session finished successfully: &quot; + response),</span>
+                error -&gt; {
+<span class="nc" id="L249">                    Log.e(TAG, &quot;❌ Failed to finish swipe session&quot;, error);</span>
+<span class="nc bnc" id="L250" title="All 2 branches missed.">                    if (error.networkResponse != null) {</span>
+<span class="nc" id="L251">                        Log.e(TAG, &quot;Error code: &quot; + error.networkResponse.statusCode);</span>
+<span class="nc bnc" id="L252" title="All 2 branches missed.">                        if (error.networkResponse.data != null) {</span>
+<span class="nc" id="L253">                            Log.e(TAG, &quot;Error body: &quot; + new String(error.networkResponse.data));</span>
+                        }
+                    }
+<span class="nc" id="L256">                }</span>
+        );
+
+<span class="nc" id="L259">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="nc" id="L260">    }</span>
+
+    // ✅ Connect WebSocket
+    private void connectWebSocket() {
+<span class="nc" id="L264">        WebSocketManager manager = WebSocketManager.getInstance();</span>
+<span class="nc" id="L265">        manager.setWebSocketListener(this);</span>
+
+        String baseHost;
+<span class="nc bnc" id="L268" title="All 2 branches missed.">        if (ApiConfig.BASE_URL.contains(&quot;10.0.2.2&quot;)) {</span>
+<span class="nc" id="L269">            baseHost = &quot;10.0.2.2&quot;;</span>
+        } else {
+<span class="nc" id="L271">            baseHost = ApiConfig.BASE_URL</span>
+<span class="nc" id="L272">                    .replace(&quot;http://&quot;, &quot;&quot;)</span>
+<span class="nc" id="L273">                    .replace(&quot;https://&quot;, &quot;&quot;)</span>
+<span class="nc" id="L274">                    .split(&quot;:&quot;)[0];</span>
+        }
+
+<span class="nc" id="L277">        String socketUrl = &quot;ws://&quot; + baseHost + &quot;:8080/swipe/&quot; + currentSessionId + &quot;/&quot; + currentUserId;</span>
+<span class="nc" id="L278">        Log.d(TAG, &quot;🌐 Connecting to WebSocket: &quot; + socketUrl);</span>
+
+<span class="nc" id="L280">        manager.connectWebSocket(socketUrl);</span>
+<span class="nc" id="L281">    }</span>
+
+    // ✅ Handle Like (unchanged logic)
+    private void handleLike() {
+<span class="nc bnc" id="L285" title="All 4 branches missed.">        if (movies.isEmpty() || currentIndex &gt;= movies.size()) return;</span>
+<span class="nc" id="L286">        Movie current = movies.get(currentIndex);</span>
+<span class="nc" id="L287">        likedMovies.add(current);</span>
+
+<span class="nc" id="L289">        WebSocketManager.getInstance().sendMessage(&quot;LIKE:&quot; + current.getId());</span>
+<span class="nc" id="L290">        Log.d(TAG, &quot;➡️ Sent LIKE for movie &quot; + current.getId());</span>
+
+<span class="nc" id="L292">        persistLikedMovie(currentUserId, current.getId());</span>
+
+<span class="nc" id="L294">        Toast.makeText(this, &quot;❤️ Liked &quot; + current.getTitle(), Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L295">        nextMovie();</span>
+<span class="nc" id="L296">    }</span>
+
+    // ✅ Handle Dislike
+    private void handleDislike() {
+<span class="nc bnc" id="L300" title="All 4 branches missed.">        if (movies.isEmpty() || currentIndex &gt;= movies.size()) return;</span>
+<span class="nc" id="L301">        Movie current = movies.get(currentIndex);</span>
+<span class="nc" id="L302">        dislikedMovies.add(current);</span>
+
+<span class="nc" id="L304">        WebSocketManager.getInstance().sendMessage(&quot;DISLIKE:&quot; + current.getId());</span>
+<span class="nc" id="L305">        Log.d(TAG, &quot;➡️ Sent DISLIKE for movie &quot; + current.getId());</span>
+
+<span class="nc" id="L307">        nextMovie();</span>
+<span class="nc" id="L308">    }</span>
+
+    // ✅ Persist liked movie
+    private void persistLikedMovie(long userId, long movieId) {
+<span class="nc" id="L312">        String url = ApiConfig.ADD_LIKED_MOVIE + userId + &quot;/add/&quot; + movieId;</span>
+<span class="nc" id="L313">        Log.d(TAG, &quot;📡 Saving liked movie: &quot; + url);</span>
+
+<span class="nc" id="L315">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                url,
+                null,
+<span class="nc" id="L319">                response -&gt; Log.d(TAG, &quot;✅ Saved liked movie &quot; + movieId + &quot;: &quot; + response),</span>
+                error -&gt; {
+<span class="nc bnc" id="L321" title="All 2 branches missed.">                    String msg = (error.networkResponse != null)</span>
+<span class="nc" id="L322">                            ? &quot;Error &quot; + error.networkResponse.statusCode + &quot;: &quot; + new String(error.networkResponse.data)</span>
+<span class="nc" id="L323">                            : &quot;Network error: &quot; + error.toString();</span>
+<span class="nc" id="L324">                    Log.e(TAG, &quot;❌ Failed to save liked movie: &quot; + msg);</span>
+<span class="nc" id="L325">                }</span>
+        );
+
+<span class="nc" id="L328">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="nc" id="L329">    }</span>
+
+    // ✅ Fetch movies
+    private void fetchMoviesFromBackend() {
+<span class="nc" id="L333">        String url = ApiConfig.GET_ALL_MOVIES;</span>
+
+<span class="nc" id="L335">        JsonArrayRequest request = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+                response -&gt; {
+<span class="nc" id="L340">                    movies.clear();</span>
+                    try {
+<span class="nc bnc" id="L342" title="All 2 branches missed.">                        for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L343">                            JSONObject movieJson = response.getJSONObject(i);</span>
+<span class="nc" id="L344">                            int id = movieJson.optInt(&quot;id&quot;, -1);</span>
+<span class="nc" id="L345">                            String title = movieJson.optString(&quot;title&quot;, &quot;Untitled&quot;);</span>
+<span class="nc" id="L346">                            String genre = movieJson.optString(&quot;genre&quot;, &quot;Unknown&quot;);</span>
+<span class="nc" id="L347">                            String description = movieJson.optString(&quot;description&quot;, &quot;No description&quot;);</span>
+<span class="nc" id="L348">                            movies.add(new Movie(id, title, genre, description));</span>
+                        }
+
+<span class="nc" id="L351">                        Collections.shuffle(movies);</span>
+<span class="nc bnc" id="L352" title="All 2 branches missed.">                        if (!movies.isEmpty()) showCurrentMovie();</span>
+
+<span class="nc" id="L354">                    } catch (JSONException e) {</span>
+<span class="nc" id="L355">                        Log.e(TAG, &quot;❌ JSON parse error: &quot; + e.getMessage());</span>
+<span class="nc" id="L356">                        Toast.makeText(this, &quot;Error parsing movies&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L357">                    }</span>
+<span class="nc" id="L358">                },</span>
+                error -&gt; {
+<span class="nc" id="L360">                    Log.e(TAG, &quot;❌ Failed to fetch movies: &quot; + error.toString());</span>
+<span class="nc" id="L361">                    Toast.makeText(this, &quot;Failed to fetch movies&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L362">                }</span>
+        );
+
+<span class="nc" id="L365">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="nc" id="L366">    }</span>
+
+    private void showCurrentMovie() {
+<span class="nc bnc" id="L369" title="All 2 branches missed.">        if (currentIndex &lt; movies.size()) {</span>
+<span class="nc" id="L370">            Movie m = movies.get(currentIndex);</span>
+<span class="nc" id="L371">            titleText.setText(m.getTitle());</span>
+<span class="nc" id="L372">            descriptionText.setText(m.getDescription());</span>
+<span class="nc bnc" id="L373" title="All 2 branches missed.">            if (genreText != null) {</span>
+<span class="nc" id="L374">                genreText.setText(m.getGenre());</span>
+            }
+
+<span class="nc bnc" id="L377" title="All 2 branches missed.">            if (labelLike != null) labelLike.setAlpha(0f);</span>
+<span class="nc bnc" id="L378" title="All 2 branches missed.">            if (labelNope != null) labelNope.setAlpha(0f);</span>
+
+<span class="nc bnc" id="L380" title="All 2 branches missed.">            if (movieCard != null) {</span>
+<span class="nc" id="L381">                movieCard.startAnimation(cardPopInAnim);</span>
+            }
+<span class="nc" id="L383">        } else {</span>
+<span class="nc" id="L384">            showSummaryDialog();</span>
+        }
+<span class="nc" id="L386">    }</span>
+
+    private void nextMovie() {
+<span class="nc" id="L389">        currentIndex++;</span>
+<span class="nc bnc" id="L390" title="All 2 branches missed.">        if (currentIndex &lt; movies.size()) {</span>
+<span class="nc" id="L391">            showCurrentMovie();</span>
+        } else {
+<span class="nc" id="L393">            WebSocketManager.getInstance().sendMessage(&quot;DONE&quot;);</span>
+<span class="nc" id="L394">            finishSwipeSession();</span>
+<span class="nc" id="L395">            showSummaryDialog();</span>
+        }
+<span class="nc" id="L397">    }</span>
+
+    private void showSummaryDialog() {
+<span class="nc" id="L400">        StringBuilder summary = new StringBuilder();</span>
+<span class="nc" id="L401">        summary.append(&quot;👍 Liked Movies:\n&quot;);</span>
+<span class="nc bnc" id="L402" title="All 2 branches missed.">        if (likedMovies.isEmpty()) summary.append(&quot;None\n&quot;);</span>
+<span class="nc bnc" id="L403" title="All 2 branches missed.">        else for (Movie m : likedMovies) summary.append(&quot;• &quot;).append(m.getTitle()).append(&quot;\n&quot;);</span>
+
+<span class="nc" id="L405">        summary.append(&quot;\n👎 Disliked Movies:\n&quot;);</span>
+<span class="nc bnc" id="L406" title="All 2 branches missed.">        if (dislikedMovies.isEmpty()) summary.append(&quot;None\n&quot;);</span>
+<span class="nc bnc" id="L407" title="All 2 branches missed.">        else for (Movie m : dislikedMovies) summary.append(&quot;• &quot;).append(m.getTitle()).append(&quot;\n&quot;);</span>
+
+<span class="nc" id="L409">        new AlertDialog.Builder(this)</span>
+<span class="nc" id="L410">                .setTitle(&quot;🎬 Swipe Summary&quot;)</span>
+<span class="nc" id="L411">                .setMessage(summary.toString())</span>
+<span class="nc" id="L412">                .setPositiveButton(&quot;OK&quot;, (d, w) -&gt; finish())</span>
+<span class="nc" id="L413">                .show();</span>
+<span class="nc" id="L414">    }</span>
+
+    // ✅ WebSocketListener implementation
+    @Override
+    public void onWebSocketOpen(ServerHandshake handshakedata) {
+<span class="nc" id="L419">        Log.d(TAG, &quot;✅ WebSocket connected&quot;);</span>
+<span class="nc" id="L420">    }</span>
+
+    @Override
+    public void onWebSocketMessage(String message) {
+<span class="nc" id="L424">        Log.d(TAG, &quot;📩 WS message: &quot; + message);</span>
+<span class="nc" id="L425">        runOnUiThread(() -&gt; {</span>
+<span class="nc bnc" id="L426" title="All 2 branches missed.">            if (message.startsWith(&quot;LIKE_UPDATE&quot;)) {</span>
+<span class="nc" id="L427">                Toast.makeText(this, &quot;👍 Someone liked a movie!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc bnc" id="L428" title="All 2 branches missed.">            } else if (message.startsWith(&quot;SESSION_COMPLETED&quot;)) {</span>
+<span class="nc" id="L429">                Toast.makeText(this, &quot;🎬 Session completed!&quot;, Toast.LENGTH_LONG).show();</span>
+            }
+<span class="nc" id="L431">        });</span>
+<span class="nc" id="L432">    }</span>
+
+    @Override
+    public void onWebSocketClose(int code, String reason, boolean remote) {
+<span class="nc" id="L436">        Log.w(TAG, &quot;⚠️ WebSocket closed: &quot; + reason);</span>
+<span class="nc" id="L437">    }</span>
+
+    @Override
+    public void onWebSocketError(Exception ex) {
+<span class="nc" id="L441">        Log.e(TAG, &quot;❌ WebSocket error&quot;, ex);</span>
+<span class="nc" id="L442">    }</span>
+
+    @Override
+    protected void onDestroy() {
+<span class="nc" id="L446">        super.onDestroy();</span>
+<span class="nc" id="L447">        WebSocketManager.getInstance().removeWebSocketListener();</span>
+<span class="nc" id="L448">        WebSocketManager.getInstance().disconnectWebSocket();</span>
+<span class="nc" id="L449">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

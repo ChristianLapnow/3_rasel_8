@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccountInfoActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.userFunctionality</a> &gt; <span class="el_source">AccountInfoActivity.java</span></div><h1>AccountInfoActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample.userFunctionality;
+
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Button;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.StringRequest;
+import com.example.androidexample.R;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+<span class="nc" id="L22">public class AccountInfoActivity extends AppCompatActivity {</span>
+
+    private LinearLayout favoritesContainer;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L28">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L29">        setContentView(R.layout.activity_account_info);</span>
+
+<span class="nc" id="L31">        TextView usernameText = findViewById(R.id.usernameText);</span>
+<span class="nc" id="L32">        TextView passwordText = findViewById(R.id.passwordText);</span>
+<span class="nc" id="L33">        Button backButton = findViewById(R.id.back_btn);</span>
+<span class="nc" id="L34">        favoritesContainer = findViewById(R.id.favorites_container);</span>
+
+<span class="nc" id="L36">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L37">        String savedUsername = prefs.getString(&quot;USERNAME&quot;, &quot;N/A&quot;);</span>
+<span class="nc" id="L38">        String savedPassword = prefs.getString(&quot;PASSWORD&quot;, &quot;N/A&quot;);</span>
+
+<span class="nc" id="L40">        usernameText.setText(&quot;Username: &quot; + savedUsername);</span>
+<span class="nc" id="L41">        passwordText.setText(&quot;Password: &quot; + savedPassword.replaceAll(&quot;.&quot;, &quot;*&quot;));</span>
+
+<span class="nc" id="L43">        backButton.setOnClickListener(v -&gt; finish());</span>
+
+<span class="nc" id="L45">        loadFavoriteMovies();</span>
+<span class="nc" id="L46">    }</span>
+
+    @Override
+    protected void onResume() {
+<span class="nc" id="L50">        super.onResume();</span>
+<span class="nc" id="L51">        loadFavoriteMovies();</span>
+<span class="nc" id="L52">    }</span>
+
+    private void loadFavoriteMovies() {
+<span class="nc" id="L55">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L56">        String userId = prefs.getString(&quot;USER_ID&quot;, null);</span>
+
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        if (userId == null) {</span>
+<span class="nc" id="L59">            Toast.makeText(this, &quot;User not logged in&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L60">            return;</span>
+        }
+
+<span class="nc" id="L63">        String url = ApiConfig.GET_FAVORITE_MOVIES + userId;</span>
+<span class="nc" id="L64">        Log.d(&quot;GET_FAVORITES_URL&quot;, url);</span>
+
+<span class="nc" id="L66">        JsonArrayRequest request = new JsonArrayRequest(</span>
+                Request.Method.GET, url, null,
+                response -&gt; {
+<span class="nc" id="L69">                    Log.d(&quot;FAVORITE_RESPONSE&quot;, response.toString());</span>
+<span class="nc" id="L70">                    favoritesContainer.removeAllViews();</span>
+
+<span class="nc bnc" id="L72" title="All 2 branches missed.">                    if (response.length() == 0) {</span>
+<span class="nc" id="L73">                        TextView empty = new TextView(this);</span>
+<span class="nc" id="L74">                        empty.setText(&quot;No favorite movies yet ❤️&quot;);</span>
+<span class="nc" id="L75">                        favoritesContainer.addView(empty);</span>
+<span class="nc" id="L76">                        return;</span>
+                    }
+
+<span class="nc bnc" id="L79" title="All 2 branches missed.">                    for (int i = 0; i &lt; response.length(); i++) {</span>
+                        try {
+<span class="nc" id="L81">                            JSONObject movieObj = response.getJSONObject(i);</span>
+<span class="nc" id="L82">                            addFavoriteMovieToView(movieObj);</span>
+<span class="nc" id="L83">                        } catch (JSONException e) {</span>
+<span class="nc" id="L84">                            Log.e(&quot;FAV_PARSE_ERROR&quot;, &quot;Error parsing movie JSON&quot;, e);</span>
+<span class="nc" id="L85">                        }</span>
+                    }
+<span class="nc" id="L87">                },</span>
+                error -&gt; {
+<span class="nc" id="L89">                    error.printStackTrace();</span>
+<span class="nc" id="L90">                    Toast.makeText(this, &quot;Failed to load favorites&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">                    if (error.networkResponse != null) {</span>
+<span class="nc" id="L92">                        Log.e(&quot;FAVORITE_API&quot;, &quot;GET error code: &quot; + error.networkResponse.statusCode);</span>
+                    }
+<span class="nc" id="L94">                }</span>
+        );
+
+<span class="nc" id="L97">        VolleySingleton.getInstance(this).addToRequestQueue(request);</span>
+<span class="nc" id="L98">    }</span>
+
+    private void addFavoriteMovieToView(JSONObject movieObj) throws JSONException {
+        // ✅ Get movie details (backend now returns Movie objects directly)
+<span class="nc" id="L102">        int movieId = movieObj.optInt(&quot;id&quot;, -1);</span>
+<span class="nc" id="L103">        String title = movieObj.optString(&quot;title&quot;, &quot;Untitled&quot;);</span>
+<span class="nc" id="L104">        String genre = movieObj.optString(&quot;genre&quot;, &quot;Unknown&quot;);</span>
+<span class="nc" id="L105">        String description = movieObj.optString(&quot;description&quot;, &quot;No description&quot;);</span>
+
+<span class="nc" id="L107">        LinearLayout movieLayout = new LinearLayout(this);</span>
+<span class="nc" id="L108">        movieLayout.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="nc" id="L109">        movieLayout.setPadding(12, 12, 12, 12);</span>
+
+<span class="nc" id="L111">        TextView titleView = new TextView(this);</span>
+<span class="nc" id="L112">        titleView.setText(title + &quot; - &quot; + genre);</span>
+<span class="nc" id="L113">        titleView.setTextSize(18f);</span>
+
+<span class="nc" id="L115">        TextView descView = new TextView(this);</span>
+<span class="nc" id="L116">        descView.setText(description);</span>
+<span class="nc" id="L117">        descView.setPadding(0, 4, 0, 8);</span>
+
+<span class="nc" id="L119">        Button removeBtn = new Button(this);</span>
+<span class="nc" id="L120">        removeBtn.setText(&quot;Remove Favorite&quot;);</span>
+<span class="nc" id="L121">        removeBtn.setBackgroundTintList(getResources().getColorStateList(android.R.color.holo_red_dark));</span>
+<span class="nc" id="L122">        removeBtn.setTextColor(getResources().getColor(android.R.color.white));</span>
+
+<span class="nc" id="L124">        removeBtn.setOnClickListener(v -&gt; removeFavoriteMovie(movieId));</span>
+
+<span class="nc" id="L126">        movieLayout.addView(titleView);</span>
+<span class="nc" id="L127">        movieLayout.addView(descView);</span>
+<span class="nc" id="L128">        movieLayout.addView(removeBtn);</span>
+
+<span class="nc" id="L130">        favoritesContainer.addView(movieLayout);</span>
+<span class="nc" id="L131">    }</span>
+
+    private void removeFavoriteMovie(int movieId) {
+<span class="nc" id="L134">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L135">        String userId = prefs.getString(&quot;USER_ID&quot;, null);</span>
+
+<span class="nc bnc" id="L137" title="All 2 branches missed.">        if (userId == null) {</span>
+<span class="nc" id="L138">            Toast.makeText(this, &quot;User not logged in&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L139">            return;</span>
+        }
+
+        // ✅ Backend now expects movieId (not favoriteId)
+<span class="nc" id="L143">        String url = ApiConfig.DELETE_FAVORITE_MOVIE + userId + &quot;/remove/&quot; + movieId;</span>
+<span class="nc" id="L144">        Log.d(&quot;DELETE_FAV_URL&quot;, url);</span>
+
+<span class="nc" id="L146">        StringRequest deleteRequest = new StringRequest(</span>
+                Request.Method.DELETE,
+                url,
+                response -&gt; {
+<span class="nc" id="L150">                    Toast.makeText(this, &quot;Favorite removed!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L151">                    loadFavoriteMovies();</span>
+<span class="nc" id="L152">                },</span>
+                error -&gt; {
+<span class="nc" id="L154">                    error.printStackTrace();</span>
+<span class="nc" id="L155">                    String msg = &quot;Failed to remove favorite&quot;;</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">                    if (error.networkResponse != null) {</span>
+<span class="nc" id="L157">                        Log.e(&quot;DELETE_FAV&quot;, &quot;Code: &quot; + error.networkResponse.statusCode);</span>
+<span class="nc" id="L158">                        Log.e(&quot;DELETE_FAV&quot;, &quot;Body: &quot; + new String(error.networkResponse.data));</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">                        if (error.networkResponse.statusCode == 404) {</span>
+<span class="nc" id="L160">                            msg = &quot;Favorite not found on server&quot;;</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">                        } else if (error.networkResponse.statusCode == 500) {</span>
+<span class="nc" id="L162">                            msg = &quot;Server error — check backend delete logic&quot;;</span>
+                        }
+                    }
+<span class="nc" id="L165">                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L166">                }</span>
+        );
+
+<span class="nc" id="L169">        VolleySingleton.getInstance(this).addToRequestQueue(deleteRequest);</span>
+<span class="nc" id="L170">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FriendsListAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.friends</a> &gt; <span class="el_source">FriendsListAdapter.java</span></div><h1>FriendsListAdapter.java</h1><pre class="source lang-java linenums">package com.example.androidexample.friends;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.androidexample.R;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class FriendsListAdapter extends RecyclerView.Adapter&lt;FriendsListAdapter.VH&gt; {
+
+    public interface Listener {
+        void onDelete(FriendRow row, int position);
+    }
+
+    private final Listener listener;
+<span class="nc" id="L25">    private final List&lt;FriendRow&gt; data = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L27">    public FriendsListAdapter(Listener l) {</span>
+<span class="nc" id="L28">        this.listener = l;</span>
+<span class="nc" id="L29">    }</span>
+
+    public void setItems(List&lt;FriendRow&gt; items) {
+<span class="nc" id="L32">        data.clear();</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">        if (items != null) data.addAll(items);</span>
+<span class="nc" id="L34">        notifyDataSetChanged();</span>
+<span class="nc" id="L35">    }</span>
+
+    public void removeAt(int position) {
+<span class="nc bnc" id="L38" title="All 4 branches missed.">        if (position &lt; 0 || position &gt;= data.size()) return;</span>
+<span class="nc" id="L39">        data.remove(position);</span>
+<span class="nc" id="L40">        notifyItemRemoved(position);</span>
+<span class="nc" id="L41">    }</span>
+
+    @NonNull
+    @Override
+    public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+<span class="nc" id="L46">        View v = LayoutInflater.from(parent.getContext())</span>
+<span class="nc" id="L47">                .inflate(R.layout.item_friend_row, parent, false);</span>
+<span class="nc" id="L48">        return new VH(v);</span>
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull VH h, int pos) {
+<span class="nc" id="L53">        FriendRow row = data.get(pos);</span>
+
+        // Debug line – see exactly what avatarUrl string you're getting
+<span class="nc" id="L56">        android.util.Log.d(&quot;FriendsListAdapter&quot;,</span>
+                &quot;Binding friend name=&quot; + row.name + &quot; avatar=&quot; + row.avatar);
+
+<span class="nc" id="L59">        h.name.setText(row.name);</span>
+<span class="nc" id="L60">        setAvatarImage(h.avatar, row.avatar);</span>
+
+<span class="nc" id="L62">        h.remove.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L63">            int adapterPos = h.getAdapterPosition();</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">            if (adapterPos == RecyclerView.NO_POSITION) return;</span>
+
+<span class="nc" id="L66">            FriendRow r = data.get(adapterPos); // re-read in case positions shifted</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">            if (listener != null) {</span>
+<span class="nc" id="L68">                listener.onDelete(r, adapterPos);</span>
+            }
+<span class="nc" id="L70">        });</span>
+<span class="nc" id="L71">    }</span>
+
+    @Override
+    public int getItemCount() {
+<span class="nc" id="L75">        return data.size();</span>
+    }
+
+    /**
+     * Same mapping logic as your welcome screen.
+     * `avatar` here is whatever `avatarUrl` string the backend saved:
+     * &quot;avatar1&quot;, &quot;avatar2&quot;, &quot;avatar3&quot;, &quot;avatar4&quot;, ...
+     */
+    private void setAvatarImage(ImageView avatarView, String avatar) {
+<span class="nc bnc" id="L84" title="All 4 branches missed.">        if (avatar == null || avatar.isEmpty()) {</span>
+            // backend didn't send an avatarUrl; choose what you want to do here
+<span class="nc" id="L86">            android.util.Log.w(&quot;FriendsListAdapter&quot;,</span>
+                    &quot;setAvatarImage: avatar is null/empty for this friend&quot;);
+<span class="nc" id="L88">            avatarView.setImageResource(R.drawable.avatar1); // or clear / return</span>
+<span class="nc" id="L89">            return;</span>
+        }
+
+<span class="nc bnc" id="L92" title="All 4 branches missed.">        switch (avatar) {</span>
+            case &quot;avatar2&quot;:
+<span class="nc" id="L94">                avatarView.setImageResource(R.drawable.avatar2);</span>
+<span class="nc" id="L95">                break;</span>
+            case &quot;avatar3&quot;:
+<span class="nc" id="L97">                avatarView.setImageResource(R.drawable.avatar3);</span>
+<span class="nc" id="L98">                break;</span>
+            case &quot;avatar4&quot;:
+<span class="nc" id="L100">                avatarView.setImageResource(R.drawable.avatar4);</span>
+<span class="nc" id="L101">                break;</span>
+            default:
+<span class="nc" id="L103">                avatarView.setImageResource(R.drawable.avatar1);</span>
+                break;
+        }
+<span class="nc" id="L106">    }</span>
+
+    static class VH extends RecyclerView.ViewHolder {
+        TextView name;
+        ImageButton remove;
+        ImageView avatar;
+
+        VH(@NonNull View itemView) {
+<span class="nc" id="L114">            super(itemView);</span>
+<span class="nc" id="L115">            name = itemView.findViewById(R.id.tvFriendName);</span>
+<span class="nc" id="L116">            remove = itemView.findViewById(R.id.btnRemove);</span>
+<span class="nc" id="L117">            avatar = itemView.findViewById(R.id.ivFriendAvatar);</span>
+<span class="nc" id="L118">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

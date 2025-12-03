@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserReviewsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.reviews</a> &gt; <span class="el_source">UserReviewsActivity.java</span></div><h1>UserReviewsActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample.reviews;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.Button;
+import android.widget.Toast;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.example.androidexample.R;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+
+<span class="nc" id="L25">public class UserReviewsActivity extends AppCompatActivity {</span>
+
+    private RecyclerView recyclerView;
+    private ReviewAdapter adapter;
+    private Button backBtn;
+<span class="nc" id="L30">    private ArrayList&lt;ReviewItem&gt; reviews = new ArrayList&lt;&gt;();</span>
+
+    private long userId;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L36">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L37">        setContentView(R.layout.activity_user_reviews);</span>
+
+<span class="nc" id="L39">        recyclerView = findViewById(R.id.reviews_recycler);</span>
+<span class="nc" id="L40">        backBtn = findViewById(R.id.back_btn);</span>
+
+<span class="nc" id="L42">        recyclerView.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L43">        adapter = new ReviewAdapter(</span>
+                this, // context
+                reviews, // ArrayList&lt;ReviewItem&gt;
+<span class="nc" id="L46">                new ReviewAdapter.ReviewClickListener() {</span>
+                    @Override
+                    public void onEditReview(ReviewItem review) {
+<span class="nc" id="L49">                        Intent editIntent = new Intent(UserReviewsActivity.this, WriteReviewActivity.class);</span>
+<span class="nc" id="L50">                        editIntent.putExtra(&quot;REVIEW_ID&quot;, review.getReviewId());</span>
+<span class="nc" id="L51">                        editIntent.putExtra(&quot;movieTitle&quot;, review.getMovieTitle());</span>
+<span class="nc" id="L52">                        editIntent.putExtra(&quot;STARS&quot;, review.getStars());</span>
+<span class="nc" id="L53">                        editIntent.putExtra(&quot;COMMENT&quot;, review.getComment());</span>
+<span class="nc" id="L54">                        startActivity(editIntent);</span>
+<span class="nc" id="L55">                    }</span>
+
+                    @Override
+                    public void onDeleteReview(ReviewItem review) {
+<span class="nc" id="L59">                        deleteReview(review.getReviewId());</span>
+<span class="nc" id="L60">                    }</span>
+                }
+        );
+<span class="nc" id="L63">        recyclerView.setAdapter(adapter);</span>
+
+<span class="nc" id="L65">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L66">        userId = Long.parseLong(prefs.getString(&quot;USER_ID&quot;, &quot;0&quot;));</span>
+
+<span class="nc" id="L68">        fetchUserReviews();</span>
+
+<span class="nc" id="L70">        backBtn.setOnClickListener(v -&gt; finish());</span>
+<span class="nc" id="L71">    }</span>
+
+    @Override
+    protected void onResume() {
+<span class="nc" id="L75">        super.onResume();</span>
+<span class="nc" id="L76">        fetchUserReviews();</span>
+<span class="nc" id="L77">    }</span>
+
+    private void fetchUserReviews() {
+<span class="nc" id="L80">        String url = ApiConfig.GET_REVIEWS_BY_USER + userId;</span>
+<span class="nc" id="L81">        Log.d(&quot;REVIEWS&quot;, &quot;Fetching from: &quot; + url);</span>
+
+<span class="nc" id="L83">        JsonArrayRequest req = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+                response -&gt; {
+<span class="nc" id="L88">                    reviews.clear();</span>
+<span class="nc" id="L89">                    parseReviews(response);</span>
+<span class="nc" id="L90">                    adapter.notifyDataSetChanged();</span>
+<span class="nc" id="L91">                },</span>
+                error -&gt; {
+<span class="nc" id="L93">                    error.printStackTrace();</span>
+<span class="nc" id="L94">                    Toast.makeText(this, &quot;Failed to load reviews&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L95">                }</span>
+        );
+
+<span class="nc" id="L98">        VolleySingleton.getInstance(this).addToRequestQueue(req);</span>
+<span class="nc" id="L99">    }</span>
+
+    private void parseReviews(JSONArray arr) {
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        for (int i = 0; i &lt; arr.length(); i++) {</span>
+            try {
+<span class="nc" id="L104">                JSONObject reviewObj = arr.getJSONObject(i);</span>
+
+<span class="nc" id="L106">                long reviewId = reviewObj.optLong(&quot;id&quot;, 0);</span>
+<span class="nc" id="L107">                JSONObject movieObj = reviewObj.optJSONObject(&quot;movie&quot;);</span>
+
+<span class="nc bnc" id="L109" title="All 2 branches missed.">                String movieTitle = (movieObj != null)</span>
+<span class="nc" id="L110">                        ? movieObj.optString(&quot;title&quot;, &quot;Unknown Movie&quot;)</span>
+<span class="nc" id="L111">                        : &quot;Unknown Movie&quot;;</span>
+
+<span class="nc" id="L113">                int stars = reviewObj.optInt(&quot;stars&quot;, 0);</span>
+<span class="nc" id="L114">                String comment = reviewObj.optString(&quot;comment&quot;, &quot;&quot;);</span>
+
+<span class="nc" id="L116">                reviews.add(new ReviewItem(reviewId, movieTitle, stars, comment));</span>
+
+<span class="nc" id="L118">            } catch (Exception e) {</span>
+<span class="nc" id="L119">                e.printStackTrace();</span>
+<span class="nc" id="L120">            }</span>
+        }
+<span class="nc" id="L122">    }</span>
+
+    private void deleteReview(long reviewId) {
+<span class="nc" id="L125">        String url = ApiConfig.DELETE_REVIEW_BY_ID + reviewId;</span>
+
+<span class="nc" id="L127">        com.android.volley.toolbox.JsonObjectRequest req = new com.android.volley.toolbox.JsonObjectRequest(</span>
+                com.android.volley.Request.Method.DELETE,
+                url,
+                null,
+                resp -&gt; {
+<span class="nc" id="L132">                    Toast.makeText(this, &quot;Review deleted&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L133">                    fetchUserReviews(); // refresh list</span>
+<span class="nc" id="L134">                },</span>
+                err -&gt; {
+<span class="nc" id="L136">                    err.printStackTrace();</span>
+<span class="nc" id="L137">                    Toast.makeText(this, &quot;Failed to delete review&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L138">                }</span>
+        );
+
+<span class="nc" id="L141">        VolleySingleton.getInstance(this).addToRequestQueue(req);</span>
+<span class="nc" id="L142">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

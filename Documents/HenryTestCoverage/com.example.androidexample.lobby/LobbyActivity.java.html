@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LobbyActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.lobby</a> &gt; <span class="el_source">LobbyActivity.java</span></div><h1>LobbyActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample.lobby;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import android.content.SharedPreferences;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Handler;
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.example.androidexample.R;
+import com.example.androidexample.swiping.SwipeMoviesActivity;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
+import com.example.androidexample.network.WebSocketListener;
+import com.example.androidexample.network.WebSocketManager;
+
+import org.java_websocket.handshake.ServerHandshake;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * LobbyActivity handles the UI and WebSocket communication for users inside a movie lobby.
+ * Users can:
+ * &lt;ul&gt;
+ *     &lt;li&gt;View other members in the lobby&lt;/li&gt;
+ *     &lt;li&gt;Chat using a WebSocket connection&lt;/li&gt;
+ *     &lt;li&gt;Start the movie-swiping activity&lt;/li&gt;
+ *     &lt;li&gt;Leave the lobby&lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * This activity loads lobby users from the backend and keeps the WebSocket connection active
+ * for real-time chat updates.
+ *
+ * @author Henry
+ */
+<span class="nc" id="L51">public class LobbyActivity extends AppCompatActivity implements WebSocketListener {</span>
+
+    private View usersView, chatView;
+    private Button btnUsers, btnChat, startBtn, leaveBtn;
+    private ImageButton sendBtn;
+    private androidx.recyclerview.widget.RecyclerView chatRecycler;
+    private EditText chatInput;
+    private TextView groupCode;
+    private ChatAdapter chatAdapter;
+
+    private long friendshipId;
+    private String username;
+<span class="nc" id="L63">    private final Set&lt;String&gt; activeUsers = new HashSet&lt;&gt;();</span>
+
+    private static final String TAG = &quot;LobbyActivity&quot;;
+<span class="nc" id="L66">    private final Handler handler = new Handler();</span>
+    private Runnable refreshTask;
+
+    /**
+     * Initializes all lobby UI components, loads user data, and establishes a WebSocket connection
+     * for lobby chat functionality.
+     *
+     * @param savedInstanceState previous instance state (unused)
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L77">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L78">        setContentView(R.layout.activity_lobby);</span>
+
+<span class="nc" id="L80">        btnUsers = findViewById(R.id.btn_users);</span>
+<span class="nc" id="L81">        btnChat = findViewById(R.id.btn_chat);</span>
+<span class="nc" id="L82">        startBtn = findViewById(R.id.start_btn);</span>
+<span class="nc" id="L83">        leaveBtn = findViewById(R.id.leave_btn);</span>
+<span class="nc" id="L84">        usersView = findViewById(R.id.users_view);</span>
+<span class="nc" id="L85">        chatView = findViewById(R.id.chat_view);</span>
+<span class="nc" id="L86">        groupCode = findViewById(R.id.lobby_group_code);</span>
+
+<span class="nc" id="L88">        chatRecycler = findViewById(R.id.chat_recycler);</span>
+<span class="nc" id="L89">        chatInput = findViewById(R.id.chat_input);</span>
+<span class="nc" id="L90">        sendBtn = findViewById(R.id.send_btn);</span>
+
+<span class="nc" id="L92">        chatAdapter = new ChatAdapter();</span>
+<span class="nc" id="L93">        chatRecycler.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L94">        chatRecycler.setAdapter(chatAdapter);</span>
+
+        // Toggle views
+<span class="nc" id="L97">        btnUsers.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L98">            usersView.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L99">            chatView.setVisibility(View.GONE);</span>
+<span class="nc" id="L100">        });</span>
+<span class="nc" id="L101">        btnChat.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L102">            usersView.setVisibility(View.GONE);</span>
+<span class="nc" id="L103">            chatView.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L104">        });</span>
+
+        // Load logged-in user data
+<span class="nc" id="L107">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L108">        username = prefs.getString(&quot;USERNAME&quot;, &quot;Unknown&quot;);</span>
+<span class="nc" id="L109">        friendshipId = getIntent().getLongExtra(&quot;friendshipId&quot;, 0);</span>
+
+<span class="nc" id="L111">        Log.d(TAG, &quot;Username: &quot; + username);</span>
+<span class="nc" id="L112">        Log.d(TAG, &quot;FriendshipId: &quot; + friendshipId);</span>
+
+<span class="nc bnc" id="L114" title="All 2 branches missed.">        if (friendshipId == 0) {</span>
+<span class="nc" id="L115">            Toast.makeText(this, &quot;❌ Missing friendshipId&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L116">            finish();</span>
+<span class="nc" id="L117">            return;</span>
+        }
+
+<span class="nc" id="L120">        groupCode.setText(&quot;Group Code: &quot; + friendshipId);</span>
+
+        // Load initial users
+<span class="nc" id="L123">        loadGroupUsers(friendshipId);</span>
+
+        // WebSocket setup
+<span class="nc" id="L126">        String wsUrl = &quot;ws://coms-3090-053.class.las.iastate.edu:8080/chat/&quot; + friendshipId + &quot;/&quot; + username;</span>
+<span class="nc" id="L127">        Log.d(TAG, &quot;Connecting to WebSocket: &quot; + wsUrl);</span>
+
+<span class="nc" id="L129">        WebSocketManager socketManager = WebSocketManager.getInstance();</span>
+<span class="nc" id="L130">        socketManager.disconnectWebSocket();</span>
+<span class="nc" id="L131">        socketManager.setWebSocketListener(this);</span>
+<span class="nc" id="L132">        socketManager.connectWebSocket(wsUrl);</span>
+
+<span class="nc" id="L134">        sendBtn.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L135">            String text = chatInput.getText().toString().trim();</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">            if (!text.isEmpty()) {</span>
+<span class="nc" id="L137">                socketManager.sendMessage(text);</span>
+<span class="nc" id="L138">                chatInput.setText(&quot;&quot;);</span>
+            }
+<span class="nc" id="L140">        });</span>
+
+<span class="nc" id="L142">        startBtn.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L143">            Intent swipeIntent = new Intent(LobbyActivity.this, SwipeMoviesActivity.class);</span>
+<span class="nc" id="L144">            startActivity(swipeIntent);</span>
+<span class="nc" id="L145">        });</span>
+
+<span class="nc" id="L147">        leaveBtn.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L148">            WebSocketManager.getInstance().disconnectWebSocket();</span>
+<span class="nc" id="L149">            finish();</span>
+<span class="nc" id="L150">        });</span>
+<span class="nc" id="L151">    }</span>
+
+    /**
+     * Loads all users in this friendship group from the backend,
+     * updates the local user list, and refreshes the lobby UI.
+     *
+     * @param friendshipId the ID representing this lobby group
+     */
+    private void loadGroupUsers(long friendshipId) {
+<span class="nc" id="L160">        long currentUserId = Long.parseLong(</span>
+<span class="nc" id="L161">                getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE)</span>
+<span class="nc" id="L162">                        .getString(&quot;USER_ID&quot;, &quot;1&quot;)</span>
+        );
+
+<span class="nc" id="L165">        String url = ApiConfig.GET_ALL_FRIENDSHIPS + currentUserId;</span>
+<span class="nc" id="L166">        Log.d(&quot;LobbyUsers&quot;, &quot;Fetching friendships from: &quot; + url);</span>
+
+<span class="nc" id="L168">        JsonArrayRequest req = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+                response -&gt; {
+                    try {
+<span class="nc bnc" id="L174" title="All 2 branches missed.">                        for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L175">                            JSONObject friendship = response.getJSONObject(i);</span>
+
+<span class="nc bnc" id="L177" title="All 2 branches missed.">                            if (friendship.optLong(&quot;id&quot;) == friendshipId) {</span>
+<span class="nc" id="L178">                                JSONArray usersArray = friendship.getJSONArray(&quot;users&quot;);</span>
+
+<span class="nc" id="L180">                                activeUsers.clear();</span>
+<span class="nc bnc" id="L181" title="All 2 branches missed.">                                for (int j = 0; j &lt; usersArray.length(); j++) {</span>
+<span class="nc" id="L182">                                    String name = usersArray.getJSONObject(j)</span>
+<span class="nc" id="L183">                                            .optString(&quot;name&quot;, &quot;Unknown&quot;);</span>
+<span class="nc" id="L184">                                    activeUsers.add(name);</span>
+                                }
+
+<span class="nc" id="L187">                                updateActiveUserList();</span>
+<span class="nc" id="L188">                                Log.d(&quot;LobbyUsers&quot;, &quot;Users refreshed: &quot; + activeUsers);</span>
+<span class="nc" id="L189">                                return;</span>
+                            }
+                        }
+<span class="nc" id="L192">                    } catch (Exception e) {</span>
+<span class="nc" id="L193">                        e.printStackTrace();</span>
+<span class="nc" id="L194">                        Toast.makeText(this, &quot;Error parsing group users.&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L195">                    }</span>
+<span class="nc" id="L196">                },</span>
+                error -&gt; {
+<span class="nc" id="L198">                    error.printStackTrace();</span>
+<span class="nc" id="L199">                    Toast.makeText(this, &quot;Failed to load group users&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L200">                }</span>
+        );
+
+<span class="nc" id="L203">        VolleySingleton.getInstance(this).add(req);</span>
+<span class="nc" id="L204">    }</span>
+
+    /**
+     * Refreshes the list of active users displayed in the lobby UI.
+     */
+    private void updateActiveUserList() {
+<span class="nc" id="L210">        LinearLayout usersList = findViewById(R.id.users_list);</span>
+<span class="nc" id="L211">        usersList.removeAllViews();</span>
+
+<span class="nc" id="L213">        LayoutInflater inflater = LayoutInflater.from(this);</span>
+
+<span class="nc bnc" id="L215" title="All 2 branches missed.">        for (String name : activeUsers) {</span>
+<span class="nc" id="L216">            View userView = inflater.inflate(R.layout.item_lobby_user, usersList, false);</span>
+
+<span class="nc" id="L218">            TextView nameView = userView.findViewById(R.id.user_name);</span>
+<span class="nc" id="L219">            TextView iconView = userView.findViewById(R.id.user_icon);</span>
+
+<span class="nc" id="L221">            nameView.setText(name);</span>
+<span class="nc" id="L222">            iconView.setText(name.substring(0, 1).toUpperCase());</span>
+
+<span class="nc" id="L224">            usersList.addView(userView);</span>
+<span class="nc" id="L225">        }</span>
+<span class="nc" id="L226">    }</span>
+
+    // ---------------- WebSocket callbacks ----------------
+
+    /**
+     * Called when the WebSocket successfully connects.
+     *
+     * @param handshakedata connection handshake data
+     */
+    @Override
+    public void onWebSocketOpen(ServerHandshake handshakedata) {
+<span class="nc" id="L237">        runOnUiThread(() -&gt; chatAdapter.addMessage(&quot;✅ Connected to chat&quot;));</span>
+<span class="nc" id="L238">    }</span>
+
+    /**
+     * Called when a chat message is received from the WebSocket.
+     *
+     * @param message text message from server
+     */
+    @Override
+    public void onWebSocketMessage(String message) {
+<span class="nc" id="L247">        runOnUiThread(() -&gt; {</span>
+<span class="nc" id="L248">            chatAdapter.addMessage(message);</span>
+<span class="nc" id="L249">            chatRecycler.scrollToPosition(chatAdapter.getItemCount() - 1);</span>
+<span class="nc" id="L250">        });</span>
+<span class="nc" id="L251">    }</span>
+
+    /**
+     * Called when the WebSocket connection closes.
+     *
+     * @param code closure status code
+     * @param reason reason for closing
+     * @param remote whether closed by server
+     */
+    @Override
+    public void onWebSocketClose(int code, String reason, boolean remote) {
+<span class="nc" id="L262">        runOnUiThread(() -&gt; chatAdapter.addMessage(&quot;❌ Disconnected: &quot; + reason));</span>
+<span class="nc" id="L263">    }</span>
+
+    /**
+     * Called when there is a WebSocket error.
+     *
+     * @param ex exception thrown during WebSocket operations
+     */
+    @Override
+    public void onWebSocketError(Exception ex) {
+<span class="nc" id="L272">        Log.e(TAG, &quot;WebSocket Error&quot;, ex);</span>
+<span class="nc" id="L273">        runOnUiThread(() -&gt; chatAdapter.addMessage(&quot;⚠️ Error: &quot; + ex.getMessage()));</span>
+<span class="nc" id="L274">    }</span>
+
+    /**
+     * Ensures WebSocket is cleanly closed when the activity is destroyed.
+     */
+    @Override
+    protected void onDestroy() {
+<span class="nc" id="L281">        super.onDestroy();</span>
+<span class="nc" id="L282">        WebSocketManager.getInstance().disconnectWebSocket();</span>
+<span class="nc" id="L283">        WebSocketManager.getInstance().removeWebSocketListener();</span>
+<span class="nc" id="L284">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

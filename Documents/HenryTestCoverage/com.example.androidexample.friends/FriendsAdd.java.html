@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FriendsAdd.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.friends</a> &gt; <span class="el_source">FriendsAdd.java</span></div><h1>FriendsAdd.java</h1><pre class="source lang-java linenums">package com.example.androidexample.friends;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SearchView;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.R;
+import com.example.androidexample.userFunctionality.User;
+import com.example.androidexample.network.VolleySingleton;
+import com.example.androidexample.network.WebSocketManager;
+import com.google.android.material.appbar.MaterialToolbar;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="fc" id="L29">public class FriendsAdd extends AppCompatActivity {</span>
+
+    private MaterialToolbar topAppBar;
+    private SearchView searchView;
+    private androidx.recyclerview.widget.RecyclerView recycler;
+    private TextView tvEmpty;
+
+    private FriendsAdapter adapter;
+<span class="fc" id="L37">    private final List&lt;User&gt; allUsers = new ArrayList&lt;&gt;();</span>
+    private Long currentUserId;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L42">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L43">        setContentView(R.layout.friends_add);</span>
+
+<span class="fc" id="L45">        topAppBar = findViewById(R.id.topAppBar);</span>
+<span class="fc" id="L46">        searchView = findViewById(R.id.searchView);</span>
+<span class="fc" id="L47">        recycler   = findViewById(R.id.recyclerViewFriends);</span>
+<span class="fc" id="L48">        tvEmpty    = findViewById(R.id.tvEmpty);</span>
+
+        // get id of current user
+<span class="fc" id="L51">        String UserID = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE)</span>
+<span class="fc" id="L52">                .getString(&quot;USER_ID&quot;, null);</span>
+<span class="fc" id="L53">        currentUserId = Long.parseLong(UserID);</span>
+
+        // Back arrow
+<span class="pc" id="L56">        topAppBar.setOnClickListener(v -&gt; finish());</span>
+
+<span class="fc" id="L58">        recycler.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="pc" id="L59">        adapter = new FriendsAdapter(user -&gt; sendFriendRequest(user));</span>
+<span class="fc" id="L60">        recycler.setAdapter(adapter);</span>
+
+        // Fetch users once, then filter locally as the user types
+<span class="fc" id="L63">        fetchAllUsers();</span>
+
+<span class="fc" id="L65">        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {</span>
+<span class="nc" id="L66">            @Override public boolean onQueryTextSubmit(String q) { filter(q); return true; }</span>
+<span class="nc" id="L67">            @Override public boolean onQueryTextChange(String q) { filter(q); return true; }</span>
+        });
+<span class="fc" id="L69">    }</span>
+
+    /** GET /api/users/ -&gt; List&lt;User&gt; */
+    private void fetchAllUsers() {
+<span class="fc" id="L73">        String url = ApiConfig.GET_USERS;</span>
+<span class="fc" id="L74">        Log.d(&quot;FRIENDS_ADD_DEBUG&quot;, &quot;➡️ Fetching all users from: &quot; + url);</span>
+
+<span class="fc" id="L76">        JsonArrayRequest req = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+                response -&gt; {
+<span class="fc" id="L81">                    Log.d(&quot;FRIENDS_ADD_DEBUG&quot;, &quot;✅ Response length: &quot; + response.length());</span>
+<span class="fc" id="L82">                    Log.d(&quot;FRIENDS_ADD_DEBUG&quot;, &quot;Response: &quot; + response.toString());</span>
+
+<span class="fc" id="L84">                    allUsers.clear();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">                    for (int i = 0; i &lt; response.length(); i++) {</span>
+                        try {
+<span class="fc" id="L87">                            JSONObject o = response.getJSONObject(i);</span>
+<span class="fc" id="L88">                            long id = o.optLong(&quot;id&quot;);</span>
+<span class="fc" id="L89">                            String name = o.optString(&quot;name&quot;, &quot;&quot;);</span>
+<span class="fc" id="L90">                            String email = o.optString(&quot;email&quot;, &quot;&quot;);</span>
+
+<span class="fc bfc" id="L92" title="All 2 branches covered.">                            if (id != currentUserId) {</span>
+<span class="fc" id="L93">                                allUsers.add(new User(id, name, email));</span>
+                            }
+<span class="nc" id="L95">                        } catch (JSONException e) {</span>
+<span class="nc" id="L96">                            Log.e(&quot;FRIENDS_ADD_DEBUG&quot;, &quot;JSON parse error at index &quot; + i, e);</span>
+<span class="fc" id="L97">                        }</span>
+                    }
+
+<span class="fc" id="L100">                    adapter.setItems(new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L101">                    tvEmpty.setVisibility(View.VISIBLE);</span>
+<span class="fc" id="L102">                },</span>
+                error -&gt; {
+<span class="nc" id="L104">                    Log.e(&quot;FRIENDS_ADD_DEBUG&quot;, &quot;❌ Failed to load users&quot;, error);</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">                    if (error.networkResponse != null) {</span>
+<span class="nc" id="L106">                        Log.e(&quot;FRIENDS_ADD_DEBUG&quot;, &quot;Error code: &quot; + error.networkResponse.statusCode);</span>
+<span class="nc" id="L107">                        Log.e(&quot;FRIENDS_ADD_DEBUG&quot;, &quot;Body: &quot; +</span>
+                                new String(error.networkResponse.data));
+                    }
+<span class="nc" id="L110">                    Toast.makeText(this, &quot;Failed to load users&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L111">                }</span>
+        );
+
+<span class="fc" id="L114">        VolleySingleton.getInstance(this).add(req);</span>
+<span class="fc" id="L115">    }</span>
+
+
+    /** local filter on already-fetched list */
+    private void filter(String query) {
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if (query == null) query = &quot;&quot;;</span>
+<span class="nc" id="L121">        query = query.trim().toLowerCase();</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        if (query.isEmpty()) {</span>
+<span class="nc" id="L123">            adapter.setItems(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L124">            tvEmpty.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L125">            return;</span>
+        }
+<span class="nc" id="L127">        List&lt;User&gt; filtered = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">        for (User u : allUsers) {</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">            if (u.name.toLowerCase().contains(query)) filtered.add(u);</span>
+<span class="nc" id="L130">        }</span>
+<span class="nc" id="L131">        adapter.setItems(filtered);</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        tvEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);</span>
+<span class="nc bnc" id="L133" title="All 2 branches missed.">        if (filtered.isEmpty()) tvEmpty.setText(&quot;No users match \&quot;&quot; + query + &quot;\&quot;&quot;);</span>
+<span class="nc" id="L134">        else tvEmpty.setText(&quot;&quot;);</span>
+<span class="nc" id="L135">    }</span>
+
+    /** Sends a friend request via POST /api/friends/requests/create */
+    private void sendFriendRequest(User target) {
+        try {
+<span class="nc" id="L140">            JSONObject body = new JSONObject();</span>
+<span class="nc" id="L141">            body.put(&quot;friendshipId&quot;, -1);</span>
+<span class="nc" id="L142">            body.put(&quot;senderId&quot;, currentUserId);</span>
+<span class="nc" id="L143">            body.put(&quot;recipientId&quot;, target.id);</span>
+
+<span class="nc" id="L145">            JsonObjectRequest request = new JsonObjectRequest(</span>
+                    Request.Method.POST,
+                    ApiConfig.CREATE_FRIEND_REQUEST,
+                    body,
+                    response -&gt; {
+<span class="nc" id="L150">                        Toast.makeText(this, &quot;Friend request sent to &quot; + target.name, Toast.LENGTH_SHORT).show();</span>
+
+                        // send a WebSocket notification to the recipient
+<span class="nc" id="L153">                        WebSocketManager.getInstance().sendNotification(target.name);</span>
+<span class="nc" id="L154">                    },</span>
+                    error -&gt; {
+<span class="nc bnc" id="L156" title="All 2 branches missed.">                        String msg = (error.getMessage() != null)</span>
+<span class="nc" id="L157">                                ? error.getMessage()</span>
+<span class="nc" id="L158">                                : &quot;Unknown error&quot;;</span>
+<span class="nc" id="L159">                        Toast.makeText(this, &quot;Failed to send request: &quot; + msg, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L160">                    }</span>
+<span class="nc" id="L161">            ) {</span>
+                @Override
+                public String getBodyContentType() {
+<span class="nc" id="L164">                    return &quot;application/json; charset=UTF-8&quot;;</span>
+                }
+            };
+
+<span class="nc" id="L168">            VolleySingleton.getInstance(this).add(request);</span>
+
+<span class="nc" id="L170">        } catch (JSONException e) {</span>
+<span class="nc" id="L171">            Toast.makeText(this, &quot;JSON Error: &quot; + e.getMessage(), Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L172">        }</span>
+<span class="nc" id="L173">    }</span>
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WelcomeActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.userFunctionality</a> &gt; <span class="el_source">WelcomeActivity.java</span></div><h1>WelcomeActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample.userFunctionality;
+
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.PopupWindow;
+import android.widget.TextView;
+import android.widget.Button;
+import android.widget.Toast;
+import android.widget.ImageView;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.androidexample.R;
+import com.example.androidexample.friends.FriendsHome;
+import com.example.androidexample.likedMovies.LikedMoviesActivity;
+import com.example.androidexample.lobby.GroupCreateActivity;
+import com.example.androidexample.movie.MovieListActivity;
+import com.example.androidexample.network.WebSocketManager;
+import com.example.androidexample.reviews.UserReviewsActivity;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L31">public class WelcomeActivity extends AppCompatActivity {</span>
+
+    private static final String TAG = &quot;WELCOME_DEBUG&quot;;
+
+    private TextView welcomeText;
+    private Button friendsBtn, addMoviesBtn, createGroupBtn;
+    private ImageView avatarImage;
+    private ImageButton notifBtn, profileMenuBtn;
+    private PopupWindow notifPopup;
+    private PopupWindow profilePopup;
+    private View blurBg;
+<span class="nc" id="L42">    private List&lt;String&gt; notifList = new ArrayList&lt;&gt;();</span>
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L46">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L47">        setContentView(R.layout.activity_welcome);</span>
+
+<span class="nc" id="L49">        Log.d(TAG, &quot;➡️ Entered WelcomeActivity&quot;);</span>
+
+<span class="nc" id="L51">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L52">        String userId = prefs.getString(&quot;USER_ID&quot;, null);</span>
+<span class="nc" id="L53">        String username = prefs.getString(&quot;USERNAME&quot;, null);</span>
+
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        if (userId == null) {</span>
+<span class="nc" id="L56">            prefs.edit().putString(&quot;USER_ID&quot;, &quot;1&quot;).apply();</span>
+<span class="nc" id="L57">            userId = &quot;1&quot;;</span>
+<span class="nc" id="L58">            Toast.makeText(this, &quot;⚙️ No user session found — using local test user.&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L59">            Log.w(TAG, &quot;⚠️ No USER_ID found — defaulting to local test user (ID=1)&quot;);</span>
+        }
+
+        // Link UI Elements
+<span class="nc" id="L63">        welcomeText = findViewById(R.id.welcome_text);</span>
+<span class="nc" id="L64">        friendsBtn = findViewById(R.id.friends_btn);</span>
+<span class="nc" id="L65">        addMoviesBtn = findViewById(R.id.movies_btn);</span>
+<span class="nc" id="L66">        createGroupBtn = findViewById(R.id.movie_group_btn);</span>
+
+<span class="nc" id="L68">        profileMenuBtn = findViewById(R.id.btn_profile_menu); // 🔥 NEW TOP-RIGHT ICON</span>
+<span class="nc" id="L69">        avatarImage = findViewById(R.id.welcome_avatar);</span>
+<span class="nc" id="L70">        notifBtn = findViewById(R.id.btn_notifications);</span>
+
+        // Load avatar from SharedPreferences
+<span class="nc" id="L73">        String avatarPref = prefs.getString(&quot;USER_AVATAR&quot;, &quot;avatar1&quot;);</span>
+<span class="nc" id="L74">        Log.d(TAG, &quot;Loaded from SharedPreferences: USER_AVATAR = &quot; + avatarPref);</span>
+<span class="nc" id="L75">        setAvatarImage(avatarPref);</span>
+
+<span class="nc" id="L77">        Animation floatAnim = AnimationUtils.loadAnimation(this, R.anim.avatar_float);</span>
+<span class="nc" id="L78">        avatarImage.startAnimation(floatAnim);</span>
+
+        // Username setup
+<span class="nc" id="L81">        String usernameIntent = getIntent().getStringExtra(&quot;USERNAME&quot;);</span>
+<span class="nc bnc" id="L82" title="All 4 branches missed.">        String finalName = (usernameIntent != null &amp;&amp; !usernameIntent.isEmpty())</span>
+<span class="nc" id="L83">                ? usernameIntent</span>
+<span class="nc" id="L84">                : username;</span>
+
+<span class="nc bnc" id="L86" title="All 4 branches missed.">        if (finalName != null &amp;&amp; !finalName.isEmpty()) {</span>
+<span class="nc" id="L87">            welcomeText.setText(&quot;Welcome, &quot; + finalName + &quot; 👋&quot;);</span>
+        } else {
+<span class="nc" id="L89">            welcomeText.setText(&quot;Welcome 👋&quot;);</span>
+        }
+
+        // MAIN BUTTONS
+<span class="nc" id="L93">        createGroupBtn.setOnClickListener(v -&gt;</span>
+<span class="nc" id="L94">                startActivity(new Intent(WelcomeActivity.this, GroupCreateActivity.class)));</span>
+
+<span class="nc" id="L96">        friendsBtn.setOnClickListener(v -&gt;</span>
+<span class="nc" id="L97">                startActivity(new Intent(WelcomeActivity.this, FriendsHome.class)));</span>
+
+<span class="nc" id="L99">        addMoviesBtn.setOnClickListener(v -&gt;</span>
+<span class="nc" id="L100">                startActivity(new Intent(WelcomeActivity.this, MovieListActivity.class)));</span>
+
+        // 🔥 NEW PROFILE DROPDOWN
+<span class="nc" id="L103">        profileMenuBtn.setOnClickListener(this::showProfileDropdown);</span>
+
+        // Notifications
+<span class="nc" id="L106">        notifBtn.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L107" title="All 4 branches missed.">            if (notifPopup != null &amp;&amp; notifPopup.isShowing()) {</span>
+<span class="nc" id="L108">                notifPopup.dismiss();</span>
+            } else {
+<span class="nc" id="L110">                showNotificationPopup(v);</span>
+            }
+<span class="nc" id="L112">        });</span>
+<span class="nc" id="L113">    }</span>
+
+    @Override
+    protected void onResume() {
+<span class="nc" id="L117">        super.onResume();</span>
+
+<span class="nc" id="L119">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L120">        String avatarKey = prefs.getString(&quot;USER_AVATAR&quot;, &quot;avatar1&quot;);</span>
+<span class="nc" id="L121">        setAvatarImage(avatarKey);</span>
+
+<span class="nc" id="L123">        String username = prefs.getString(&quot;USERNAME&quot;, null);</span>
+<span class="nc bnc" id="L124" title="All 4 branches missed.">        if (username != null &amp;&amp; !username.isEmpty()) {</span>
+
+<span class="nc" id="L126">            WebSocketManager.getInstance().disconnectNotificationSocket();</span>
+<span class="nc" id="L127">            String notifUrl = &quot;ws://coms-3090-053.class.las.iastate.edu:8080/notification/&quot; + username;</span>
+
+<span class="nc" id="L129">            WebSocketManager wsManager = WebSocketManager.getInstance();</span>
+<span class="nc" id="L130">            wsManager.setNotificationListener(this::handleNotification);</span>
+<span class="nc" id="L131">            wsManager.connectNotificationSocket(notifUrl);</span>
+        }
+<span class="nc" id="L133">    }</span>
+
+    //PROFILE DROPDOWN LOGIC
+    private void showProfileDropdown(View anchor) {
+
+        // If popup is already showing, hide it and remove blur
+<span class="nc bnc" id="L139" title="All 4 branches missed.">        if (profilePopup != null &amp;&amp; profilePopup.isShowing()) {</span>
+<span class="nc" id="L140">            profilePopup.dismiss();</span>
+<span class="nc" id="L141">            blurBg.setVisibility(View.GONE);</span>
+<span class="nc" id="L142">            return;</span>
+        }
+
+<span class="nc" id="L145">        blurBg = findViewById(R.id.blur_background);</span>
+<span class="nc" id="L146">        blurBg.setVisibility(View.VISIBLE); // show dim background</span>
+
+        // Inflate dropdown
+<span class="nc" id="L149">        View popupView = getLayoutInflater().inflate(R.layout.profile_dropdown, null);</span>
+
+<span class="nc" id="L151">        profilePopup = new PopupWindow(</span>
+                popupView,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                true
+        );
+
+<span class="nc" id="L158">        profilePopup.setElevation(20);</span>
+
+        // Show popup under profile icon
+<span class="nc" id="L161">        profilePopup.showAsDropDown(anchor, -40, 12);</span>
+
+        // 🔥 Play animation
+<span class="nc" id="L164">        popupView.startAnimation(</span>
+<span class="nc" id="L165">                AnimationUtils.loadAnimation(this, R.anim.profile_dropdown_anim)</span>
+        );
+
+        // Hide popup when clicking dimmed background
+<span class="nc" id="L169">        blurBg.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L170">            profilePopup.dismiss();</span>
+<span class="nc" id="L171">            blurBg.setVisibility(View.GONE);</span>
+<span class="nc" id="L172">        });</span>
+
+        // Ensure blur is removed when popup closes
+<span class="nc" id="L175">        profilePopup.setOnDismissListener(() -&gt; blurBg.setVisibility(View.GONE));</span>
+
+        // BUTTON HANDLERS
+<span class="nc" id="L178">        popupView.findViewById(R.id.drop_view_info).setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L179">            startActivity(new Intent(this, AccountInfoActivity.class));</span>
+<span class="nc" id="L180">            profilePopup.dismiss();</span>
+<span class="nc" id="L181">        });</span>
+
+<span class="nc" id="L183">        popupView.findViewById(R.id.drop_view_reviews).setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L184">            startActivity(new Intent(this, UserReviewsActivity.class));</span>
+<span class="nc" id="L185">            profilePopup.dismiss();</span>
+<span class="nc" id="L186">        });</span>
+
+<span class="nc" id="L188">        popupView.findViewById(R.id.drop_liked_movies).setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L189">            startActivity(new Intent(this, LikedMoviesActivity.class));</span>
+<span class="nc" id="L190">            profilePopup.dismiss();</span>
+<span class="nc" id="L191">        });</span>
+
+<span class="nc" id="L193">        popupView.findViewById(R.id.drop_update_info).setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L194">            startActivity(new Intent(this, UpdateInfoActivity.class));</span>
+<span class="nc" id="L195">            profilePopup.dismiss();</span>
+<span class="nc" id="L196">        });</span>
+
+<span class="nc" id="L198">        popupView.findViewById(R.id.drop_logout).setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L199">            logoutUser();</span>
+<span class="nc" id="L200">            profilePopup.dismiss();</span>
+<span class="nc" id="L201">        });</span>
+
+<span class="nc" id="L203">        popupView.findViewById(R.id.drop_delete_account).setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L204">            deleteAccount();</span>
+<span class="nc" id="L205">            profilePopup.dismiss();</span>
+<span class="nc" id="L206">        });</span>
+<span class="nc" id="L207">    }</span>
+
+
+    //LOGOUT + DELETE
+    private void logoutUser() {
+<span class="nc" id="L212">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L213">        prefs.edit().clear().apply();</span>
+
+<span class="nc" id="L215">        Toast.makeText(this, &quot;Logged out&quot;, Toast.LENGTH_SHORT).show();</span>
+
+<span class="nc" id="L217">        startActivity(new Intent(this, MainActivity.class));</span>
+<span class="nc" id="L218">        finish();</span>
+<span class="nc" id="L219">    }</span>
+
+    private void deleteAccount() {
+<span class="nc" id="L222">        Toast.makeText(this, &quot;Account deletion not implemented yet&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L223">    }</span>
+
+    //AVATAR + NOTIFICATION LOGIC
+    private void setAvatarImage(String avatar) {
+<span class="nc bnc" id="L227" title="All 4 branches missed.">        switch (avatar) {</span>
+            case &quot;avatar2&quot;:
+<span class="nc" id="L229">                avatarImage.setImageResource(R.drawable.avatar2);</span>
+<span class="nc" id="L230">                break;</span>
+            case &quot;avatar3&quot;:
+<span class="nc" id="L232">                avatarImage.setImageResource(R.drawable.avatar3);</span>
+<span class="nc" id="L233">                break;</span>
+            case &quot;avatar4&quot;:
+<span class="nc" id="L235">                avatarImage.setImageResource(R.drawable.avatar4);</span>
+<span class="nc" id="L236">                break;</span>
+            default:
+<span class="nc" id="L238">                avatarImage.setImageResource(R.drawable.avatar1);</span>
+                break;
+        }
+<span class="nc" id="L241">    }</span>
+
+    private void handleNotification(String msg) {
+<span class="nc" id="L244">        runOnUiThread(() -&gt;  {</span>
+<span class="nc" id="L245">            notifList.add(msg);</span>
+<span class="nc" id="L246">            Toast.makeText(this, &quot;📨 New friend request from &quot; + msg, Toast.LENGTH_LONG).show();</span>
+
+<span class="nc bnc" id="L248" title="All 4 branches missed.">            if (notifPopup != null &amp;&amp; notifPopup.isShowing()) {</span>
+<span class="nc" id="L249">                updateNotificationPopup();</span>
+            }
+<span class="nc" id="L251">        });</span>
+<span class="nc" id="L252">    }</span>
+
+    private void showNotificationPopup(View anchor) {
+<span class="nc" id="L255">        View popupView = getLayoutInflater().inflate(R.layout.popup_notifications, null);</span>
+<span class="nc" id="L256">        LinearLayout notifContainer = popupView.findViewById(R.id.notifications_list);</span>
+
+<span class="nc" id="L258">        notifContainer.removeAllViews();</span>
+<span class="nc bnc" id="L259" title="All 2 branches missed.">        for (String n : notifList) {</span>
+<span class="nc" id="L260">            TextView tv = new TextView(this);</span>
+<span class="nc" id="L261">            tv.setText(&quot;• &quot; + n);</span>
+<span class="nc" id="L262">            tv.setTextSize(15);</span>
+<span class="nc" id="L263">            tv.setPadding(4, 6, 4, 6);</span>
+<span class="nc" id="L264">            notifContainer.addView(tv);</span>
+<span class="nc" id="L265">        }</span>
+
+<span class="nc" id="L267">        notifPopup = new PopupWindow(</span>
+                popupView,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                true
+        );
+
+<span class="nc" id="L274">        notifPopup.setElevation(10);</span>
+<span class="nc" id="L275">        notifPopup.showAsDropDown(anchor, 0, 20);</span>
+<span class="nc" id="L276">    }</span>
+
+    private void updateNotificationPopup() {
+<span class="nc bnc" id="L279" title="All 4 branches missed.">        if (notifPopup == null || !notifPopup.isShowing()) return;</span>
+
+<span class="nc" id="L281">        View popupView = notifPopup.getContentView();</span>
+<span class="nc" id="L282">        LinearLayout notifContainer = popupView.findViewById(R.id.notifications_list);</span>
+
+<span class="nc" id="L284">        notifContainer.removeAllViews();</span>
+
+<span class="nc bnc" id="L286" title="All 2 branches missed.">        for (String n : notifList) {</span>
+<span class="nc" id="L287">            TextView tv = new TextView(this);</span>
+<span class="nc" id="L288">            tv.setText(&quot;• &quot; + n);</span>
+<span class="nc" id="L289">            tv.setTextSize(15);</span>
+<span class="nc" id="L290">            tv.setPadding(4, 6, 4, 6);</span>
+<span class="nc" id="L291">            notifContainer.addView(tv);</span>
+<span class="nc" id="L292">        }</span>
+<span class="nc" id="L293">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>
