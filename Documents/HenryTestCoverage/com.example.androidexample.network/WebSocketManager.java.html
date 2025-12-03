@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WebSocketManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.network</a> &gt; <span class="el_source">WebSocketManager.java</span></div><h1>WebSocketManager.java</h1><pre class="source lang-java linenums">package com.example.androidexample.network;
+
+import android.util.Log;
+
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+
+import java.net.URI;
+
+/**
+ * Singleton WebSocketManager instance used for managing WebSocket connections
+ * in the Android application.
+ *
+ * This instance ensures that there is only one WebSocketManager throughout
+ * the application's lifecycle, allowing for centralized WebSocket handling.
+ */
+public class WebSocketManager {
+
+    private static WebSocketManager instance;
+    private MyWebSocketClient webSocketClient;
+    private WebSocketListener webSocketListener;
+
+    // for Notification WebSocket
+    private WebSocketClient notificationSocket;
+    private NotificationListener notificationListener;
+
+    private WebSocketManager() {}
+
+    /**
+     * Retrieves a synchronized instance of the WebSocketManager, ensuring that
+     * only one instance of the WebSocketManager exists throughout the application.
+     * Synchronization ensures thread safety when accessing or creating the instance.
+     *
+     * @return A synchronized instance of WebSocketManager.
+     */
+    public static synchronized WebSocketManager getInstance() {
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        if (instance == null) {</span>
+<span class="nc" id="L38">            instance = new WebSocketManager();</span>
+        }
+<span class="nc" id="L40">        return instance;</span>
+    }
+
+    /**
+     * Sets the WebSocketListener for this WebSocketManager instance. The WebSocketListener
+     * is responsible for handling WebSocket events, such as received messages and errors.
+     *
+     * @param listener The WebSocketListener to be set for this WebSocketManager.
+     */
+    public void setWebSocketListener(WebSocketListener listener) {
+<span class="nc" id="L50">        this.webSocketListener = listener;</span>
+<span class="nc" id="L51">    }</span>
+
+    /**
+     * Removes the currently set WebSocketListener from this WebSocketManager instance.
+     * This action effectively disconnects the listener from handling WebSocket events.
+     */
+    public void removeWebSocketListener() {
+<span class="nc" id="L58">        this.webSocketListener = null;</span>
+<span class="nc" id="L59">    }</span>
+
+    /**
+     * Initiates a WebSocket connection to the specified server URL. This method
+     * establishes a connection with the WebSocket server located at the given URL.
+     *
+     * @param serverUrl The URL of the WebSocket server to connect to.
+     */
+    public void connectWebSocket(String serverUrl) {
+        try {
+<span class="nc" id="L69">            URI serverUri = URI.create(serverUrl);</span>
+<span class="nc" id="L70">            webSocketClient = new MyWebSocketClient(serverUri);</span>
+<span class="nc" id="L71">            webSocketClient.connect();</span>
+<span class="nc" id="L72">        } catch (Exception e) {</span>
+<span class="nc" id="L73">            e.printStackTrace();</span>
+<span class="nc" id="L74">        }</span>
+<span class="nc" id="L75">    }</span>
+
+    /**
+     * Sends a WebSocket message to the connected WebSocket server. This method allows
+     * the application to send a message to the server through the established WebSocket
+     * connection.
+     *
+     * @param message The message to be sent to the WebSocket server.
+     */
+    public void sendMessage(String message) {
+<span class="nc bnc" id="L85" title="All 4 branches missed.">        if (webSocketClient != null &amp;&amp; webSocketClient.isOpen()) {</span>
+<span class="nc" id="L86">            webSocketClient.send(message);</span>
+        }
+<span class="nc" id="L88">    }</span>
+
+    /**
+     * Disconnects the WebSocket connection, terminating the communication with the
+     * WebSocket server.
+     */
+    public void disconnectWebSocket() {
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        if (webSocketClient != null) {</span>
+<span class="nc" id="L96">            webSocketClient.close();</span>
+        }
+<span class="nc" id="L98">    }</span>
+
+    // ---------- Notification WebSocket Section -----------
+    public void setNotificationListener(NotificationListener listener) {
+<span class="nc" id="L102">        this.notificationListener = listener;</span>
+<span class="nc" id="L103">    }</span>
+
+    public void connectNotificationSocket(String serverUrl) {
+        try {
+<span class="nc bnc" id="L107" title="All 4 branches missed.">            if (notificationSocket != null &amp;&amp; notificationSocket.isOpen()) {</span>
+<span class="nc" id="L108">                Log.d(&quot;NotificationWS&quot;, &quot;Already connected&quot;);</span>
+<span class="nc" id="L109">                return;</span>
+            }
+
+<span class="nc" id="L112">            notificationSocket = new WebSocketClient(URI.create(serverUrl)) {</span>
+                @Override
+                public void onOpen(ServerHandshake handshakedata) {
+<span class="nc" id="L115">                    Log.d(&quot;NotificationWS&quot;, &quot;✅ Connected to notification socket: &quot; + serverUrl);</span>
+<span class="nc" id="L116">                }</span>
+
+                @Override
+                public void onMessage(String message) {
+<span class="nc" id="L120">                    Log.d(&quot;NotificationWS&quot;, &quot;📨 Incoming notification message: &quot; + message);</span>
+
+<span class="nc bnc" id="L122" title="All 2 branches missed.">                    if (notificationListener != null) {</span>
+<span class="nc" id="L123">                        Log.d(&quot;NotificationWS&quot;, &quot;➡️ Passing message to listener&quot;);</span>
+<span class="nc" id="L124">                        notificationListener.onNotificationMessage(message);</span>
+                    } else {
+<span class="nc" id="L126">                        Log.w(&quot;NotificationWS&quot;, &quot;⚠️ No listener set for notifications!&quot;);</span>
+                    }
+<span class="nc" id="L128">                }</span>
+
+                @Override
+                public void onClose(int code, String reason, boolean remote) {
+<span class="nc" id="L132">                    Log.d(&quot;NotificationWS&quot;, &quot;❌ Notification socket closed: &quot; + reason);</span>
+<span class="nc" id="L133">                }</span>
+
+                @Override
+                public void onError(Exception ex) {
+<span class="nc" id="L137">                    Log.e(&quot;NotificationWS&quot;, &quot;⚠️ Notification socket error&quot;, ex);</span>
+<span class="nc" id="L138">                }</span>
+            };
+
+<span class="nc" id="L141">            notificationSocket.connect();</span>
+
+<span class="nc" id="L143">        } catch (Exception e) {</span>
+<span class="nc" id="L144">            Log.e(&quot;NotificationWS&quot;, &quot;❌ Failed to connect to notification socket&quot;, e);</span>
+<span class="nc" id="L145">        }</span>
+<span class="nc" id="L146">    }</span>
+
+
+    public void disconnectNotificationSocket() {
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        if (notificationSocket != null) {</span>
+            try {
+<span class="nc" id="L152">                notificationSocket.close();</span>
+<span class="nc" id="L153">                Log.d(&quot;NotificationWS&quot;, &quot;Notification socket disconnected&quot;);</span>
+<span class="nc" id="L154">            } catch (Exception e) {</span>
+<span class="nc" id="L155">                Log.e(&quot;NotificationWS&quot;, &quot;Error disconnecting notification socket&quot;, e);</span>
+<span class="nc" id="L156">            }</span>
+<span class="nc" id="L157">            notificationSocket = null;</span>
+        }
+<span class="nc" id="L159">    }</span>
+
+    public void sendNotification(String recipientUsername) {
+<span class="nc bnc" id="L162" title="All 4 branches missed.">        if (notificationSocket != null &amp;&amp; notificationSocket.isOpen()) {</span>
+<span class="nc" id="L163">            Log.d(&quot;NotificationWS&quot;, &quot;Sending notification to &quot; + recipientUsername);</span>
+<span class="nc" id="L164">            notificationSocket.send(recipientUsername);</span>
+        } else {
+<span class="nc" id="L166">            Log.w(&quot;NotificationWS&quot;, &quot;Notification socket not open; cannot send to &quot; + recipientUsername);</span>
+        }
+<span class="nc" id="L168">    }</span>
+
+
+    // for chat websocket
+    /**
+     * A private inner class that extends WebSocketClient and represents a WebSocket
+     * client instance tailored for specific functionalities within the WebSocketManager.
+     * This class encapsulates the WebSocketClient and provides custom behavior or
+     * handling for WebSocket communication as needed by the application.
+     */
+    private class MyWebSocketClient extends WebSocketClient {
+
+<span class="nc" id="L180">        private MyWebSocketClient(URI serverUri) {</span>
+<span class="nc" id="L181">            super(serverUri);</span>
+<span class="nc" id="L182">        }</span>
+
+        /**
+         * Called when the WebSocket connection is successfully opened and a handshake
+         * with the server has been completed. This method is invoked to handle the event
+         * when the WebSocket connection becomes ready for sending and receiving messages.
+         *
+         * @param handshakedata The ServerHandshake object containing details about the
+         *                      handshake with the server.
+         */
+        @Override
+        public void onOpen(ServerHandshake handshakedata) {
+<span class="nc" id="L194">            Log.d(&quot;ChatWS&quot;, &quot;✅ WebSocket connected to: &quot; + getURI());</span>
+<span class="nc bnc" id="L195" title="All 2 branches missed.">            if (webSocketListener != null)</span>
+<span class="nc" id="L196">                webSocketListener.onWebSocketOpen(handshakedata);</span>
+<span class="nc" id="L197">        }</span>
+
+        /**
+         * Called when a WebSocket message is received from the server. This method is
+         * invoked to handle incoming WebSocket messages and allows the application to
+         * process and respond to messages as needed.
+         *
+         * @param message The WebSocket message received from the server as a string.
+         */
+        @Override
+        public void onMessage(String message) {
+<span class="nc" id="L208">            Log.d(&quot;ChatWS&quot;, &quot;💬 Message received: &quot; + message);</span>
+<span class="nc bnc" id="L209" title="All 2 branches missed.">            if (webSocketListener != null)</span>
+<span class="nc" id="L210">                webSocketListener.onWebSocketMessage(message);</span>
+<span class="nc" id="L211">        }</span>
+
+        /**
+         * Called when the WebSocket connection is closed, either due to a client request
+         * or a server-initiated close. This method is invoked to handle the WebSocket
+         * connection closure event and provides details about the closure, such as the
+         * closing code, reason, and whether it was initiated remotely.
+         *
+         * @param code   The WebSocket closing code indicating the reason for closure.
+         * @param reason A human-readable explanation for the WebSocket connection closure.
+         * @param remote A boolean flag indicating whether the closure was initiated remotely.
+         *               'true' if initiated remotely, 'false' if initiated by the client.
+         */
+        @Override
+        public void onClose(int code, String reason, boolean remote) {
+<span class="nc" id="L226">            Log.d(&quot;ChatWS&quot;, &quot;❌ WebSocket closed. Code=&quot; + code + &quot; Reason=&quot; + reason + &quot; Remote=&quot; + remote);</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">            if (webSocketListener != null)</span>
+<span class="nc" id="L228">                webSocketListener.onWebSocketClose(code, reason, remote);</span>
+<span class="nc" id="L229">        }</span>
+
+        /**
+         * Called when an error occurs during WebSocket communication. This method is
+         * invoked to handle WebSocket-related errors and allows the application to
+         * respond to and log error details.
+         *
+         * @param ex The Exception representing the WebSocket communication error.
+         */
+        @Override
+        public void onError(Exception ex) {
+<span class="nc" id="L240">            Log.e(&quot;ChatWS&quot;, &quot;⚠️ WebSocket error&quot;, ex);</span>
+<span class="nc bnc" id="L241" title="All 2 branches missed.">            if (webSocketListener != null)</span>
+<span class="nc" id="L242">                webSocketListener.onWebSocketError(ex);</span>
+<span class="nc" id="L243">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

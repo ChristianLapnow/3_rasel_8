@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UpdateInfoActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.userFunctionality</a> &gt; <span class="el_source">UpdateInfoActivity.java</span></div><h1>UpdateInfoActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample.userFunctionality;
+import androidx.appcompat.app.AppCompatActivity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Toast;
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.toolbox.StringRequest;
+import com.example.androidexample.R;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
+
+import org.json.JSONObject;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+<span class="nc" id="L21">public class UpdateInfoActivity extends AppCompatActivity {</span>
+
+    private EditText newUsernameEditText, newPasswordEditText;
+    private Button saveButton, cancelButton;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L28">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L29">        setContentView(R.layout.activity_update_info);</span>
+
+<span class="nc" id="L31">        newUsernameEditText = findViewById(R.id.update_username_edt);</span>
+<span class="nc" id="L32">        newPasswordEditText = findViewById(R.id.update_password_edt);</span>
+<span class="nc" id="L33">        saveButton = findViewById(R.id.save_info_btn);</span>
+<span class="nc" id="L34">        cancelButton = findViewById(R.id.cancel_btn);</span>
+
+<span class="nc" id="L36">        saveButton.setOnClickListener(v -&gt; updateUserInfo());</span>
+<span class="nc" id="L37">        cancelButton.setOnClickListener(v -&gt; finish());</span>
+<span class="nc" id="L38">    }</span>
+
+    private void updateUserInfo() {
+<span class="nc" id="L41">        String newUsername = newUsernameEditText.getText().toString().trim();</span>
+<span class="nc" id="L42">        String newPassword = newPasswordEditText.getText().toString().trim();</span>
+
+<span class="nc bnc" id="L44" title="All 4 branches missed.">        if (newUsername.isEmpty() || newPassword.isEmpty()) {</span>
+<span class="nc" id="L45">            Toast.makeText(this, &quot;Please fill out both fields&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L46">            return;</span>
+        }
+
+<span class="nc" id="L49">        SharedPreferences prefs = getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE);</span>
+<span class="nc" id="L50">        String token = prefs.getString(&quot;TOKEN&quot;, &quot;&quot;);</span>
+<span class="nc" id="L51">        String userId = prefs.getString(&quot;USER_ID&quot;, &quot;&quot;); // &lt;-- store this at login</span>
+
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if (userId.isEmpty()) {</span>
+<span class="nc" id="L54">            Toast.makeText(this, &quot;Missing user id. Log in again.&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L55">            return;</span>
+        }
+
+        // API call is a PUT at url: /api/users/updateInfo/{id}
+<span class="nc" id="L59">        String url = ApiConfig.UPDATE_USER + userId;</span>
+
+        // Build JSON body to send for request
+<span class="nc" id="L62">        JSONObject body = new JSONObject();</span>
+        try {
+<span class="nc" id="L64">            body.put(&quot;name&quot;, newUsername);</span>
+<span class="nc" id="L65">            body.put(&quot;password&quot;, newPassword);</span>
+<span class="nc" id="L66">        } catch (Exception ignored) {}</span>
+
+        // Locks the save button from being pressed again until the request is processed or an error occurs
+<span class="nc" id="L69">        saveButton.setEnabled(false);</span>
+
+        // API request
+<span class="nc" id="L72">        StringRequest req = new StringRequest(</span>
+                Request.Method.PUT,
+                url,
+                response -&gt; {
+                    // Update local cache only after success
+<span class="nc" id="L77">                    prefs.edit()</span>
+<span class="nc" id="L78">                            .putString(&quot;USERNAME&quot;, newUsername)</span>
+<span class="nc" id="L79">                            .apply();</span>
+
+<span class="nc" id="L81">                    Toast.makeText(this, &quot;✅ Info updated&quot;, Toast.LENGTH_SHORT).show();</span>
+                    // Brings user back to welcome page
+<span class="nc" id="L83">                    startActivity(new Intent(UpdateInfoActivity.this, WelcomeActivity.class));</span>
+<span class="nc" id="L84">                    finish();</span>
+<span class="nc" id="L85">                },</span>
+                error -&gt; {
+<span class="nc" id="L87">                    saveButton.setEnabled(true);</span>
+<span class="nc" id="L88">                    String msg = &quot;⚠️ Update failed&quot;;</span>
+<span class="nc bnc" id="L89" title="All 4 branches missed.">                    if (error.networkResponse != null &amp;&amp; error.networkResponse.data != null) {</span>
+<span class="nc" id="L90">                        msg += &quot;: &quot; + new String(error.networkResponse.data, StandardCharsets.UTF_8);</span>
+                    }
+<span class="nc" id="L92">                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L93">                    error.printStackTrace();</span>
+<span class="nc" id="L94">                }</span>
+<span class="nc" id="L95">        ) {</span>
+            @Override
+            public byte[] getBody() throws AuthFailureError {
+<span class="nc" id="L98">                return body.toString().getBytes(StandardCharsets.UTF_8);</span>
+            }
+
+            @Override
+            public String getBodyContentType() {
+<span class="nc" id="L103">                return &quot;application/json; charset=UTF-8&quot;;</span>
+            }
+
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L108">                Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L109">                headers.put(&quot;Accept&quot;, &quot;*/*&quot;);</span>
+<span class="nc" id="L110">                headers.put(&quot;Content-Type&quot;, &quot;application/json; charset=UTF-8&quot;);</span>
+<span class="nc bnc" id="L111" title="All 4 branches missed.">                if (token != null &amp;&amp; !token.isEmpty()) {</span>
+<span class="nc" id="L112">                    headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + token);</span>
+                }
+<span class="nc" id="L114">                return headers;</span>
+            }
+        };
+
+<span class="nc" id="L118">        VolleySingleton.getInstance(this).addToRequestQueue(req);</span>
+<span class="nc" id="L119">    }</span>
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

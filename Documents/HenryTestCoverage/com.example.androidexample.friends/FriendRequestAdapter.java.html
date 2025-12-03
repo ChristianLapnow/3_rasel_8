@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FriendRequestAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample.friends</a> &gt; <span class="el_source">FriendRequestAdapter.java</span></div><h1>FriendRequestAdapter.java</h1><pre class="source lang-java linenums">package com.example.androidexample.friends;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.androidexample.R;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class FriendRequestAdapter extends RecyclerView.Adapter&lt;FriendRequestAdapter.VH&gt; {
+
+<span class="nc" id="L19">    public enum Mode { RECEIVED, SENT }</span>
+
+    public interface Listener {
+        void onAccept(RequestItem item);
+        void onDecline(RequestItem item); // in SENT mode this acts as Cancel
+    }
+
+    private final Mode mode;
+    private final Listener listener;
+<span class="nc" id="L28">    private final List&lt;RequestItem&gt; data = new ArrayList&lt;&gt;();</span>
+    private final long currentUserId;
+
+<span class="nc" id="L31">    public FriendRequestAdapter(Mode mode, long currentUserId, Listener listener) {</span>
+<span class="nc" id="L32">        this.mode = mode;</span>
+<span class="nc" id="L33">        this.currentUserId = currentUserId;</span>
+<span class="nc" id="L34">        this.listener = listener;</span>
+<span class="nc" id="L35">    }</span>
+
+    public void setItems(List&lt;RequestItem&gt; items) {
+<span class="nc" id="L38">        data.clear();</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">        if (items != null) data.addAll(items);</span>
+<span class="nc" id="L40">        notifyDataSetChanged();</span>
+<span class="nc" id="L41">    }</span>
+
+    @NonNull @Override
+    public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+<span class="nc" id="L45">        View row = LayoutInflater.from(parent.getContext())</span>
+<span class="nc" id="L46">                .inflate(R.layout.item_friend_request, parent, false);</span>
+<span class="nc" id="L47">        return new VH(row);</span>
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull VH h, int position) {
+<span class="nc" id="L52">        RequestItem item = data.get(position);</span>
+
+        // Determine which name to show (the &quot;other&quot; user)
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        String otherName = (mode == Mode.RECEIVED) ? item.senderName : item.recipientName;</span>
+<span class="nc" id="L56">        h.tvName.setText(otherName);</span>
+
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        if (mode == Mode.RECEIVED) {</span>
+<span class="nc" id="L59">            h.btnAccept.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L60">            h.btnDecline.setText(&quot;Decline&quot;);</span>
+        } else { // SENT
+<span class="nc" id="L62">            h.btnAccept.setVisibility(View.GONE);</span>
+<span class="nc" id="L63">            h.btnDecline.setText(&quot;Cancel&quot;);</span>
+        }
+
+<span class="nc" id="L66">        h.btnAccept.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">            if (listener != null) listener.onAccept(item);</span>
+<span class="nc" id="L68">        });</span>
+<span class="nc" id="L69">        h.btnDecline.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">            if (listener != null) listener.onDecline(item);</span>
+<span class="nc" id="L71">        });</span>
+<span class="nc" id="L72">    }</span>
+
+    @Override
+<span class="nc" id="L75">    public int getItemCount() { return data.size(); }</span>
+
+    static class VH extends RecyclerView.ViewHolder {
+        TextView tvName; Button btnAccept; Button btnDecline;
+        VH(@NonNull View itemView) {
+<span class="nc" id="L80">            super(itemView);</span>
+<span class="nc" id="L81">            tvName    = itemView.findViewById(R.id.tvName);</span>
+<span class="nc" id="L82">            btnAccept = itemView.findViewById(R.id.btnAccept);</span>
+<span class="nc" id="L83">            btnDecline= itemView.findViewById(R.id.btnDecline);</span>
+<span class="nc" id="L84">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>
