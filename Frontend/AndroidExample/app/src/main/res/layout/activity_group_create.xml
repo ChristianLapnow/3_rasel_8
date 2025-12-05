@@ -14,30 +14,27 @@
         android:textStyle="bold"
         android:textColor="#FFFFFF"
         android:paddingTop="16dp"
-        android:paddingBottom="8dp"/>
+        android:paddingBottom="8dp" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvFriendsSelect"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:textColor="#FFFFFF"/>
+        android:layout_weight="1" />
 
     <Button
         android:id="@+id/start_match_btn"
         android:text="🎬 Start Group Match"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
-        android:backgroundTint="#5A00FF"/>
+        android:backgroundTint="#5A00FF" />
 
     <Button
         android:id="@+id/join_group_btn"
-        android:text="Join Exising Group"
+        android:text="Join Existing Group"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
-        android:backgroundTint="#5A00FF"/>
+        android:backgroundTint="#5A00FF" />
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/back_btn"
@@ -46,5 +43,6 @@
         android:text="Back"
         android:textColor="#FFFFFF"
         android:padding="12dp"
-        android:background="@drawable/back_button_bg"/>
+        android:background="@drawable/back_button_bg" />
+
 </LinearLayout>

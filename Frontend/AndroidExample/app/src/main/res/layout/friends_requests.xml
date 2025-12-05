@@ -7,10 +7,11 @@
     android:fitsSystemWindows="true"
     android:background="@drawable/gradient_background">
 
-    <!-- Fixed toolbar at the top -->
+    <!-- FIXED: Toolbar now uses same gradient + transparent bar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:background="#690BFB">  <!-- solid top purple -->
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/topAppBar"
@@ -18,12 +19,13 @@
             android:layout_height="?attr/actionBarSize"
             app:title="Friend Requests"
             app:titleCentered="true"
-            app:titleTextColor="@color/black"
+            app:titleTextColor="@android:color/white"
             app:navigationIcon="@drawable/ic_arrow_back_24"
-            app:backgroundTint="#9D4EDD"/>
+            android:background="#690BFB" />  <!-- same exact purple -->
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Content set to stay below toolbar and two fixed regions using weights -->
+
+    <!-- Content below toolbar -->
     <LinearLayout
         android:id="@+id/content"
         android:layout_width="match_parent"
@@ -39,7 +41,7 @@
             android:paddingStart="16dp"
             android:paddingTop="16dp"
             android:paddingBottom="8dp"
-            android:textColor="#2B004C"
+            android:textColor="#FFFF"
             android:text="Received"
             android:textStyle="bold"
             android:textSize="16sp"/>
@@ -68,7 +70,7 @@
             android:paddingTop="12dp"
             android:paddingBottom="8dp"
             android:text="Sent"
-            android:textColor="#2B004C"
+            android:textColor="#FFFF"
             android:textStyle="bold"
             android:textSize="16sp"/>
 
@@ -81,4 +83,5 @@
             android:paddingEnd="8dp"
             android:clipToPadding="false" />
     </LinearLayout>
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
