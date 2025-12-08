@@ -30,7 +30,7 @@ public class FriendshipController {
 
     // create a friendship between the given users
     @PostMapping("/create")
-    Friendship createFriendship(@RequestBody List<User> users){
+    public Friendship createFriendship(@RequestBody List<User> users){
         users.forEach(user -> {
             if (user == null)
                 throw new NullPointerException("got null user while creating friendship");
@@ -43,7 +43,7 @@ public class FriendshipController {
 
     // get all of the friendships that a user is a part of
     @GetMapping("/user/{id}")
-    List<Friendship> getAllFriendships(@PathVariable int id) {
+    public List<Friendship> getAllFriendships(@PathVariable int id) {
         User user = UserRepository.findById(id);
 
         return user.getFriendships().stream().collect(Collectors.toList());
@@ -52,7 +52,7 @@ public class FriendshipController {
     // get all of the one-to-one (i.e. two user) friendships that the
     // user is a part of
     @GetMapping("/friendships/user/{id}")
-    List<Friendship> getOneToOneFriendships(@PathVariable int id) {
+    public List<Friendship> getOneToOneFriendships(@PathVariable int id) {
 
         User user = UserRepository.findById(id);
 
@@ -65,7 +65,7 @@ public class FriendshipController {
     // get all of the group (i.e. more that two user) friendships that the
     // user is a part of
     @GetMapping("/groups/user/{id}")
-    List<Friendship> getGroupFriendships(@PathVariable int id) {
+    public List<Friendship> getGroupFriendships(@PathVariable int id) {
 
         User user = UserRepository.findById(id);
 
@@ -77,7 +77,7 @@ public class FriendshipController {
 
     // deletes the friendship of given id
     @DeleteMapping("/delete/{friendshipId}")
-    String deleteUser(@PathVariable long friendshipId){
+    public String deleteUser(@PathVariable long friendshipId){
         FriendshipRepository.deleteById(friendshipId);
         return success;
     }
