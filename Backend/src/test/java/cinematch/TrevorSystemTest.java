@@ -23,6 +23,7 @@ import org.junit.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class TrevorSystemTest {
 
@@ -123,7 +124,9 @@ public class TrevorSystemTest {
         List<FriendRequest> requests = List.of(new FriendRequest(), new FriendRequest());
 
         when(UserRepository.findById(userId)).thenReturn(user);
-        when(user.getRecievedFriendRequests()).thenReturn(requests);
+        when(user.getRecievedFriendRequests()
+                .stream()
+                .collect(Collectors.toList())).thenReturn(requests);
 
         List<FriendRequest> result = controller.listFriendRequestsRecieved(userId);
 
@@ -150,7 +153,10 @@ public class TrevorSystemTest {
         List<FriendRequest> requests = List.of(new FriendRequest(), new FriendRequest());
         
         when(UserRepository.findById(userId)).thenReturn(user);
-        when(user.getSentFriendRequests()).thenReturn(requests);
+
+        when(user.getSentFriendRequests()
+                .stream()
+                .collect(Collectors.toList())).thenReturn(requests);
 
         List<FriendRequest> result = controller.listFriendRequestsSent(userId);
 
