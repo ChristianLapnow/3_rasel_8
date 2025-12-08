@@ -148,7 +148,7 @@ public class GroupCreateActivity extends AppCompatActivity {
         Log.d(TAG, "Currently selected IDs: " + selectedFriendIds);
     }
 
-    /** Starts or reuses a group session */
+    /** Starts a NEW group session every time (no reuse of existing groups) */
     private void startSession() {
         if (selectedFriendIds.isEmpty()) {
             Log.d(TAG, "startSession: no friends selected");
@@ -156,89 +156,16 @@ public class GroupCreateActivity extends AppCompatActivity {
             return;
         }
 
+        // Make sure the current user is in the group
         if (!selectedFriendIds.contains(currentUserId)) {
             selectedFriendIds.add(currentUserId);
         }
+
         Log.d(TAG, "startSession with IDs: " + selectedFriendIds);
 
-        // Use the all-friendships endpoint
-        String url = ApiConfig.GET_ALL_FRIENDSHIPS + currentUserId;
-        Log.d(TAG, "Fetching all friendships from: " + url);
-
-        JsonArrayRequest getGroupsReq = new JsonArrayRequest(
-                Request.Method.GET,
-                url,
-                null,
-                response -> {
-                    try {
-                        Log.d("FETCH_GROUPS", "Response length: " + response.length());
-                        Log.d("FETCH_GROUPS", "Raw JSON: " + response.toString(2));
-                    } catch (Exception e) {
-                        Log.e("FETCH_GROUPS", "Error logging response", e);
-                    }
-
-                    long existingGroupId = findExistingGroup(response, selectedFriendIds);
-                    if (existingGroupId != -1) {
-                        Toast.makeText(this,
-                                "Using existing group ID " + existingGroupId,
-                                Toast.LENGTH_SHORT).show();
-                        openLobby(existingGroupId);
-                    } else {
-                        Toast.makeText(this,
-                                "No existing group found — creating new one",
-                                Toast.LENGTH_SHORT).show();
-                        createNewGroup(selectedFriendIds);
-                    }
-                },
-                error -> {
-                    Log.e("FETCH_GROUPS", "Error fetching groups", error);
-                    if (error.networkResponse != null) {
-                        Log.e("FETCH_GROUPS", "Code: " + error.networkResponse.statusCode);
-                        Log.e("FETCH_GROUPS", "Body: " + new String(error.networkResponse.data));
-                    } else {
-                        Log.e("FETCH_GROUPS", "No network response (server unreachable)");
-                    }
-                    Toast.makeText(this,
-                            "Failed to fetch existing groups",
-                            Toast.LENGTH_SHORT).show();
-                }
-        );
-
-        VolleySingleton.getInstance(this).add(getGroupsReq);
-    }
-
-    /** Find if a group with the same members already exists (client-side filter for groups only) */
-    private long findExistingGroup(JSONArray groupsArray, List<Long> selectedIds) {
-        try {
-            for (int i = 0; i < groupsArray.length(); i++) {
-                JSONObject groupObj = groupsArray.getJSONObject(i);
-                long groupId = groupObj.optLong("id", -1);
-                JSONArray usersArray = groupObj.optJSONArray("users");
-
-                if (usersArray == null || usersArray.length() < selectedIds.size()) continue;
-
-                List<Long> groupMemberIds = new ArrayList<>();
-                for (int j = 0; j < usersArray.length(); j++) {
-                    JSONObject userObj = usersArray.getJSONObject(j);
-                    groupMemberIds.add(userObj.optLong("id"));
-                }
-
-                Log.d("GROUP_CHECK", "Group ID " + groupId + " has members: " + groupMemberIds);
-                Log.d("GROUP_CHECK", "Selected IDs: " + selectedIds);
-
-                if (groupMemberIds.size() == selectedIds.size()
-                        && groupMemberIds.containsAll(selectedIds)
-                        && selectedIds.containsAll(groupMemberIds)) {
-                    Log.d("GROUP_CHECK", "✅ Match found for group " + groupId);
-                    return groupId;
-                }
-            }
-        } catch (Exception e) {
-            Log.e("GROUP_CHECK", "Error parsing groups: " + e.getMessage(), e);
-        }
-
-        Log.d("GROUP_CHECK", "❌ No matching group found");
-        return -1;
+        // Always create a fresh group/lobby for this session
+        Toast.makeText(this, "Creating new group for this match", Toast.LENGTH_SHORT).show();
+        createNewGroup(selectedFriendIds);
     }
 
     private void createNewGroup(List<Long> userIds) {
