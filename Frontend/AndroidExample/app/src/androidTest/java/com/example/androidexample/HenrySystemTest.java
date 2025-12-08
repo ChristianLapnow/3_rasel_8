@@ -108,7 +108,7 @@ public class HenrySystemTest {
     @Test
     public void createReview_simple() {
         // Seed SharedPreferences with a fake user so WriteReviewActivity has a userId
-        Context appContext = InstrumentationRegistry
+                Context appContext = InstrumentationRegistry
                 .getInstrumentation()
                 .getTargetContext();
 
