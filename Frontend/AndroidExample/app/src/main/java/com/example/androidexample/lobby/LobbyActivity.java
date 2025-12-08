@@ -3,91 +3,104 @@ package com.example.androidexample.lobby;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import android.content.SharedPreferences;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.android.volley.Request;
-import com.android.volley.toolbox.JsonArrayRequest;
 import com.example.androidexample.R;
-import com.example.androidexample.swiping.SwipeMoviesActivity;
-import com.example.androidexample.network.ApiConfig;
-import com.example.androidexample.network.VolleySingleton;
 import com.example.androidexample.network.WebSocketListener;
 import com.example.androidexample.network.WebSocketManager;
 
 import org.java_websocket.handshake.ServerHandshake;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * LobbyActivity handles the UI and WebSocket communication for users inside a movie lobby.
- * Users can:
- * <ul>
- *     <li>View other members in the lobby</li>
- *     <li>Chat using a WebSocket connection</li>
- *     <li>Start the movie-swiping activity</li>
- *     <li>Leave the lobby</li>
- * </ul>
+ * FINAL LOBBY IMPLEMENTATION — MATCHES BACKEND LOBBY SPEC
  *
- * This activity loads lobby users from the backend and keeps the WebSocket connection active
- * for real-time chat updates.
+ * Handles:
+ *  - Connecting to /lobby/{lobbyId}/{username}
+ *  - Ready/Unready system
+ *  - Admin hierarchy
+ *  - Start button enabled only for admin
+ *  - Leave lobby
+ *  - JSON messages:
+ *      READY, UNREADY, START, LEAVE
+ *  - JSON responses:
+ *      LOBBY_STATE, START, ERROR
  *
- * @author Henry
+ * FULLY instrumented with logs + UI echoes.
  */
 public class LobbyActivity extends AppCompatActivity implements WebSocketListener {
 
+    private static final String TAG = "LobbyActivity";
+
+    // UI
     private View usersView, chatView;
-    private Button btnUsers, btnChat, startBtn, leaveBtn;
+    private Button btnUsers, btnChat;
+    private Button startBtn, leaveBtn, readyBtn;
     private ImageButton sendBtn;
     private androidx.recyclerview.widget.RecyclerView chatRecycler;
     private EditText chatInput;
     private TextView groupCode;
     private ChatAdapter chatAdapter;
 
+    // Lobby identity
     private long friendshipId;
     private String username;
-    private final Set<String> activeUsers = new HashSet<>();
 
-    private static final String TAG = "LobbyActivity";
-    private final Handler handler = new Handler();
-    private Runnable refreshTask;
+    // Lobby state
+    private final List<LobbyMemberUi> lobbyMembers = new ArrayList<>();
+    private boolean isAdmin = false;
+    private boolean isCurrentUserReady = false;
 
-    /**
-     * Initializes all lobby UI components, loads user data, and establishes a WebSocket connection
-     * for lobby chat functionality.
-     *
-     * @param savedInstanceState previous instance state (unused)
-     */
+    private static class LobbyMemberUi {
+        String username;
+        boolean ready;
+        boolean admin;
+
+        LobbyMemberUi(String username, boolean ready, boolean admin) {
+            this.username = username;
+            this.ready = ready;
+            this.admin = admin;
+        }
+    }
+
+    // --------------------------------------------------------------------
+    // Lifecycle
+    // --------------------------------------------------------------------
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_lobby);
 
-        btnUsers = findViewById(R.id.btn_users);
-        btnChat = findViewById(R.id.btn_chat);
-        startBtn = findViewById(R.id.start_btn);
-        leaveBtn = findViewById(R.id.leave_btn);
-        usersView = findViewById(R.id.users_view);
-        chatView = findViewById(R.id.chat_view);
-        groupCode = findViewById(R.id.lobby_group_code);
+        // Find views
+        btnUsers   = findViewById(R.id.btn_users);
+        btnChat    = findViewById(R.id.btn_chat);
+        startBtn   = findViewById(R.id.start_btn);
+        leaveBtn   = findViewById(R.id.leave_btn);
+        readyBtn   = findViewById(R.id.ready_btn); // add this in your XML
+        usersView  = findViewById(R.id.users_view);
+        chatView   = findViewById(R.id.chat_view);
+        groupCode  = findViewById(R.id.lobby_group_code);
 
         chatRecycler = findViewById(R.id.chat_recycler);
-        chatInput = findViewById(R.id.chat_input);
-        sendBtn = findViewById(R.id.send_btn);
+        chatInput    = findViewById(R.id.chat_input);
+        sendBtn      = findViewById(R.id.send_btn);
 
         chatAdapter = new ChatAdapter();
         chatRecycler.setLayoutManager(new LinearLayoutManager(this));
@@ -103,13 +116,10 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             chatView.setVisibility(View.VISIBLE);
         });
 
-        // Load logged-in user data
+        // Load user + lobby info
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         username = prefs.getString("USERNAME", "Unknown");
         friendshipId = getIntent().getLongExtra("friendshipId", 0);
-
-        Log.d(TAG, "Username: " + username);
-        Log.d(TAG, "FriendshipId: " + friendshipId);
 
         if (friendshipId == 0) {
             Toast.makeText(this, "❌ Missing friendshipId", Toast.LENGTH_LONG).show();
@@ -117,169 +127,195 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             return;
         }
 
-        groupCode.setText("Group Code: " + friendshipId);
+        final String lobbyId = String.valueOf(friendshipId);
+        groupCode.setText("Group Code: " + lobbyId);
 
-        // Load initial users
-        loadGroupUsers(friendshipId);
+        // Connect to WebSocket
+        String wsUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/lobby/"
+                + Uri.encode(lobbyId) + "/" + Uri.encode(username);
 
-        // WebSocket setup
-        String wsUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/chat/" + friendshipId + "/" + username;
-        Log.d(TAG, "Connecting to WebSocket: " + wsUrl);
+        Log.d(TAG, "Connecting to Lobby WebSocket: " + wsUrl);
+        chatAdapter.addMessage("Connecting to lobby: " + wsUrl);
 
         WebSocketManager socketManager = WebSocketManager.getInstance();
         socketManager.disconnectWebSocket();
         socketManager.setWebSocketListener(this);
         socketManager.connectWebSocket(wsUrl);
 
-        sendBtn.setOnClickListener(v -> {
-            String text = chatInput.getText().toString().trim();
-            if (!text.isEmpty()) {
-                socketManager.sendMessage(text);
-                chatInput.setText("");
+        // Ready button
+        readyBtn.setOnClickListener(v -> {
+            if (isCurrentUserReady) {
+                sendUnready();
+            } else {
+                sendReady();
             }
         });
 
+        // Start button — only admin
         startBtn.setOnClickListener(v -> {
-            Intent swipeIntent = new Intent(LobbyActivity.this, SwipeMoviesActivity.class);
-            startActivity(swipeIntent);
+            if (!isAdmin) {
+                Toast.makeText(this, "Only the admin can start", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            sendStart();
         });
 
+        // Leave button
         leaveBtn.setOnClickListener(v -> {
+            sendLeave();
             WebSocketManager.getInstance().disconnectWebSocket();
+            WebSocketManager.getInstance().removeWebSocketListener();
             finish();
         });
+
+        // Send debug line (optional)
+        sendBtn.setOnClickListener(v -> {
+            String t = chatInput.getText().toString().trim();
+            if (!t.isEmpty()) {
+                chatAdapter.addMessage("⚠️ Debug message: " + t);
+                chatInput.setText("");
+            }
+        });
     }
 
-    /**
-     * Loads all users in this friendship group from the backend,
-     * updates the local user list, and refreshes the lobby UI.
-     *
-     * @param friendshipId the ID representing this lobby group
-     */
-    private void loadGroupUsers(long friendshipId) {
-        long currentUserId = Long.parseLong(
-                getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                        .getString("USER_ID", "1")
-        );
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        WebSocketManager.getInstance().disconnectWebSocket();
+        WebSocketManager.getInstance().removeWebSocketListener();
+    }
 
-        String url = ApiConfig.GET_ALL_FRIENDSHIPS + currentUserId;
-        Log.d("LobbyUsers", "Fetching friendships from: " + url);
+    // --------------------------------------------------------------------
+    // Sending commands
+    // --------------------------------------------------------------------
+    private void sendLobbyCommand(String type) {
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("type", type);
 
-        JsonArrayRequest req = new JsonArrayRequest(
-                Request.Method.GET,
-                url,
-                null,
-                response -> {
-                    try {
-                        for (int i = 0; i < response.length(); i++) {
-                            JSONObject friendship = response.getJSONObject(i);
+            String payload = obj.toString();
 
-                            if (friendship.optLong("id") == friendshipId) {
-                                JSONArray usersArray = friendship.getJSONArray("users");
+            Log.d(TAG, "SEND: " + payload);
+            chatAdapter.addMessage("➡️ SEND: " + payload);
 
-                                activeUsers.clear();
-                                for (int j = 0; j < usersArray.length(); j++) {
-                                    String name = usersArray.getJSONObject(j)
-                                            .optString("name", "Unknown");
-                                    activeUsers.add(name);
-                                }
+            WebSocketManager.getInstance().sendMessage(payload);
 
-                                updateActiveUserList();
-                                Log.d("LobbyUsers", "Users refreshed: " + activeUsers);
-                                return;
-                            }
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                        Toast.makeText(this, "Error parsing group users.", Toast.LENGTH_SHORT).show();
-                    }
-                },
-                error -> {
-                    error.printStackTrace();
-                    Toast.makeText(this, "Failed to load group users", Toast.LENGTH_SHORT).show();
+        } catch (JSONException e) {
+            Log.e(TAG, "JSON error", e);
+        }
+    }
+
+    private void sendReady()   { sendLobbyCommand("READY"); }
+    private void sendUnready() { sendLobbyCommand("UNREADY"); }
+    private void sendStart()   { sendLobbyCommand("START"); }
+    private void sendLeave()   { sendLobbyCommand("LEAVE"); }
+
+    // --------------------------------------------------------------------
+    // WebSocketListener callbacks
+    // --------------------------------------------------------------------
+    @Override
+    public void onWebSocketOpen(ServerHandshake handshakedata) {
+        chatAdapter.addMessage("✅ Connected to lobby");
+    }
+
+    @Override
+    public void onWebSocketMessage(String message) {
+        Log.d(TAG, "RECV: " + message);
+        chatAdapter.addMessage("⬅️ RECV: " + message);
+
+        try {
+            JSONObject msg = new JSONObject(message);
+            String type = msg.optString("type");
+
+            switch (type) {
+                case "LOBBY_STATE":
+                    handleLobbyState(msg);
+                    break;
+
+                case "START":
+                    String sid = msg.optString("swipeSessionId", null);
+                    Toast.makeText(this,
+                            "Backend START — sessionId: " + sid,
+                            Toast.LENGTH_SHORT).show();
+                    break;
+
+                case "ERROR":
+                    Toast.makeText(this, msg.optString("error"), Toast.LENGTH_LONG).show();
+                    break;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "JSON parse failure", e);
+        }
+    }
+
+    @Override
+    public void onWebSocketClose(int code, String reason, boolean remote) {
+        chatAdapter.addMessage("❌ Disconnected: " + reason);
+    }
+
+    @Override
+    public void onWebSocketError(Exception ex) {
+        chatAdapter.addMessage("⚠️ Error: " + ex.getMessage());
+    }
+
+    // --------------------------------------------------------------------
+    // LobbyState
+    // --------------------------------------------------------------------
+    private void handleLobbyState(JSONObject msg) {
+        try {
+            JSONArray arr = msg.getJSONArray("members");
+
+            lobbyMembers.clear();
+            isAdmin = false;
+            isCurrentUserReady = false;
+
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject m = arr.getJSONObject(i);
+                String uname = m.optString("username");
+                boolean ready = m.optBoolean("ready");
+                boolean admin = m.optBoolean("admin");
+
+                lobbyMembers.add(new LobbyMemberUi(uname, ready, admin));
+
+                if (uname.equals(username)) {
+                    isAdmin = admin;
+                    isCurrentUserReady = ready;
                 }
-        );
+            }
 
-        VolleySingleton.getInstance(this).add(req);
+            updateActiveUserList();
+
+            // Update button states
+            readyBtn.setText(isCurrentUserReady ? "Unready" : "Ready");
+
+            startBtn.setEnabled(isAdmin);
+            startBtn.setAlpha(isAdmin ? 1f : 0.5f);
+
+        } catch (JSONException e) {
+            Log.e(TAG, "Failed to parse LOBBY_STATE", e);
+        }
     }
 
-    /**
-     * Refreshes the list of active users displayed in the lobby UI.
-     */
     private void updateActiveUserList() {
         LinearLayout usersList = findViewById(R.id.users_list);
         usersList.removeAllViews();
 
         LayoutInflater inflater = LayoutInflater.from(this);
 
-        for (String name : activeUsers) {
-            View userView = inflater.inflate(R.layout.item_lobby_user, usersList, false);
+        for (LobbyMemberUi m : lobbyMembers) {
+            View row = inflater.inflate(R.layout.item_lobby_user, usersList, false);
 
-            TextView nameView = userView.findViewById(R.id.user_name);
-            TextView iconView = userView.findViewById(R.id.user_icon);
+            TextView nameView = row.findViewById(R.id.user_name);
+            TextView iconView = row.findViewById(R.id.user_icon);
 
-            nameView.setText(name);
-            iconView.setText(name.substring(0, 1).toUpperCase());
+            String label = m.username;
+            if (m.admin) label += " (Admin)";
+            label += m.ready ? " ✓" : " ✗";
 
-            usersList.addView(userView);
+            nameView.setText(label);
+            iconView.setText(m.username.substring(0,1).toUpperCase());
+
+            usersList.addView(row);
         }
-    }
-
-    // ---------------- WebSocket callbacks ----------------
-
-    /**
-     * Called when the WebSocket successfully connects.
-     *
-     * @param handshakedata connection handshake data
-     */
-    @Override
-    public void onWebSocketOpen(ServerHandshake handshakedata) {
-        runOnUiThread(() -> chatAdapter.addMessage("✅ Connected to chat"));
-    }
-
-    /**
-     * Called when a chat message is received from the WebSocket.
-     *
-     * @param message text message from server
-     */
-    @Override
-    public void onWebSocketMessage(String message) {
-        runOnUiThread(() -> {
-            chatAdapter.addMessage(message);
-            chatRecycler.scrollToPosition(chatAdapter.getItemCount() - 1);
-        });
-    }
-
-    /**
-     * Called when the WebSocket connection closes.
-     *
-     * @param code closure status code
-     * @param reason reason for closing
-     * @param remote whether closed by server
-     */
-    @Override
-    public void onWebSocketClose(int code, String reason, boolean remote) {
-        runOnUiThread(() -> chatAdapter.addMessage("❌ Disconnected: " + reason));
-    }
-
-    /**
-     * Called when there is a WebSocket error.
-     *
-     * @param ex exception thrown during WebSocket operations
-     */
-    @Override
-    public void onWebSocketError(Exception ex) {
-        Log.e(TAG, "WebSocket Error", ex);
-        runOnUiThread(() -> chatAdapter.addMessage("⚠️ Error: " + ex.getMessage()));
-    }
-
-    /**
-     * Ensures WebSocket is cleanly closed when the activity is destroyed.
-     */
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        WebSocketManager.getInstance().disconnectWebSocket();
-        WebSocketManager.getInstance().removeWebSocketListener();
     }
 }

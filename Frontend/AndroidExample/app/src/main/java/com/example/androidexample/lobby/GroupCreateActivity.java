@@ -28,18 +28,22 @@ import java.util.List;
 
 public class GroupCreateActivity extends AppCompatActivity {
 
+    private static final String TAG = "GroupCreate";
+
     private androidx.recyclerview.widget.RecyclerView rvFriends;
     private GroupSelectAdapter adapter;
     private Button startMatchBtn, joinGroupBtn, backBtn;
 
     private long currentUserId;
     private List<FriendRow> allFriends = new ArrayList<>();
-    private List<Long> selectedFriendIds = new ArrayList<>();
+    private final List<Long> selectedFriendIds = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_group_create);
+
+        Log.d(TAG, "onCreate called");
 
         rvFriends = findViewById(R.id.rvFriendsSelect);
         startMatchBtn = findViewById(R.id.start_match_btn);
@@ -57,27 +61,57 @@ public class GroupCreateActivity extends AppCompatActivity {
                 getSharedPreferences("UserPrefs", MODE_PRIVATE)
                         .getString("USER_ID", "1")
         );
+        Log.d(TAG, "Loaded currentUserId = " + currentUserId);
 
         fetchFriends();
 
-        startMatchBtn.setOnClickListener(v -> startSession());
-        joinGroupBtn.setOnClickListener(v -> showJoinGroupDialog());
-        backBtn.setOnClickListener(v -> finish());
+        startMatchBtn.setOnClickListener(v -> {
+            Log.d(TAG, "Start Group Match button clicked");
+            Toast.makeText(this, "Start group match clicked", Toast.LENGTH_SHORT).show();
+            startSession();
+        });
+
+        joinGroupBtn.setOnClickListener(v -> {
+            Log.d(TAG, "Join Existing Group button clicked");
+            Toast.makeText(this, "Join existing group clicked", Toast.LENGTH_SHORT).show();
+            showJoinGroupDialog();
+        });
+
+        backBtn.setOnClickListener(v -> {
+            Log.d(TAG, "Back button clicked");
+            finish();
+        });
     }
 
     /** Fetch friends using /api/users/friends/{id} */
     private void fetchFriends() {
         String url = ApiConfig.GET_FRIENDS_BY_USER + currentUserId;
+        Log.d(TAG, "fetchFriends -> " + url);
+
         JsonArrayRequest req = new JsonArrayRequest(
                 Request.Method.GET,
                 url,
                 null,
                 resp -> {
+                    Log.d(TAG, "fetchFriends success, length=" + resp.length());
                     List<FriendRow> friends = parseFriendRows(resp, currentUserId);
+                    Log.d(TAG, "Parsed " + friends.size() + " friends");
                     adapter.setItems(friends);
+
+                    if (friends.isEmpty()) {
+                        Toast.makeText(this,
+                                "No friends found. You must add friends first.",
+                                Toast.LENGTH_LONG).show();
+                    }
                 },
                 err -> {
-                    err.printStackTrace();
+                    Log.e(TAG, "fetchFriends error", err);
+                    if (err.networkResponse != null) {
+                        Log.e(TAG, "Code: " + err.networkResponse.statusCode);
+                        Log.e(TAG, "Body: " + new String(err.networkResponse.data));
+                    } else {
+                        Log.e(TAG, "No network response (server unreachable)");
+                    }
                     Toast.makeText(this, "Failed to load friends", Toast.LENGTH_SHORT).show();
                 }
         );
@@ -96,7 +130,7 @@ public class GroupCreateActivity extends AppCompatActivity {
                 String name = u.optString("name", "");
                 out.add(new FriendRow(0, uid, name));
             } catch (Exception e) {
-                e.printStackTrace();
+                Log.e(TAG, "parseFriendRows error", e);
             }
         }
         allFriends = out;
@@ -105,15 +139,19 @@ public class GroupCreateActivity extends AppCompatActivity {
 
     private void toggleSelection(FriendRow friend) {
         if (selectedFriendIds.contains(friend.userId)) {
+            Log.d(TAG, "Unselecting friend id=" + friend.userId);
             selectedFriendIds.remove(friend.userId);
         } else {
+            Log.d(TAG, "Selecting friend id=" + friend.userId);
             selectedFriendIds.add(friend.userId);
         }
+        Log.d(TAG, "Currently selected IDs: " + selectedFriendIds);
     }
 
     /** Starts or reuses a group session */
     private void startSession() {
         if (selectedFriendIds.isEmpty()) {
+            Log.d(TAG, "startSession: no friends selected");
             Toast.makeText(this, "Select at least one friend!", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -121,10 +159,11 @@ public class GroupCreateActivity extends AppCompatActivity {
         if (!selectedFriendIds.contains(currentUserId)) {
             selectedFriendIds.add(currentUserId);
         }
+        Log.d(TAG, "startSession with IDs: " + selectedFriendIds);
 
         // Use the all-friendships endpoint
         String url = ApiConfig.GET_ALL_FRIENDSHIPS + currentUserId;
-        Log.d("startSession", "Fetching all friendships from: " + url);
+        Log.d(TAG, "Fetching all friendships from: " + url);
 
         JsonArrayRequest getGroupsReq = new JsonArrayRequest(
                 Request.Method.GET,
@@ -135,27 +174,33 @@ public class GroupCreateActivity extends AppCompatActivity {
                         Log.d("FETCH_GROUPS", "Response length: " + response.length());
                         Log.d("FETCH_GROUPS", "Raw JSON: " + response.toString(2));
                     } catch (Exception e) {
-                        e.printStackTrace();
+                        Log.e("FETCH_GROUPS", "Error logging response", e);
                     }
 
                     long existingGroupId = findExistingGroup(response, selectedFriendIds);
                     if (existingGroupId != -1) {
-                        Toast.makeText(this, "Using existing group ID " + existingGroupId, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this,
+                                "Using existing group ID " + existingGroupId,
+                                Toast.LENGTH_SHORT).show();
                         openLobby(existingGroupId);
                     } else {
-                        Toast.makeText(this, "No existing group found — creating new one", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this,
+                                "No existing group found — creating new one",
+                                Toast.LENGTH_SHORT).show();
                         createNewGroup(selectedFriendIds);
                     }
                 },
                 error -> {
-                    error.printStackTrace();
+                    Log.e("FETCH_GROUPS", "Error fetching groups", error);
                     if (error.networkResponse != null) {
                         Log.e("FETCH_GROUPS", "Code: " + error.networkResponse.statusCode);
                         Log.e("FETCH_GROUPS", "Body: " + new String(error.networkResponse.data));
                     } else {
                         Log.e("FETCH_GROUPS", "No network response (server unreachable)");
                     }
-                    Toast.makeText(this, "Failed to fetch existing groups", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this,
+                            "Failed to fetch existing groups",
+                            Toast.LENGTH_SHORT).show();
                 }
         );
 
@@ -170,9 +215,7 @@ public class GroupCreateActivity extends AppCompatActivity {
                 long groupId = groupObj.optLong("id", -1);
                 JSONArray usersArray = groupObj.optJSONArray("users");
 
-                // Treat anything with 2 or more members as a group (should be a temporary fix)
                 if (usersArray == null || usersArray.length() < selectedIds.size()) continue;
-
 
                 List<Long> groupMemberIds = new ArrayList<>();
                 for (int j = 0; j < usersArray.length(); j++) {
@@ -191,8 +234,7 @@ public class GroupCreateActivity extends AppCompatActivity {
                 }
             }
         } catch (Exception e) {
-            Log.e("GROUP_CHECK", "Error parsing groups: " + e.getMessage());
-            e.printStackTrace();
+            Log.e("GROUP_CHECK", "Error parsing groups: " + e.getMessage(), e);
         }
 
         Log.d("GROUP_CHECK", "❌ No matching group found");
@@ -208,12 +250,13 @@ public class GroupCreateActivity extends AppCompatActivity {
                 usersArray.put(userObj);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.e(TAG, "Error building usersArray", e);
             Toast.makeText(this, "Error creating request body", Toast.LENGTH_SHORT).show();
             return;
         }
 
         String url = ApiConfig.CREATE_FRIEND;
+        Log.d(TAG, "createNewGroup -> " + url + ", body=" + usersArray);
 
         JsonObjectRequest createReq = new JsonObjectRequest(
                 Request.Method.POST,
@@ -221,19 +264,27 @@ public class GroupCreateActivity extends AppCompatActivity {
                 null,
                 resp -> {
                     long friendshipId = resp.optLong("id", -1);
-                    Toast.makeText(this, "New group created (ID " + friendshipId + ")", Toast.LENGTH_SHORT).show();
+                    Log.d("CREATE_GROUP", "Success, new group id=" + friendshipId
+                            + " response=" + resp.toString());
+                    Toast.makeText(this,
+                            "New group created (ID " + friendshipId + ")",
+                            Toast.LENGTH_SHORT).show();
                     openLobby(friendshipId);
                 },
                 err -> {
-                    err.printStackTrace();
-                    Toast.makeText(this, "Failed to create group", Toast.LENGTH_LONG).show();
-                    if (err.networkResponse != null)
-                        Log.e("CREATE_GROUP", "Error: " + new String(err.networkResponse.data));
+                    Log.e("CREATE_GROUP", "Failed to create group", err);
+                    Toast.makeText(this,
+                            "Failed to create group",
+                            Toast.LENGTH_LONG).show();
+                    if (err.networkResponse != null) {
+                        Log.e("CREATE_GROUP", "Body: " + new String(err.networkResponse.data));
+                    }
                 }
         ) {
             @Override
             public byte[] getBody() {
-                return usersArray.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                return usersArray.toString()
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8);
             }
 
             @Override
@@ -248,6 +299,8 @@ public class GroupCreateActivity extends AppCompatActivity {
     /** Opens lobby screen */
     private void openLobby(long friendshipId) {
         ArrayList<Long> memberList = new ArrayList<>(selectedFriendIds);
+        Log.d(TAG, "Opening LobbyActivity with friendshipId=" + friendshipId
+                + " members=" + memberList);
 
         Intent intent = new Intent(GroupCreateActivity.this, LobbyActivity.class);
         intent.putExtra("groupMemberIds", memberList);
@@ -272,8 +325,12 @@ public class GroupCreateActivity extends AppCompatActivity {
                 .setView(input)
                 .setPositiveButton("Join", (dialog, which) -> {
                     String groupIdStr = input.getText().toString().trim();
+                    Log.d(TAG, "Join dialog -> entered code: " + groupIdStr);
+
                     if (groupIdStr.isEmpty()) {
-                        Toast.makeText(this, "Please enter a group code", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this,
+                                "Please enter a group code",
+                                Toast.LENGTH_SHORT).show();
                         return;
                     }
 
@@ -281,14 +338,20 @@ public class GroupCreateActivity extends AppCompatActivity {
                         long groupId = Long.parseLong(groupIdStr);
                         joinExistingGroup(groupId);
                     } catch (NumberFormatException e) {
-                        Toast.makeText(this, "Invalid group code", Toast.LENGTH_SHORT).show();
+                        Log.e(TAG, "Invalid group code: " + groupIdStr, e);
+                        Toast.makeText(this,
+                                "Invalid group code",
+                                Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("Cancel", (d, w) -> {
+                    Log.d(TAG, "Join dialog cancelled");
+                })
                 .show();
     }
 
     private void joinExistingGroup(long groupId) {
+        Log.d(TAG, "joinExistingGroup -> " + groupId);
         Intent intent = new Intent(this, LobbyActivity.class);
         intent.putExtra("friendshipId", groupId);
         startActivity(intent);
