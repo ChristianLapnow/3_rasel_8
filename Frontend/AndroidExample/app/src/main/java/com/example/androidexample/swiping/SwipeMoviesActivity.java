@@ -1,5 +1,7 @@
 package com.example.androidexample.swiping;
 
+import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.GestureDetector;
@@ -19,16 +21,16 @@ import com.android.volley.Request;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
-import com.example.androidexample.movie.Movie;
 import com.example.androidexample.R;
+import com.example.androidexample.movie.Movie;
 import com.example.androidexample.network.ApiConfig;
 import com.example.androidexample.network.VolleySingleton;
 import com.example.androidexample.network.WebSocketListener;
 import com.example.androidexample.network.WebSocketManager;
 
+import org.java_websocket.handshake.ServerHandshake;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.java_websocket.handshake.ServerHandshake;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -51,12 +53,13 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
     private GestureDetectorCompat gestureDetector;
 
     // Data
-    private List<Movie> movies = new ArrayList<>();
+    private final List<Movie> movies = new ArrayList<>();
     private int currentIndex = 0;
 
     private long currentUserId;
-    private long currentSessionId = -1; // Assigned after session start
-    private long currentFriendshipId = 1; // TEMP – can make dynamic later
+    private String currentUsername;
+    private String currentSessionId = null;     // UUID from backend
+    private long currentFriendshipId = -1;      // Lobby / group id
 
     private final List<Movie> likedMovies = new ArrayList<>();
     private final List<Movie> dislikedMovies = new ArrayList<>();
@@ -67,42 +70,55 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         setContentView(R.layout.activity_swipe_movies);
 
         // Find views
-        titleText = findViewById(R.id.movie_title);
+        titleText       = findViewById(R.id.movie_title);
         descriptionText = findViewById(R.id.movie_description);
-        genreText = findViewById(R.id.movie_genre);
-        likeBtn = findViewById(R.id.like_btn);
-        dislikeBtn = findViewById(R.id.dislike_btn);
-        movieCard = findViewById(R.id.movie_card);
-        labelLike = findViewById(R.id.label_like);
-        labelNope = findViewById(R.id.label_nope);
+        genreText       = findViewById(R.id.movie_genre);
+        likeBtn         = findViewById(R.id.like_btn);
+        dislikeBtn      = findViewById(R.id.dislike_btn);
+        movieCard       = findViewById(R.id.movie_card);
+        labelLike       = findViewById(R.id.label_like);
+        labelNope       = findViewById(R.id.label_nope);
 
         // Load animations
-        cardPopInAnim = AnimationUtils.loadAnimation(this, R.anim.card_pop_in);
-        cardFloatAnim = AnimationUtils.loadAnimation(this, R.anim.card_float);
-        likePulseAnim = AnimationUtils.loadAnimation(this, R.anim.like_button_pulse);
+        cardPopInAnim    = AnimationUtils.loadAnimation(this, R.anim.card_pop_in);
+        cardFloatAnim    = AnimationUtils.loadAnimation(this, R.anim.card_float);
+        likePulseAnim    = AnimationUtils.loadAnimation(this, R.anim.like_button_pulse);
         dislikeShakeAnim = AnimationUtils.loadAnimation(this, R.anim.dislike_button_shake);
 
-        // Start idle float on the card
+        // Idle float
         if (movieCard != null) {
             movieCard.startAnimation(cardFloatAnim);
         }
 
-        // ✅ Load user ID
-        currentUserId = Long.parseLong(
-                getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                        .getString("USER_ID", "1")
-        );
+        // Load user info
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        currentUserId = Long.parseLong(prefs.getString("USER_ID", "1"));
+        currentUsername = prefs.getString("USERNAME", "Unknown");
 
-        Log.d(TAG, "Logged in as userId=" + currentUserId);
-        Toast.makeText(this, "🎬 Logged in as user " + currentUserId, Toast.LENGTH_SHORT).show();
+        Log.d(TAG, "Logged in as username=" + currentUsername + " userId=" + currentUserId);
 
-        // ✅ Start new session before connecting WebSocket
-        startSwipeSession(currentFriendshipId);
+        // Read extras from LobbyActivity
+        currentSessionId = getIntent().getStringExtra("SWIPE_SESSION_ID");
+        currentFriendshipId = getIntent().getLongExtra("FRIENDSHIP_ID", -1);
 
-        // ✅ Fetch movie list
+        Log.d(TAG, "Swipe launched with SWIPE_SESSION_ID=" + currentSessionId +
+                " friendshipId=" + currentFriendshipId);
+
+        // Decide how to get a session:
+        //  - If lobby already gave us swipeSessionId, use it directly.
+        //  - Otherwise, fall back to POST /swipe/start/{friendshipId}
+        if (currentSessionId != null && !currentSessionId.isEmpty()) {
+            connectWebSocket();   // ✅ Use existing session from lobby START
+        } else if (currentFriendshipId != -1) {
+            startSwipeSession(currentFriendshipId);  // Fallback path
+        } else {
+            Toast.makeText(this, "Missing swipe session info", Toast.LENGTH_LONG).show();
+        }
+
+        // Fetch movies
         fetchMoviesFromBackend();
 
-        // Buttons trigger swipe animations (which then call handleLike/handleDislike)
+        // Buttons
         likeBtn.setOnClickListener(v -> {
             v.startAnimation(likePulseAnim);
             swipeRight();
@@ -113,7 +129,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
             swipeLeft();
         });
 
-        // Gesture detector for flings on the card
+        // Gesture detector for flings on card
         gestureDetector = new GestureDetectorCompat(this,
                 new GestureDetector.SimpleOnGestureListener() {
                     private static final int SWIPE_THRESHOLD = 100;
@@ -137,9 +153,9 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
                                 && Math.abs(velocityX) > SWIPE_VELOCITY_THRESHOLD) {
 
                             if (diffX > 0) {
-                                swipeRight(); // 👉 like
+                                swipeRight();
                             } else {
-                                swipeLeft();  // 👈 dislike
+                                swipeLeft();
                             }
                             return true;
                         }
@@ -152,7 +168,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         }
     }
 
-    // 🔁 Swipe helpers – they animate then call your existing logic
+    // 🔁 Swipe helpers
 
     private void swipeRight() {
         if (movies.isEmpty() || currentIndex >= movies.size()) return;
@@ -198,12 +214,12 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
                     if (labelLike != null) labelLike.setAlpha(0f);
                     if (labelNope != null) labelNope.setAlpha(0f);
 
-                    endAction.run();  // like/dislike logic
+                    endAction.run();
                 })
                 .start();
     }
 
-    // ✅ Start swipe session
+    // ✅ Start swipe session (fallback if lobby didn't give us one)
     private void startSwipeSession(long friendshipId) {
         String url = ApiConfig.BASE_URL + "swipe/start/" + friendshipId;
         Log.d(TAG, "🎬 Starting swipe session: " + url);
@@ -213,10 +229,10 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
                 url,
                 null,
                 response -> {
-                    currentSessionId = response.optLong("id", -1);
+                    currentSessionId = response.optString("id", null);
                     Log.d(TAG, "✅ Swipe session started: ID=" + currentSessionId);
 
-                    if (currentSessionId != -1) {
+                    if (currentSessionId != null) {
                         connectWebSocket();
                     } else {
                         Log.e(TAG, "❌ No session ID returned from backend");
@@ -233,7 +249,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
 
     // ✅ Finish swipe session
     private void finishSwipeSession() {
-        if (currentSessionId == -1) {
+        if (currentSessionId == null) {
             Log.w(TAG, "⚠️ No active swipe session to finish.");
             return;
         }
@@ -247,11 +263,9 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
                 response -> Log.d(TAG, "✅ Swipe session finished successfully: " + response),
                 error -> {
                     Log.e(TAG, "❌ Failed to finish swipe session", error);
-                    if (error.networkResponse != null) {
+                    if (error.networkResponse != null && error.networkResponse.data != null) {
                         Log.e(TAG, "Error code: " + error.networkResponse.statusCode);
-                        if (error.networkResponse.data != null) {
-                            Log.e(TAG, "Error body: " + new String(error.networkResponse.data));
-                        }
+                        Log.e(TAG, "Error body: " + new String(error.networkResponse.data));
                     }
                 }
         );
@@ -259,8 +273,13 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
 
-    // ✅ Connect WebSocket
+    // ✅ Connect WebSocket using SWIPE_SESSION_ID + USERNAME
     private void connectWebSocket() {
+        if (currentSessionId == null) {
+            Log.e(TAG, "connectWebSocket called with null sessionId");
+            return;
+        }
+
         WebSocketManager manager = WebSocketManager.getInstance();
         manager.setWebSocketListener(this);
 
@@ -274,13 +293,15 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
                     .split(":")[0];
         }
 
-        String socketUrl = "ws://" + baseHost + ":8080/swipe/" + currentSessionId + "/" + currentUserId;
-        Log.d(TAG, "🌐 Connecting to WebSocket: " + socketUrl);
+        // 🔑 This MUST be {swipeSessionId}/{username} per backend spec
+        String encodedUsername = Uri.encode(currentUsername);
+        String socketUrl = "ws://" + baseHost + ":8080/swipe/" + currentSessionId + "/" + encodedUsername;
 
+        Log.d(TAG, "🌐 Connecting to WebSocket: " + socketUrl);
         manager.connectWebSocket(socketUrl);
     }
 
-    // ✅ Handle Like (unchanged logic)
+    // ✅ Handle Like
     private void handleLike() {
         if (movies.isEmpty() || currentIndex >= movies.size()) return;
         Movie current = movies.get(currentIndex);
@@ -307,7 +328,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         nextMovie();
     }
 
-    // ✅ Persist liked movie
+    // ✅ Persist liked movie via HTTP
     private void persistLikedMovie(long userId, long movieId) {
         String url = ApiConfig.ADD_LIKED_MOVIE + userId + "/add/" + movieId;
         Log.d(TAG, "📡 Saving liked movie: " + url);
@@ -318,7 +339,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
                 null,
                 response -> Log.d(TAG, "✅ Saved liked movie " + movieId + ": " + response),
                 error -> {
-                    String msg = (error.networkResponse != null)
+                    String msg = (error.networkResponse != null && error.networkResponse.data != null)
                             ? "Error " + error.networkResponse.statusCode + ": " + new String(error.networkResponse.data)
                             : "Network error: " + error.toString();
                     Log.e(TAG, "❌ Failed to save liked movie: " + msg);
@@ -414,6 +435,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
     }
 
     // ✅ WebSocketListener implementation
+
     @Override
     public void onWebSocketOpen(ServerHandshake handshakedata) {
         Log.d(TAG, "✅ WebSocket connected");
@@ -433,7 +455,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
 
     @Override
     public void onWebSocketClose(int code, String reason, boolean remote) {
-        Log.w(TAG, "⚠️ WebSocket closed: " + reason);
+        Log.w(TAG, "⚠️ WebSocket closed: code=" + code + " reason=" + reason + " remote=" + remote);
     }
 
     @Override

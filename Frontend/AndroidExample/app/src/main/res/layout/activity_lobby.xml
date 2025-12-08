@@ -41,7 +41,6 @@
         android:gravity="center"
         android:background="@drawable/tab_background">
 
-
         <Button
             android:id="@+id/btn_users"
             android:layout_width="0dp"
@@ -134,6 +133,14 @@
     </FrameLayout>
 
     <!-- Bottom buttons -->
+
+    <!-- ✅ NEW: Ready / Unready button -->
+    <Button
+        android:id="@+id/ready_btn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Ready"
+        android:layout_marginTop="8dp" />
 
     <Button
         android:id="@+id/start_btn"

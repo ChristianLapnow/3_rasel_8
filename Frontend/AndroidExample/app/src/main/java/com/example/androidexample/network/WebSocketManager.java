@@ -1,5 +1,6 @@
 package com.example.androidexample.network;
 
+import android.app.Activity;
 import android.util.Log;
 
 import org.java_websocket.client.WebSocketClient;
@@ -181,6 +182,15 @@ public class WebSocketManager {
             super(serverUri);
         }
 
+        private void runOnUiIfPossible(Runnable r) {
+            if (webSocketListener instanceof Activity) {
+                Activity act = (Activity) webSocketListener;
+                act.runOnUiThread(r);
+            } else {
+                r.run();
+            }
+        }
+
         /**
          * Called when the WebSocket connection is successfully opened and a handshake
          * with the server has been completed. This method is invoked to handle the event
@@ -192,8 +202,9 @@ public class WebSocketManager {
         @Override
         public void onOpen(ServerHandshake handshakedata) {
             Log.d("ChatWS", "✅ WebSocket connected to: " + getURI());
-            if (webSocketListener != null)
-                webSocketListener.onWebSocketOpen(handshakedata);
+            if (webSocketListener != null) {
+                runOnUiIfPossible(() -> webSocketListener.onWebSocketOpen(handshakedata));
+            }
         }
 
         /**
@@ -206,8 +217,9 @@ public class WebSocketManager {
         @Override
         public void onMessage(String message) {
             Log.d("ChatWS", "💬 Message received: " + message);
-            if (webSocketListener != null)
-                webSocketListener.onWebSocketMessage(message);
+            if (webSocketListener != null) {
+                runOnUiIfPossible(() -> webSocketListener.onWebSocketMessage(message));
+            }
         }
 
         /**
@@ -224,8 +236,9 @@ public class WebSocketManager {
         @Override
         public void onClose(int code, String reason, boolean remote) {
             Log.d("ChatWS", "❌ WebSocket closed. Code=" + code + " Reason=" + reason + " Remote=" + remote);
-            if (webSocketListener != null)
-                webSocketListener.onWebSocketClose(code, reason, remote);
+            if (webSocketListener != null) {
+                runOnUiIfPossible(() -> webSocketListener.onWebSocketClose(code, reason, remote));
+            }
         }
 
         /**
@@ -238,8 +251,9 @@ public class WebSocketManager {
         @Override
         public void onError(Exception ex) {
             Log.e("ChatWS", "⚠️ WebSocket error", ex);
-            if (webSocketListener != null)
-                webSocketListener.onWebSocketError(ex);
+            if (webSocketListener != null) {
+                runOnUiIfPossible(() -> webSocketListener.onWebSocketError(ex));
+            }
         }
     }
 }

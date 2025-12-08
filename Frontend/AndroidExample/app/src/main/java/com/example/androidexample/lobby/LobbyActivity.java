@@ -20,6 +20,7 @@ import android.widget.Toast;
 import com.example.androidexample.R;
 import com.example.androidexample.network.WebSocketListener;
 import com.example.androidexample.network.WebSocketManager;
+import com.example.androidexample.swiping.SwipeMoviesActivity;
 
 import org.java_websocket.handshake.ServerHandshake;
 import org.json.JSONArray;
@@ -42,8 +43,6 @@ import java.util.List;
  *      READY, UNREADY, START, LEAVE
  *  - JSON responses:
  *      LOBBY_STATE, START, ERROR
- *
- * FULLY instrumented with logs + UI echoes.
  */
 public class LobbyActivity extends AppCompatActivity implements WebSocketListener {
 
@@ -93,7 +92,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         btnChat    = findViewById(R.id.btn_chat);
         startBtn   = findViewById(R.id.start_btn);
         leaveBtn   = findViewById(R.id.leave_btn);
-        readyBtn   = findViewById(R.id.ready_btn); // add this in your XML
+        readyBtn   = findViewById(R.id.ready_btn); // ✅ FIX: separate Ready button
         usersView  = findViewById(R.id.users_view);
         chatView   = findViewById(R.id.chat_view);
         groupCode  = findViewById(R.id.lobby_group_code);
@@ -168,7 +167,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             finish();
         });
 
-        // Send debug line (optional)
+        // Chat debug send (local only)
         sendBtn.setOnClickListener(v -> {
             String t = chatInput.getText().toString().trim();
             if (!t.isEmpty()) {
@@ -232,12 +231,12 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
                     handleLobbyState(msg);
                     break;
 
-                case "START":
+                case "START": {
                     String sid = msg.optString("swipeSessionId", null);
-                    Toast.makeText(this,
-                            "Backend START — sessionId: " + sid,
-                            Toast.LENGTH_SHORT).show();
+                    Log.d(TAG, "START from backend, swipeSessionId=" + sid);
+                    goToSwipeScreen(sid);
                     break;
+                }
 
                 case "ERROR":
                     Toast.makeText(this, msg.optString("error"), Toast.LENGTH_LONG).show();
@@ -263,6 +262,16 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
     // --------------------------------------------------------------------
     private void handleLobbyState(JSONObject msg) {
         try {
+            // If backend already put a swipeSessionId in state, auto-go to swipe
+            String swipeSessionId = msg.optString("swipeSessionId", null);
+            if (swipeSessionId != null
+                    && !swipeSessionId.isEmpty()
+                    && !"null".equalsIgnoreCase(swipeSessionId)) {
+                Log.d(TAG, "LOBBY_STATE shows active swipeSessionId=" + swipeSessionId + " -> going to swipe");
+                goToSwipeScreen(swipeSessionId);
+                return;
+            }
+
             JSONArray arr = msg.getJSONArray("members");
 
             lobbyMembers.clear();
@@ -313,9 +322,33 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             label += m.ready ? " ✓" : " ✗";
 
             nameView.setText(label);
-            iconView.setText(m.username.substring(0,1).toUpperCase());
+            iconView.setText(m.username.substring(0, 1).toUpperCase());
 
             usersList.addView(row);
         }
+    }
+
+    // --------------------------------------------------------------------
+    // Navigation to swipe screen
+    // --------------------------------------------------------------------
+    private void goToSwipeScreen(String swipeSessionId) {
+        if (swipeSessionId == null
+                || swipeSessionId.isEmpty()
+                || "null".equalsIgnoreCase(swipeSessionId)) {
+            Toast.makeText(this, "Missing swipe session id from server", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Close lobby socket
+        WebSocketManager.getInstance().disconnectWebSocket();
+        WebSocketManager.getInstance().removeWebSocketListener();
+
+        Intent intent = new Intent(this, SwipeMoviesActivity.class);
+        intent.putExtra("SWIPE_SESSION_ID", swipeSessionId);
+        intent.putExtra("friendshipId", friendshipId);
+        startActivity(intent);
+
+        // Optional: don't come back to lobby on back press
+        finish();
     }
 }
