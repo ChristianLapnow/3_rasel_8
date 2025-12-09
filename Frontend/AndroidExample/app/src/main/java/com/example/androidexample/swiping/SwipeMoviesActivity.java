@@ -58,7 +58,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
 
     private long currentUserId;
     private String currentUsername;
-    private String currentSessionId = null;     // UUID from backend
+    private String currentSessionId = null;     // MUST be numeric SwipeSession.id
     private long currentFriendshipId = -1;      // Lobby / group id
 
     private final List<Movie> likedMovies = new ArrayList<>();
@@ -97,22 +97,21 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
 
         Log.d(TAG, "Logged in as username=" + currentUsername + " userId=" + currentUserId);
 
-        // Read extras from LobbyActivity
-        currentSessionId = getIntent().getStringExtra("SWIPE_SESSION_ID");
-        currentFriendshipId = getIntent().getLongExtra("FRIENDSHIP_ID", -1);
+        // We STILL read the lobby's swipeSessionId for logging,
+        // but we DO NOT use it for the WebSocket.
+        String lobbySwipeSessionId = getIntent().getStringExtra("SWIPE_SESSION_ID");
 
-        Log.d(TAG, "Swipe launched with SWIPE_SESSION_ID=" + currentSessionId +
+        // 🔥 FIX: use the correct key name from LobbyActivity ("friendshipId")
+        currentFriendshipId = getIntent().getLongExtra("friendshipId", -1);
+
+        Log.d(TAG, "Swipe launched with LOBBY_SWipeSessionId=" + lobbySwipeSessionId +
                 " friendshipId=" + currentFriendshipId);
 
-        // Decide how to get a session:
-        //  - If lobby already gave us swipeSessionId, use it directly.
-        //  - Otherwise, fall back to POST /swipe/start/{friendshipId}
-        if (currentSessionId != null && !currentSessionId.isEmpty()) {
-            connectWebSocket();   // ✅ Use existing session from lobby START
-        } else if (currentFriendshipId != -1) {
-            startSwipeSession(currentFriendshipId);  // Fallback path
+        // ALWAYS derive a real SwipeSession from friendshipId via REST.
+        if (currentFriendshipId != -1) {
+            startSwipeSession(currentFriendshipId);
         } else {
-            Toast.makeText(this, "Missing swipe session info", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Missing friendship id for swipe session", Toast.LENGTH_LONG).show();
         }
 
         // Fetch movies
@@ -219,24 +218,26 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
                 .start();
     }
 
-    // ✅ Start swipe session (fallback if lobby didn't give us one)
+    // ✅ Start swipe session from friendshipId (ALWAYS used, ignore lobby UUID)
     private void startSwipeSession(long friendshipId) {
         String url = ApiConfig.BASE_URL + "swipe/start/" + friendshipId;
-        Log.d(TAG, "🎬 Starting swipe session: " + url);
+        Log.d(TAG, "🎬 Starting swipe session via REST: " + url);
 
         JsonObjectRequest request = new JsonObjectRequest(
                 Request.Method.POST,
                 url,
                 null,
                 response -> {
-                    currentSessionId = response.optString("id", null);
+                    long id = response.optLong("id", -1L);
+                    if (id <= 0) {
+                        Log.e(TAG, "❌ Invalid session id from backend: " + response.toString());
+                        return;
+                    }
+
+                    currentSessionId = String.valueOf(id);  // numeric SwipeSession.id
                     Log.d(TAG, "✅ Swipe session started: ID=" + currentSessionId);
 
-                    if (currentSessionId != null) {
-                        connectWebSocket();
-                    } else {
-                        Log.e(TAG, "❌ No session ID returned from backend");
-                    }
+                    connectWebSocket();
                 },
                 error -> {
                     Log.e(TAG, "❌ Failed to start swipe session", error);
@@ -273,7 +274,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
 
-    // ✅ Connect WebSocket using SWIPE_SESSION_ID + USERNAME
+    // ✅ Connect WebSocket using numeric SwipeSession.id + numeric userId
     private void connectWebSocket() {
         if (currentSessionId == null) {
             Log.e(TAG, "connectWebSocket called with null sessionId");
@@ -293,9 +294,7 @@ public class SwipeMoviesActivity extends AppCompatActivity implements WebSocketL
                     .split(":")[0];
         }
 
-        // 🔑 This MUST be {swipeSessionId}/{username} per backend spec
-        String encodedUsername = Uri.encode(currentUsername);
-        String socketUrl = "ws://" + baseHost + ":8080/swipe/" + currentSessionId + "/" + encodedUsername;
+        String socketUrl = "ws://" + baseHost + ":8080/swipe/" + currentSessionId + "/" + currentUserId;
 
         Log.d(TAG, "🌐 Connecting to WebSocket: " + socketUrl);
         manager.connectWebSocket(socketUrl);

@@ -63,15 +63,36 @@ public class WebSocketManager {
      * Initiates a WebSocket connection to the specified server URL. This method
      * establishes a connection with the WebSocket server located at the given URL.
      *
+     * Used by:
+     *  - LobbyActivity for /lobby/{lobbyId}/{username}
+     *  - SwipeMoviesActivity for /swipe/{sessionId}/{userId}
+     *
      * @param serverUrl The URL of the WebSocket server to connect to.
      */
-    public void connectWebSocket(String serverUrl) {
+    public synchronized void connectWebSocket(String serverUrl) {
         try {
+            // 🔥 Make sure any existing primary socket is closed first
+            if (webSocketClient != null &&
+                    (webSocketClient.isOpen() || webSocketClient.isClosing())) {
+                Log.d("ChatWS", "Closing existing WebSocket before connecting to: " + serverUrl);
+                try {
+                    webSocketClient.close();
+                } catch (Exception e) {
+                    Log.e("ChatWS", "Error closing previous WebSocket", e);
+                }
+            }
+
             URI serverUri = URI.create(serverUrl);
+            Log.d("ChatWS", "Connecting WebSocket to: " + serverUrl);
+
             webSocketClient = new MyWebSocketClient(serverUri);
             webSocketClient.connect();
+
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.e("ChatWS", "Failed to connect WebSocket to: " + serverUrl, e);
+            if (webSocketListener != null) {
+                webSocketListener.onWebSocketError(e);
+            }
         }
     }
 
@@ -85,18 +106,33 @@ public class WebSocketManager {
     public void sendMessage(String message) {
         if (webSocketClient != null && webSocketClient.isOpen()) {
             webSocketClient.send(message);
+        } else {
+            Log.w("ChatWS", "sendMessage called but WebSocket is not open. Message=" + message);
         }
     }
 
     /**
      * Disconnects the WebSocket connection, terminating the communication with the
      * WebSocket server.
+     *
+     * Called when:
+     *  - Leaving LobbyActivity
+     *  - Navigating from lobby -> swipe
+     *  - Destroying SwipeMoviesActivity
      */
-    public void disconnectWebSocket() {
+    public synchronized void disconnectWebSocket() {
         if (webSocketClient != null) {
-            webSocketClient.close();
+            try {
+                Log.d("ChatWS", "Closing WebSocket: " + webSocketClient.getURI());
+                webSocketClient.close();
+            } catch (Exception e) {
+                Log.e("ChatWS", "Error closing WebSocket", e);
+            } finally {
+                webSocketClient = null;
+            }
         }
     }
+
 
     // ---------- Notification WebSocket Section -----------
     public void setNotificationListener(NotificationListener listener) {
@@ -169,7 +205,7 @@ public class WebSocketManager {
     }
 
 
-    // for chat websocket
+    // for lobby/swipe websocket (primary socket)
     /**
      * A private inner class that extends WebSocketClient and represents a WebSocket
      * client instance tailored for specific functionalities within the WebSocketManager.
@@ -193,11 +229,7 @@ public class WebSocketManager {
 
         /**
          * Called when the WebSocket connection is successfully opened and a handshake
-         * with the server has been completed. This method is invoked to handle the event
-         * when the WebSocket connection becomes ready for sending and receiving messages.
-         *
-         * @param handshakedata The ServerHandshake object containing details about the
-         *                      handshake with the server.
+         * with the server has been completed.
          */
         @Override
         public void onOpen(ServerHandshake handshakedata) {
@@ -208,11 +240,7 @@ public class WebSocketManager {
         }
 
         /**
-         * Called when a WebSocket message is received from the server. This method is
-         * invoked to handle incoming WebSocket messages and allows the application to
-         * process and respond to messages as needed.
-         *
-         * @param message The WebSocket message received from the server as a string.
+         * Called when a WebSocket message is received from the server.
          */
         @Override
         public void onMessage(String message) {
@@ -223,30 +251,19 @@ public class WebSocketManager {
         }
 
         /**
-         * Called when the WebSocket connection is closed, either due to a client request
-         * or a server-initiated close. This method is invoked to handle the WebSocket
-         * connection closure event and provides details about the closure, such as the
-         * closing code, reason, and whether it was initiated remotely.
-         *
-         * @param code   The WebSocket closing code indicating the reason for closure.
-         * @param reason A human-readable explanation for the WebSocket connection closure.
-         * @param remote A boolean flag indicating whether the closure was initiated remotely.
-         *               'true' if initiated remotely, 'false' if initiated by the client.
+         * Called when the WebSocket connection is closed.
          */
         @Override
         public void onClose(int code, String reason, boolean remote) {
-            Log.d("ChatWS", "❌ WebSocket closed. Code=" + code + " Reason=" + reason + " Remote=" + remote);
+            Log.d("ChatWS", "❌ WebSocket closed. Code=" + code +
+                    " Reason=" + reason + " Remote=" + remote);
             if (webSocketListener != null) {
                 runOnUiIfPossible(() -> webSocketListener.onWebSocketClose(code, reason, remote));
             }
         }
 
         /**
-         * Called when an error occurs during WebSocket communication. This method is
-         * invoked to handle WebSocket-related errors and allows the application to
-         * respond to and log error details.
-         *
-         * @param ex The Exception representing the WebSocket communication error.
+         * Called when an error occurs during WebSocket communication.
          */
         @Override
         public void onError(Exception ex) {

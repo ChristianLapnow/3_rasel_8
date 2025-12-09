@@ -22,11 +22,13 @@ import com.example.androidexample.network.WebSocketListener;
 import com.example.androidexample.network.WebSocketManager;
 import com.example.androidexample.swiping.SwipeMoviesActivity;
 
+import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,7 +36,8 @@ import java.util.List;
  * FINAL LOBBY IMPLEMENTATION — MATCHES BACKEND LOBBY SPEC
  *
  * Handles:
- *  - Connecting to /lobby/{lobbyId}/{username}
+ *  - Lobby WebSocket: /lobby/{lobbyId}/{username}
+ *  - Chat WebSocket:  /chat/{lobbyId}/{username}
  *  - Ready/Unready system
  *  - Admin hierarchy
  *  - Start button enabled only for admin
@@ -67,6 +70,9 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
     private boolean isAdmin = false;
     private boolean isCurrentUserReady = false;
 
+    // Separate chat WebSocket (plain-text chat)
+    private WebSocketClient chatSocket;
+
     private static class LobbyMemberUi {
         String username;
         boolean ready;
@@ -92,7 +98,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         btnChat    = findViewById(R.id.btn_chat);
         startBtn   = findViewById(R.id.start_btn);
         leaveBtn   = findViewById(R.id.leave_btn);
-        readyBtn   = findViewById(R.id.ready_btn); // ✅ FIX: separate Ready button
+        readyBtn   = findViewById(R.id.ready_btn);
         usersView  = findViewById(R.id.users_view);
         chatView   = findViewById(R.id.chat_view);
         groupCode  = findViewById(R.id.lobby_group_code);
@@ -129,17 +135,56 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         final String lobbyId = String.valueOf(friendshipId);
         groupCode.setText("Group Code: " + lobbyId);
 
-        // Connect to WebSocket
+        // ---------------- Lobby WebSocket (state, ready/start/leave) ----------------
         String wsUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/lobby/"
                 + Uri.encode(lobbyId) + "/" + Uri.encode(username);
 
         Log.d(TAG, "Connecting to Lobby WebSocket: " + wsUrl);
-        chatAdapter.addMessage("Connecting to lobby: " + wsUrl);
 
         WebSocketManager socketManager = WebSocketManager.getInstance();
+        // Close any previous primary socket (from other screens)
         socketManager.disconnectWebSocket();
         socketManager.setWebSocketListener(this);
         socketManager.connectWebSocket(wsUrl);
+
+        // ---------------- Chat WebSocket (plain-text chat) ----------------
+        String chatUrl = "ws://coms-3090-053.class.las.iastate.edu:8080/chat/"
+                + friendshipId + "/" + username;
+        Log.d(TAG, "Connecting to Chat WebSocket: " + chatUrl);
+
+        chatSocket = new WebSocketClient(URI.create(chatUrl)) {
+            @Override
+            public void onOpen(ServerHandshake handshakedata) {
+                Log.d(TAG, "Chat WebSocket opened");
+                runOnUiThread(() -> chatAdapter.addMessage("✅ Connected to chat"));
+            }
+
+            @Override
+            public void onMessage(String message) {
+                Log.d(TAG, "Chat message: " + message);
+                runOnUiThread(() -> {
+                    chatAdapter.addMessage(message);
+                    chatRecycler.scrollToPosition(chatAdapter.getItemCount() - 1);
+                });
+            }
+
+            @Override
+            public void onClose(int code, String reason, boolean remote) {
+                Log.d(TAG, "Chat WebSocket closed. code=" + code + ", reason=" + reason + ", remote=" + remote);
+                runOnUiThread(() ->
+                        chatAdapter.addMessage("❌ Chat disconnected (code " + code + "): " + reason));
+                chatSocket = null;
+            }
+
+            @Override
+            public void onError(Exception ex) {
+                Log.e(TAG, "Chat WebSocket error", ex);
+                runOnUiThread(() ->
+                        chatAdapter.addMessage("⚠️ Chat error: " + ex.getMessage()));
+            }
+        };
+
+        chatSocket.connect();
 
         // Ready button
         readyBtn.setOnClickListener(v -> {
@@ -159,20 +204,34 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             sendStart();
         });
 
-        // Leave button
+        // Leave button (user explicitly leaves lobby)
         leaveBtn.setOnClickListener(v -> {
             sendLeave();
+
+            // User is done with lobby entirely -> close primary WS
             WebSocketManager.getInstance().disconnectWebSocket();
             WebSocketManager.getInstance().removeWebSocketListener();
+
+            if (chatSocket != null) {
+                try {
+                    chatSocket.close();
+                } catch (Exception ignored) { }
+                chatSocket = null;
+            }
+
             finish();
         });
 
-        // Chat debug send (local only)
+        // Chat send
         sendBtn.setOnClickListener(v -> {
             String t = chatInput.getText().toString().trim();
-            if (!t.isEmpty()) {
-                chatAdapter.addMessage("⚠️ Debug message: " + t);
+            if (t.isEmpty()) return;
+
+            if (chatSocket != null && chatSocket.isOpen()) {
+                chatSocket.send(t);
                 chatInput.setText("");
+            } else {
+                Toast.makeText(this, "Chat not connected", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -180,12 +239,21 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        WebSocketManager.getInstance().disconnectWebSocket();
-        WebSocketManager.getInstance().removeWebSocketListener();
+
+        // 🚫 DO NOT touch WebSocketManager here.
+        // SwipeMoviesActivity owns the primary WebSocket once we navigate away.
+
+        // Just clean up chat socket
+        if (chatSocket != null) {
+            try {
+                chatSocket.close();
+            } catch (Exception ignored) { }
+            chatSocket = null;
+        }
     }
 
     // --------------------------------------------------------------------
-    // Sending commands
+    // Sending commands (lobby WebSocket)
     // --------------------------------------------------------------------
     private void sendLobbyCommand(String type) {
         try {
@@ -210,17 +278,16 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
     private void sendLeave()   { sendLobbyCommand("LEAVE"); }
 
     // --------------------------------------------------------------------
-    // WebSocketListener callbacks
+    // WebSocketListener callbacks (lobby WebSocket)
     // --------------------------------------------------------------------
     @Override
     public void onWebSocketOpen(ServerHandshake handshakedata) {
-        chatAdapter.addMessage("✅ Connected to lobby");
+        //chatAdapter.addMessage("✅ Connected to lobby");
     }
 
     @Override
     public void onWebSocketMessage(String message) {
         Log.d(TAG, "RECV: " + message);
-        chatAdapter.addMessage("⬅️ RECV: " + message);
 
         try {
             JSONObject msg = new JSONObject(message);
@@ -262,7 +329,6 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
     // --------------------------------------------------------------------
     private void handleLobbyState(JSONObject msg) {
         try {
-            // If backend already put a swipeSessionId in state, auto-go to swipe
             String swipeSessionId = msg.optString("swipeSessionId", null);
             if (swipeSessionId != null
                     && !swipeSessionId.isEmpty()
@@ -335,20 +401,30 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         if (swipeSessionId == null
                 || swipeSessionId.isEmpty()
                 || "null".equalsIgnoreCase(swipeSessionId)) {
-            Toast.makeText(this, "Missing swipe session id from server", Toast.LENGTH_SHORT).show();
-            return;
+            Log.w(TAG, "goToSwipeScreen called with NO valid swipeSessionId; proceeding using friendshipId only.");
+            swipeSessionId = null;
+        } else {
+            Log.d(TAG, "goToSwipeScreen with lobby-provided swipeSessionId=" + swipeSessionId);
         }
 
-        // Close lobby socket
+        // Close lobby socket (primary WS currently points at /lobby/...)
         WebSocketManager.getInstance().disconnectWebSocket();
         WebSocketManager.getInstance().removeWebSocketListener();
 
+        // Close chat socket as well
+        if (chatSocket != null) {
+            try {
+                chatSocket.close();
+            } catch (Exception ignored) { }
+            chatSocket = null;
+        }
+
         Intent intent = new Intent(this, SwipeMoviesActivity.class);
-        intent.putExtra("SWIPE_SESSION_ID", swipeSessionId);
-        intent.putExtra("friendshipId", friendshipId);
+        intent.putExtra("SWIPE_SESSION_ID", swipeSessionId); // for logging only
+        intent.putExtra("friendshipId", friendshipId);       // REAL driver for /swipe/start/{friendshipId}
         startActivity(intent);
 
-        // Optional: don't come back to lobby on back press
+        // Don’t keep lobby in the back stack
         finish();
     }
 }
