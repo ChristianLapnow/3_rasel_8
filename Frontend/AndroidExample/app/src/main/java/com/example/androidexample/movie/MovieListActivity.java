@@ -168,3 +168,4 @@ public class MovieListActivity extends AppCompatActivity {
         }
     }
 }
+
