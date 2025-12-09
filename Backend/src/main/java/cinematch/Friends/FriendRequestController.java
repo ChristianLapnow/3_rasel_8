@@ -46,7 +46,7 @@ public class FriendRequestController {
      * field in the request body to force the backend to create a new Friendship entity to
      */
     @PostMapping("/create")
-    FriendRequest createFriendRequest(@RequestBody FriendRequestCreation friendRequestCreation) {
+    public FriendRequest createFriendRequest(@RequestBody FriendRequestCreation friendRequestCreation) {
 
         int senderId = friendRequestCreation.getSenderId();
         int recipientId = friendRequestCreation.getRecipientId();
@@ -80,7 +80,7 @@ public class FriendRequestController {
      * Lists all of the pending FriendRequests recieved by the given user
      */
     @GetMapping("/recieved/{userId}")
-    List<FriendRequest> listFriendRequestsRecieved(@PathVariable int userId) {
+    public List<FriendRequest> listFriendRequestsRecieved(@PathVariable int userId) {
         User user = UserRepository.findById(userId);
         return user.getRecievedFriendRequests().stream().collect(Collectors.toList());
     }
@@ -89,7 +89,7 @@ public class FriendRequestController {
      * Lists all of the pending FriendRequests sent by the given user
      */
     @GetMapping("/sent/{userId}")
-    List<FriendRequest> listFriendRequestsSent(@PathVariable int userId) {
+    public List<FriendRequest> listFriendRequestsSent(@PathVariable int userId) {
         User user = UserRepository.findById(userId);
         return user.getSentFriendRequests().stream().collect(Collectors.toList());
     }
@@ -98,7 +98,7 @@ public class FriendRequestController {
      * Deletes the FriendRequest of the given id
      */
     @DeleteMapping("/delete/{friendRequestId}")
-    String deleteFriendRequest(@PathVariable long friendRequestId) {
+    public String deleteFriendRequest(@PathVariable long friendRequestId) {
         FriendRequestRepository.deleteById(friendRequestId);
         return success;
     }
