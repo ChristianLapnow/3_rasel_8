@@ -26,69 +26,69 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-<span class="nc" id="L29">public class GroupCreateActivity extends AppCompatActivity {</span>
+<span class="fc" id="L29">public class GroupCreateActivity extends AppCompatActivity {</span>
 
     private androidx.recyclerview.widget.RecyclerView rvFriends;
     private GroupSelectAdapter adapter;
     private Button startMatchBtn, joinGroupBtn, backBtn;
 
     private long currentUserId;
-<span class="nc" id="L36">    private List&lt;FriendRow&gt; allFriends = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L37">    private List&lt;Long&gt; selectedFriendIds = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L36">    private List&lt;FriendRow&gt; allFriends = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L37">    private List&lt;Long&gt; selectedFriendIds = new ArrayList&lt;&gt;();</span>
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-<span class="nc" id="L41">        super.onCreate(savedInstanceState);</span>
-<span class="nc" id="L42">        setContentView(R.layout.activity_group_create);</span>
+<span class="fc" id="L41">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L42">        setContentView(R.layout.activity_group_create);</span>
 
-<span class="nc" id="L44">        rvFriends = findViewById(R.id.rvFriendsSelect);</span>
-<span class="nc" id="L45">        startMatchBtn = findViewById(R.id.start_match_btn);</span>
-<span class="nc" id="L46">        joinGroupBtn = findViewById(R.id.join_group_btn);</span>
-<span class="nc" id="L47">        backBtn = findViewById(R.id.back_btn);</span>
+<span class="fc" id="L44">        rvFriends = findViewById(R.id.rvFriendsSelect);</span>
+<span class="fc" id="L45">        startMatchBtn = findViewById(R.id.start_match_btn);</span>
+<span class="fc" id="L46">        joinGroupBtn = findViewById(R.id.join_group_btn);</span>
+<span class="fc" id="L47">        backBtn = findViewById(R.id.back_btn);</span>
 
-<span class="nc" id="L49">        rvFriends.setLayoutManager(new LinearLayoutManager(this));</span>
-<span class="nc" id="L50">        rvFriends.setHasFixedSize(true);</span>
+<span class="fc" id="L49">        rvFriends.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="fc" id="L50">        rvFriends.setHasFixedSize(true);</span>
 
-<span class="nc" id="L52">        adapter = new GroupSelectAdapter(this::toggleSelection);</span>
-<span class="nc" id="L53">        rvFriends.setAdapter(adapter);</span>
+<span class="fc" id="L52">        adapter = new GroupSelectAdapter(this::toggleSelection);</span>
+<span class="fc" id="L53">        rvFriends.setAdapter(adapter);</span>
 
         // Load current user ID
-<span class="nc" id="L56">        currentUserId = Long.parseLong(</span>
-<span class="nc" id="L57">                getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE)</span>
-<span class="nc" id="L58">                        .getString(&quot;USER_ID&quot;, &quot;1&quot;)</span>
+<span class="fc" id="L56">        currentUserId = Long.parseLong(</span>
+<span class="fc" id="L57">                getSharedPreferences(&quot;UserPrefs&quot;, MODE_PRIVATE)</span>
+<span class="fc" id="L58">                        .getString(&quot;USER_ID&quot;, &quot;1&quot;)</span>
         );
 
-<span class="nc" id="L61">        fetchFriends();</span>
+<span class="fc" id="L61">        fetchFriends();</span>
 
-<span class="nc" id="L63">        startMatchBtn.setOnClickListener(v -&gt; startSession());</span>
-<span class="nc" id="L64">        joinGroupBtn.setOnClickListener(v -&gt; showJoinGroupDialog());</span>
-<span class="nc" id="L65">        backBtn.setOnClickListener(v -&gt; finish());</span>
-<span class="nc" id="L66">    }</span>
+<span class="pc" id="L63">        startMatchBtn.setOnClickListener(v -&gt; startSession());</span>
+<span class="pc" id="L64">        joinGroupBtn.setOnClickListener(v -&gt; showJoinGroupDialog());</span>
+<span class="pc" id="L65">        backBtn.setOnClickListener(v -&gt; finish());</span>
+<span class="fc" id="L66">    }</span>
 
     /** Fetch friends using /api/users/friends/{id} */
     private void fetchFriends() {
-<span class="nc" id="L70">        String url = ApiConfig.GET_FRIENDS_BY_USER + currentUserId;</span>
-<span class="nc" id="L71">        JsonArrayRequest req = new JsonArrayRequest(</span>
+<span class="fc" id="L70">        String url = ApiConfig.GET_FRIENDS_BY_USER + currentUserId;</span>
+<span class="fc" id="L71">        JsonArrayRequest req = new JsonArrayRequest(</span>
                 Request.Method.GET,
                 url,
                 null,
                 resp -&gt; {
-<span class="nc" id="L76">                    List&lt;FriendRow&gt; friends = parseFriendRows(resp, currentUserId);</span>
-<span class="nc" id="L77">                    adapter.setItems(friends);</span>
-<span class="nc" id="L78">                },</span>
+<span class="fc" id="L76">                    List&lt;FriendRow&gt; friends = parseFriendRows(resp, currentUserId);</span>
+<span class="fc" id="L77">                    adapter.setItems(friends);</span>
+<span class="fc" id="L78">                },</span>
                 err -&gt; {
 <span class="nc" id="L80">                    err.printStackTrace();</span>
 <span class="nc" id="L81">                    Toast.makeText(this, &quot;Failed to load friends&quot;, Toast.LENGTH_SHORT).show();</span>
 <span class="nc" id="L82">                }</span>
         );
-<span class="nc" id="L84">        VolleySingleton.getInstance(this).add(req);</span>
-<span class="nc" id="L85">    }</span>
+<span class="fc" id="L84">        VolleySingleton.getInstance(this).add(req);</span>
+<span class="fc" id="L85">    }</span>
 
     private List&lt;FriendRow&gt; parseFriendRows(JSONArray arr, long me) {
-<span class="nc" id="L88">        List&lt;FriendRow&gt; out = new ArrayList&lt;&gt;();</span>
-<span class="nc bnc" id="L89" title="All 2 branches missed.">        if (arr == null) return out;</span>
+<span class="fc" id="L88">        List&lt;FriendRow&gt; out = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        if (arr == null) return out;</span>
 
-<span class="nc bnc" id="L91" title="All 2 branches missed.">        for (int i = 0; i &lt; arr.length(); i++) {</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        for (int i = 0; i &lt; arr.length(); i++) {</span>
             try {
 <span class="nc" id="L93">                JSONObject u = arr.getJSONObject(i);</span>
 <span class="nc" id="L94">                long uid = u.optLong(&quot;id&quot;, 0);</span>
@@ -99,8 +99,8 @@ import java.util.List;
 <span class="nc" id="L99">                e.printStackTrace();</span>
 <span class="nc" id="L100">            }</span>
         }
-<span class="nc" id="L102">        allFriends = out;</span>
-<span class="nc" id="L103">        return out;</span>
+<span class="fc" id="L102">        allFriends = out;</span>
+<span class="fc" id="L103">        return out;</span>
     }
 
     private void toggleSelection(FriendRow friend) {
@@ -113,9 +113,9 @@ import java.util.List;
 
     /** Starts or reuses a group session */
     private void startSession() {
-<span class="nc bnc" id="L116" title="All 2 branches missed.">        if (selectedFriendIds.isEmpty()) {</span>
-<span class="nc" id="L117">            Toast.makeText(this, &quot;Select at least one friend!&quot;, Toast.LENGTH_SHORT).show();</span>
-<span class="nc" id="L118">            return;</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        if (selectedFriendIds.isEmpty()) {</span>
+<span class="fc" id="L117">            Toast.makeText(this, &quot;Select at least one friend!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L118">            return;</span>
         }
 
 <span class="nc bnc" id="L121" title="All 2 branches missed.">        if (!selectedFriendIds.contains(currentUserId)) {</span>

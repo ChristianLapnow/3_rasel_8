@@ -34,10 +34,10 @@ public class WebSocketManager {
      * @return A synchronized instance of WebSocketManager.
      */
     public static synchronized WebSocketManager getInstance() {
-<span class="nc bnc" id="L37" title="All 2 branches missed.">        if (instance == null) {</span>
-<span class="nc" id="L38">            instance = new WebSocketManager();</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (instance == null) {</span>
+<span class="fc" id="L38">            instance = new WebSocketManager();</span>
         }
-<span class="nc" id="L40">        return instance;</span>
+<span class="fc" id="L40">        return instance;</span>
     }
 
     /**
@@ -47,16 +47,16 @@ public class WebSocketManager {
      * @param listener The WebSocketListener to be set for this WebSocketManager.
      */
     public void setWebSocketListener(WebSocketListener listener) {
-<span class="nc" id="L50">        this.webSocketListener = listener;</span>
-<span class="nc" id="L51">    }</span>
+<span class="fc" id="L50">        this.webSocketListener = listener;</span>
+<span class="fc" id="L51">    }</span>
 
     /**
      * Removes the currently set WebSocketListener from this WebSocketManager instance.
      * This action effectively disconnects the listener from handling WebSocket events.
      */
     public void removeWebSocketListener() {
-<span class="nc" id="L58">        this.webSocketListener = null;</span>
-<span class="nc" id="L59">    }</span>
+<span class="fc" id="L58">        this.webSocketListener = null;</span>
+<span class="fc" id="L59">    }</span>
 
     /**
      * Initiates a WebSocket connection to the specified server URL. This method
@@ -66,13 +66,13 @@ public class WebSocketManager {
      */
     public void connectWebSocket(String serverUrl) {
         try {
-<span class="nc" id="L69">            URI serverUri = URI.create(serverUrl);</span>
-<span class="nc" id="L70">            webSocketClient = new MyWebSocketClient(serverUri);</span>
-<span class="nc" id="L71">            webSocketClient.connect();</span>
+<span class="fc" id="L69">            URI serverUri = URI.create(serverUrl);</span>
+<span class="fc" id="L70">            webSocketClient = new MyWebSocketClient(serverUri);</span>
+<span class="fc" id="L71">            webSocketClient.connect();</span>
 <span class="nc" id="L72">        } catch (Exception e) {</span>
 <span class="nc" id="L73">            e.printStackTrace();</span>
-<span class="nc" id="L74">        }</span>
-<span class="nc" id="L75">    }</span>
+<span class="fc" id="L74">        }</span>
+<span class="fc" id="L75">    }</span>
 
     /**
      * Sends a WebSocket message to the connected WebSocket server. This method allows
@@ -92,10 +92,10 @@ public class WebSocketManager {
      * WebSocket server.
      */
     public void disconnectWebSocket() {
-<span class="nc bnc" id="L95" title="All 2 branches missed.">        if (webSocketClient != null) {</span>
-<span class="nc" id="L96">            webSocketClient.close();</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (webSocketClient != null) {</span>
+<span class="fc" id="L96">            webSocketClient.close();</span>
         }
-<span class="nc" id="L98">    }</span>
+<span class="fc" id="L98">    }</span>
 
     // ---------- Notification WebSocket Section -----------
     public void setNotificationListener(NotificationListener listener) {
@@ -159,13 +159,13 @@ public class WebSocketManager {
 <span class="nc" id="L159">    }</span>
 
     public void sendNotification(String recipientUsername) {
-<span class="nc bnc" id="L162" title="All 4 branches missed.">        if (notificationSocket != null &amp;&amp; notificationSocket.isOpen()) {</span>
+<span class="pc bpc" id="L162" title="3 of 4 branches missed.">        if (notificationSocket != null &amp;&amp; notificationSocket.isOpen()) {</span>
 <span class="nc" id="L163">            Log.d(&quot;NotificationWS&quot;, &quot;Sending notification to &quot; + recipientUsername);</span>
 <span class="nc" id="L164">            notificationSocket.send(recipientUsername);</span>
         } else {
-<span class="nc" id="L166">            Log.w(&quot;NotificationWS&quot;, &quot;Notification socket not open; cannot send to &quot; + recipientUsername);</span>
+<span class="fc" id="L166">            Log.w(&quot;NotificationWS&quot;, &quot;Notification socket not open; cannot send to &quot; + recipientUsername);</span>
         }
-<span class="nc" id="L168">    }</span>
+<span class="fc" id="L168">    }</span>
 
 
     // for chat websocket
@@ -177,9 +177,9 @@ public class WebSocketManager {
      */
     private class MyWebSocketClient extends WebSocketClient {
 
-<span class="nc" id="L180">        private MyWebSocketClient(URI serverUri) {</span>
-<span class="nc" id="L181">            super(serverUri);</span>
-<span class="nc" id="L182">        }</span>
+<span class="fc" id="L180">        private MyWebSocketClient(URI serverUri) {</span>
+<span class="fc" id="L181">            super(serverUri);</span>
+<span class="fc" id="L182">        }</span>
 
         /**
          * Called when the WebSocket connection is successfully opened and a handshake
@@ -191,10 +191,10 @@ public class WebSocketManager {
          */
         @Override
         public void onOpen(ServerHandshake handshakedata) {
-<span class="nc" id="L194">            Log.d(&quot;ChatWS&quot;, &quot;✅ WebSocket connected to: &quot; + getURI());</span>
-<span class="nc bnc" id="L195" title="All 2 branches missed.">            if (webSocketListener != null)</span>
-<span class="nc" id="L196">                webSocketListener.onWebSocketOpen(handshakedata);</span>
-<span class="nc" id="L197">        }</span>
+<span class="fc" id="L194">            Log.d(&quot;ChatWS&quot;, &quot;✅ WebSocket connected to: &quot; + getURI());</span>
+<span class="pc bpc" id="L195" title="1 of 2 branches missed.">            if (webSocketListener != null)</span>
+<span class="fc" id="L196">                webSocketListener.onWebSocketOpen(handshakedata);</span>
+<span class="fc" id="L197">        }</span>
 
         /**
          * Called when a WebSocket message is received from the server. This method is
@@ -205,10 +205,10 @@ public class WebSocketManager {
          */
         @Override
         public void onMessage(String message) {
-<span class="nc" id="L208">            Log.d(&quot;ChatWS&quot;, &quot;💬 Message received: &quot; + message);</span>
-<span class="nc bnc" id="L209" title="All 2 branches missed.">            if (webSocketListener != null)</span>
-<span class="nc" id="L210">                webSocketListener.onWebSocketMessage(message);</span>
-<span class="nc" id="L211">        }</span>
+<span class="fc" id="L208">            Log.d(&quot;ChatWS&quot;, &quot;💬 Message received: &quot; + message);</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">            if (webSocketListener != null)</span>
+<span class="fc" id="L210">                webSocketListener.onWebSocketMessage(message);</span>
+<span class="fc" id="L211">        }</span>
 
         /**
          * Called when the WebSocket connection is closed, either due to a client request
@@ -223,10 +223,10 @@ public class WebSocketManager {
          */
         @Override
         public void onClose(int code, String reason, boolean remote) {
-<span class="nc" id="L226">            Log.d(&quot;ChatWS&quot;, &quot;❌ WebSocket closed. Code=&quot; + code + &quot; Reason=&quot; + reason + &quot; Remote=&quot; + remote);</span>
-<span class="nc bnc" id="L227" title="All 2 branches missed.">            if (webSocketListener != null)</span>
+<span class="fc" id="L226">            Log.d(&quot;ChatWS&quot;, &quot;❌ WebSocket closed. Code=&quot; + code + &quot; Reason=&quot; + reason + &quot; Remote=&quot; + remote);</span>
+<span class="pc bpc" id="L227" title="1 of 2 branches missed.">            if (webSocketListener != null)</span>
 <span class="nc" id="L228">                webSocketListener.onWebSocketClose(code, reason, remote);</span>
-<span class="nc" id="L229">        }</span>
+<span class="fc" id="L229">        }</span>
 
         /**
          * Called when an error occurs during WebSocket communication. This method is

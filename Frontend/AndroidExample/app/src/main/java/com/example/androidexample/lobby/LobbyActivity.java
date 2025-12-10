@@ -1,6 +1,7 @@
 package com.example.androidexample.lobby;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import android.content.Intent;
@@ -31,6 +32,9 @@ import org.json.JSONObject;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import android.graphics.Typeface;
+import android.graphics.Color;
+import android.content.res.ColorStateList;
 
 /**
  * FINAL LOBBY IMPLEMENTATION — MATCHES BACKEND LOBBY SPEC
@@ -68,6 +72,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
     // Lobby state
     private final List<LobbyMemberUi> lobbyMembers = new ArrayList<>();
     private boolean isAdmin = false;
+    private boolean isManager = false;
     private boolean isCurrentUserReady = false;
 
     // Separate chat WebSocket (plain-text chat)
@@ -77,11 +82,13 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         String username;
         boolean ready;
         boolean admin;
+        boolean manager;
 
-        LobbyMemberUi(String username, boolean ready, boolean admin) {
+        LobbyMemberUi(String username, boolean ready, boolean admin, boolean manager) {
             this.username = username;
             this.ready = ready;
             this.admin = admin;
+            this.manager = manager;
         }
     }
 
@@ -111,15 +118,13 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         chatRecycler.setLayoutManager(new LinearLayoutManager(this));
         chatRecycler.setAdapter(chatAdapter);
 
+        // Default to Users tab on open
+        selectUsersTab();
+
         // Toggle views
-        btnUsers.setOnClickListener(v -> {
-            usersView.setVisibility(View.VISIBLE);
-            chatView.setVisibility(View.GONE);
-        });
-        btnChat.setOnClickListener(v -> {
-            usersView.setVisibility(View.GONE);
-            chatView.setVisibility(View.VISIBLE);
-        });
+        btnUsers.setOnClickListener(v -> selectUsersTab());
+        btnChat.setOnClickListener(v -> selectChatTab());
+
 
         // Load user + lobby info
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
@@ -227,6 +232,13 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             String t = chatInput.getText().toString().trim();
             if (t.isEmpty()) return;
 
+            // Slash command: /clear chat
+            if (isClearChatCommand(t)) {
+                handleClearChatCommand();
+                chatInput.setText("");
+                return; // do NOT send this text to the server
+            }
+
             if (chatSocket != null && chatSocket.isOpen()) {
                 chatSocket.send(t);
                 chatInput.setText("");
@@ -234,13 +246,12 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
                 Toast.makeText(this, "Chat not connected", Toast.LENGTH_SHORT).show();
             }
         });
+
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-
-        // 🚫 DO NOT touch WebSocketManager here.
         // SwipeMoviesActivity owns the primary WebSocket once we navigate away.
 
         // Just clean up chat socket
@@ -263,7 +274,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             String payload = obj.toString();
 
             Log.d(TAG, "SEND: " + payload);
-            chatAdapter.addMessage("➡️ SEND: " + payload);
+            //chatAdapter.addMessage("➡️ SEND: " + payload);
 
             WebSocketManager.getInstance().sendMessage(payload);
 
@@ -342,6 +353,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
 
             lobbyMembers.clear();
             isAdmin = false;
+            isManager = false;
             isCurrentUserReady = false;
 
             for (int i = 0; i < arr.length(); i++) {
@@ -349,19 +361,21 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
                 String uname = m.optString("username");
                 boolean ready = m.optBoolean("ready");
                 boolean admin = m.optBoolean("admin");
+                boolean manager = m.optBoolean("manager");
 
-                lobbyMembers.add(new LobbyMemberUi(uname, ready, admin));
+                lobbyMembers.add(new LobbyMemberUi(uname, ready, admin, manager));
 
                 if (uname.equals(username)) {
                     isAdmin = admin;
+                    isManager = manager;
                     isCurrentUserReady = ready;
                 }
             }
 
             updateActiveUserList();
 
-            // Update button states
-            readyBtn.setText(isCurrentUserReady ? "Unready" : "Ready");
+            // Update button states + color
+            updateReadyButtonStyle();
 
             startBtn.setEnabled(isAdmin);
             startBtn.setAlpha(isAdmin ? 1f : 0.5f);
@@ -384,7 +398,11 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             TextView iconView = row.findViewById(R.id.user_icon);
 
             String label = m.username;
-            if (m.admin) label += " (Admin)";
+            if (m.admin) {
+                label += " (Admin)";
+            } else if (m.manager) {
+                label += " (Manager)";
+            }
             label += m.ready ? " ✓" : " ✗";
 
             nameView.setText(label);
@@ -427,4 +445,82 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         // Don’t keep lobby in the back stack
         finish();
     }
+
+    // Methods to help with switching lobby tabs
+    private void selectUsersTab() {
+        usersView.setVisibility(View.VISIBLE);
+        chatView.setVisibility(View.GONE);
+        styleSelectedTab(btnUsers, btnChat);
+    }
+
+    private void selectChatTab() {
+        usersView.setVisibility(View.GONE);
+        chatView.setVisibility(View.VISIBLE);
+        styleSelectedTab(btnChat, btnUsers);
+    }
+
+    private void styleSelectedTab(Button selected, Button other) {
+        // Selected tab
+        selected.setAlpha(1f);
+        selected.setTypeface(Typeface.DEFAULT_BOLD);
+
+        // Unselected tab
+        other.setAlpha(0.6f);
+        other.setTypeface(Typeface.DEFAULT);
+    }
+
+    // Readying up will make the button purple
+    private void updateReadyButtonStyle() {
+        if (isCurrentUserReady) {
+            // User is READY -> purple button, white text, label "Unready"
+            readyBtn.setText("Unready");
+            readyBtn.setBackgroundTintList(
+                    ColorStateList.valueOf(Color.parseColor("#5D1AD1")));
+            readyBtn.setTextColor(Color.WHITE);
+        } else {
+            // User NOT ready -> grey button, black text, label "Ready"
+            readyBtn.setText("Ready");
+            readyBtn.setBackgroundTintList(
+                    ColorStateList.valueOf(Color.parseColor("#E0E0E0")));
+            readyBtn.setTextColor(Color.BLACK);
+        }
+    }
+    // --------------------------------------------------------------------
+// Chat commands (/clear chat)
+// --------------------------------------------------------------------
+    private boolean isClearChatCommand(String text) {
+        if (text == null) return false;
+        String trimmed = text.trim();
+        return trimmed.equalsIgnoreCase("/clear chat")
+                || trimmed.equalsIgnoreCase("/clearchat")
+                || trimmed.equalsIgnoreCase("/clear");
+    }
+
+    private boolean canCurrentUserModerateChat() {
+        // Right now this is effectively "admin-only"
+        // Once backend sets 'manager', they'll also be allowed.
+        return isAdmin || isManager;
+    }
+
+    private void clearChatLocally() {
+        if (chatAdapter != null) {
+            chatAdapter.clearMessages();
+            chatAdapter.addMessage("🧹 Chat cleared (local only).");
+        }
+    }
+
+    private void handleClearChatCommand() {
+        if (!canCurrentUserModerateChat()) {
+            Toast.makeText(this, "Only admins or managers can clear the chat.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Clear chat?")
+                .setMessage("This will clear your view of the chat history on this device.")
+                .setPositiveButton("Clear", (dialog, which) -> clearChatLocally())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
 }
