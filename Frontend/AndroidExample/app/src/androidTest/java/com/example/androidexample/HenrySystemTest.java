@@ -31,10 +31,12 @@ import com.example.androidexample.reviews.WriteReviewActivity;
 import com.example.androidexample.friends.FriendsAdd;
 
 import static org.junit.Assert.assertNull;
+import org.junit.Ignore; //Henry comment when testing yours out
 
 /**
  * System tests for signup + avatar selection + welcome flow.
  */
+@Ignore("Disabled for Christian's individual coverage run")  //Henry comment when testing yours out
 @RunWith(AndroidJUnit4ClassRunner.class)
 @LargeTest
 public class HenrySystemTest {
