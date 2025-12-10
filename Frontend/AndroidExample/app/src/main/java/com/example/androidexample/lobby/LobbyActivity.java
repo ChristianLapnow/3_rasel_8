@@ -1,6 +1,7 @@
 package com.example.androidexample.lobby;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import android.content.Intent;
@@ -71,6 +72,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
     // Lobby state
     private final List<LobbyMemberUi> lobbyMembers = new ArrayList<>();
     private boolean isAdmin = false;
+    private boolean isManager = false;
     private boolean isCurrentUserReady = false;
 
     // Separate chat WebSocket (plain-text chat)
@@ -80,11 +82,13 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
         String username;
         boolean ready;
         boolean admin;
+        boolean manager;
 
-        LobbyMemberUi(String username, boolean ready, boolean admin) {
+        LobbyMemberUi(String username, boolean ready, boolean admin, boolean manager) {
             this.username = username;
             this.ready = ready;
             this.admin = admin;
+            this.manager = manager;
         }
     }
 
@@ -228,6 +232,13 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             String t = chatInput.getText().toString().trim();
             if (t.isEmpty()) return;
 
+            // Slash command: /clear chat
+            if (isClearChatCommand(t)) {
+                handleClearChatCommand();
+                chatInput.setText("");
+                return; // do NOT send this text to the server
+            }
+
             if (chatSocket != null && chatSocket.isOpen()) {
                 chatSocket.send(t);
                 chatInput.setText("");
@@ -235,6 +246,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
                 Toast.makeText(this, "Chat not connected", Toast.LENGTH_SHORT).show();
             }
         });
+
     }
 
     @Override
@@ -341,6 +353,7 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
 
             lobbyMembers.clear();
             isAdmin = false;
+            isManager = false;
             isCurrentUserReady = false;
 
             for (int i = 0; i < arr.length(); i++) {
@@ -348,11 +361,13 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
                 String uname = m.optString("username");
                 boolean ready = m.optBoolean("ready");
                 boolean admin = m.optBoolean("admin");
+                boolean manager = m.optBoolean("manager");
 
-                lobbyMembers.add(new LobbyMemberUi(uname, ready, admin));
+                lobbyMembers.add(new LobbyMemberUi(uname, ready, admin, manager));
 
                 if (uname.equals(username)) {
                     isAdmin = admin;
+                    isManager = manager;
                     isCurrentUserReady = ready;
                 }
             }
@@ -383,7 +398,11 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             TextView iconView = row.findViewById(R.id.user_icon);
 
             String label = m.username;
-            if (m.admin) label += " (Admin)";
+            if (m.admin) {
+                label += " (Admin)";
+            } else if (m.manager) {
+                label += " (Manager)";
+            }
             label += m.ready ? " ✓" : " ✗";
 
             nameView.setText(label);
@@ -466,6 +485,42 @@ public class LobbyActivity extends AppCompatActivity implements WebSocketListene
             readyBtn.setTextColor(Color.BLACK);
         }
     }
+    // --------------------------------------------------------------------
+// Chat commands (/clear chat)
+// --------------------------------------------------------------------
+    private boolean isClearChatCommand(String text) {
+        if (text == null) return false;
+        String trimmed = text.trim();
+        return trimmed.equalsIgnoreCase("/clear chat")
+                || trimmed.equalsIgnoreCase("/clearchat")
+                || trimmed.equalsIgnoreCase("/clear");
+    }
 
+    private boolean canCurrentUserModerateChat() {
+        // Right now this is effectively "admin-only"
+        // Once backend sets 'manager', they'll also be allowed.
+        return isAdmin || isManager;
+    }
+
+    private void clearChatLocally() {
+        if (chatAdapter != null) {
+            chatAdapter.clearMessages();
+            chatAdapter.addMessage("🧹 Chat cleared (local only).");
+        }
+    }
+
+    private void handleClearChatCommand() {
+        if (!canCurrentUserModerateChat()) {
+            Toast.makeText(this, "Only admins or managers can clear the chat.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Clear chat?")
+                .setMessage("This will clear your view of the chat history on this device.")
+                .setPositiveButton("Clear", (dialog, which) -> clearChatLocally())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
 
 }
