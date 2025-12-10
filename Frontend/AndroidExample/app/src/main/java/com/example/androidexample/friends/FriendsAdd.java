@@ -4,9 +4,12 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SearchView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -46,6 +49,21 @@ public class FriendsAdd extends AppCompatActivity {
         searchView = findViewById(R.id.searchView);
         recycler   = findViewById(R.id.recyclerViewFriends);
         tvEmpty    = findViewById(R.id.tvEmpty);
+
+        // Change the search icon color
+        ImageView searchIcon = searchView.findViewById(androidx.appcompat.R.id.search_mag_icon);
+        searchIcon.setImageResource(R.drawable.ic_search_white);
+
+        // make hint text white
+        EditText searchEditText = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+        searchEditText.setHintTextColor(Color.WHITE);
+        searchEditText.setTextColor(Color.WHITE);
+
+        // tint close button
+        ImageView closeButton = searchView.findViewById(androidx.appcompat.R.id.search_close_btn);
+        closeButton.setColorFilter(Color.WHITE);
+
+
 
         // get id of current user
         String UserID = getSharedPreferences("UserPrefs", MODE_PRIVATE)
