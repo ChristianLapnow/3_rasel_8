@@ -1,6 +1,7 @@
 package com.example.androidexample.movie;
 
 import androidx.appcompat.app.AppCompatActivity;
+
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -43,7 +44,6 @@ public class MovieListActivity extends AppCompatActivity {
         adapter = new MovieAdapter(this, movies);
         movieListView.setAdapter(adapter);
 
-        // 🚀 Fetch movies from backend
         fetchMovies();
 
         addMovieBtn.setOnClickListener(v -> {
@@ -53,7 +53,6 @@ public class MovieListActivity extends AppCompatActivity {
 
         backButton.setOnClickListener(v -> finish());
 
-        // 📜 On item click, show dropdown-style options dialog
         movieListView.setOnItemClickListener((parent, view, position, id) -> {
             Movie selectedMovie = movies.get(position);
 
@@ -62,10 +61,8 @@ public class MovieListActivity extends AppCompatActivity {
                     .setTitle(selectedMovie.getTitle())
                     .setItems(options, (dialog, which) -> {
                         if (which == 0) {
-                            // 👀 Show movie details
                             showMovieDetails(selectedMovie);
                         } else if (which == 1) {
-                            // 🗑 Remove movie from backend
                             confirmAndDeleteMovie(selectedMovie, position);
                         }
                     })
@@ -73,9 +70,6 @@ public class MovieListActivity extends AppCompatActivity {
         });
     }
 
-    /**
-     * 📡 Fetch all movies from backend
-     */
     private void fetchMovies() {
         String url = ApiConfig.GET_ALL_MOVIES;
 
@@ -107,9 +101,6 @@ public class MovieListActivity extends AppCompatActivity {
         VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 
-    /**
-     * 📜 Show simple details about the movie
-     */
     private void showMovieDetails(Movie movie) {
         new AlertDialog.Builder(this)
                 .setTitle(movie.getTitle())
@@ -118,9 +109,6 @@ public class MovieListActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * 🗑 Ask for confirmation before deleting
-     */
     private void confirmAndDeleteMovie(Movie movie, int position) {
         new AlertDialog.Builder(this)
                 .setTitle("Remove Movie")
@@ -130,9 +118,6 @@ public class MovieListActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * 🗑 Delete a movie from backend and UI
-     */
     private void deleteMovieFromBackend(int movieId, int position) {
         if (movieId == -1) {
             Toast.makeText(this, "Invalid movie ID. Cannot delete.", Toast.LENGTH_SHORT).show();
@@ -159,7 +144,6 @@ public class MovieListActivity extends AppCompatActivity {
         VolleySingleton.getInstance(this).addToRequestQueue(deleteRequest);
     }
 
-    // 📥 Refresh list when returning from AddMovieActivity
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -168,4 +152,3 @@ public class MovieListActivity extends AppCompatActivity {
         }
     }
 }
-

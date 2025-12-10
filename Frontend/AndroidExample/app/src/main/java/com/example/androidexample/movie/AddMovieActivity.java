@@ -18,7 +18,6 @@ import com.example.androidexample.network.VolleySingleton;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-
 public class AddMovieActivity extends AppCompatActivity {
 
     private EditText titleEditText, genreEditText, descriptionEditText;
@@ -45,7 +44,6 @@ public class AddMovieActivity extends AppCompatActivity {
                 return;
             }
 
-            // Make sure we never send empty strings that could become null
             if (description.isEmpty()) {
                 description = "No description provided.";
             }
@@ -56,25 +54,8 @@ public class AddMovieActivity extends AppCompatActivity {
         cancelButton.setOnClickListener(v -> finish());
     }
 
-    /**
-     * Sends a POST request to the backend to save a new movie *persistently*.
-     *
-     * This method takes the movie details entered by the user and builds a JSON object
-     * that matches the backend's expected format. It then sends a POST request to the
-     * `/api/movie/` endpoint, which stores the movie in the backend database.
-     *
-     * Notes:
-     * - This does NOT just update the local list — it saves the movie permanently in the backend.
-     * - Once saved, the movie will still exist even if the app restarts or the user navigates away.
-     * - The backend handles storage, so future GET requests will include this new movie.
-     */
     private void addMovieToBackend(String title, String genre, String description) {
         String url = ApiConfig.ADD_MOVIE;
-
-        // Ensure description is never empty
-        if (description.isEmpty()) {
-            description = "No description provided.";
-        }
 
         JSONObject movieJson = new JSONObject();
         try {
@@ -86,7 +67,6 @@ public class AddMovieActivity extends AppCompatActivity {
             e.printStackTrace();
         }
 
-        // Debug: See exactly what is being sent
         Log.d("MOVIE_POST", movieJson.toString());
 
         JsonObjectRequest request = new JsonObjectRequest(

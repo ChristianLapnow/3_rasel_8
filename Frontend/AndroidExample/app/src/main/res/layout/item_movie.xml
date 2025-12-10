@@ -5,26 +5,43 @@
     android:orientation="vertical"
     android:padding="12dp">
 
-    <!-- Movie title and genre -->
-    <TextView
-        android:id="@+id/movie_title_genre"
+    <!-- Row: avatar + title/genre -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:textColor="#2B004C"
-        android:text="Movie Title - Genre" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
 
-    <!-- Description (hidden by default) -->
+        <!-- 🧑‍🎨 Avatar icon -->
+        <ImageView
+            android:id="@+id/movie_avatar"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/avatar1" />
+
+        <!-- Title + genre -->
+        <TextView
+            android:id="@+id/movie_title_genre"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="#2B004C"
+            android:text="Movie Title - Genre" />
+    </LinearLayout>
+
+    <!-- Description (shown when expanded) -->
     <TextView
         android:id="@+id/movie_description"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:visibility="gone"
         android:layout_marginTop="4dp"
+        android:visibility="gone"
         android:text="Movie description will go here." />
 
-    <!-- ❤️ Favorite button -->
+    <!-- Favorite -->
     <Button
         android:id="@+id/favorite_movie_btn"
         android:layout_width="wrap_content"
@@ -35,7 +52,7 @@
         android:backgroundTint="@android:color/holo_orange_light"
         android:textColor="@android:color/white" />
 
-    <!-- ✍️ Write Review button -->
+    <!-- Review -->
     <Button
         android:id="@+id/write_review_btn"
         android:layout_width="wrap_content"
@@ -46,7 +63,7 @@
         android:backgroundTint="@android:color/holo_blue_light"
         android:textColor="@android:color/white" />
 
-    <!-- 🗑 Remove Movie button -->
+    <!-- Remove -->
     <Button
         android:id="@+id/remove_movie_btn"
         android:layout_width="wrap_content"
@@ -56,4 +73,5 @@
         android:textColor="@android:color/white"
         android:backgroundTint="@android:color/holo_red_dark"
         android:layout_marginTop="6dp" />
+
 </LinearLayout>
