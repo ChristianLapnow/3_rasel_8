@@ -16,7 +16,7 @@ import java.util.List;
 
 public class FriendRequestAdapter extends RecyclerView.Adapter&lt;FriendRequestAdapter.VH&gt; {
 
-<span class="nc" id="L19">    public enum Mode { RECEIVED, SENT }</span>
+<span class="fc" id="L19">    public enum Mode { RECEIVED, SENT }</span>
 
     public interface Listener {
         void onAccept(RequestItem item);
@@ -25,63 +25,63 @@ public class FriendRequestAdapter extends RecyclerView.Adapter&lt;FriendRequestA
 
     private final Mode mode;
     private final Listener listener;
-<span class="nc" id="L28">    private final List&lt;RequestItem&gt; data = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L28">    private final List&lt;RequestItem&gt; data = new ArrayList&lt;&gt;();</span>
     private final long currentUserId;
 
-<span class="nc" id="L31">    public FriendRequestAdapter(Mode mode, long currentUserId, Listener listener) {</span>
-<span class="nc" id="L32">        this.mode = mode;</span>
-<span class="nc" id="L33">        this.currentUserId = currentUserId;</span>
-<span class="nc" id="L34">        this.listener = listener;</span>
-<span class="nc" id="L35">    }</span>
+<span class="fc" id="L31">    public FriendRequestAdapter(Mode mode, long currentUserId, Listener listener) {</span>
+<span class="fc" id="L32">        this.mode = mode;</span>
+<span class="fc" id="L33">        this.currentUserId = currentUserId;</span>
+<span class="fc" id="L34">        this.listener = listener;</span>
+<span class="fc" id="L35">    }</span>
 
     public void setItems(List&lt;RequestItem&gt; items) {
-<span class="nc" id="L38">        data.clear();</span>
-<span class="nc bnc" id="L39" title="All 2 branches missed.">        if (items != null) data.addAll(items);</span>
-<span class="nc" id="L40">        notifyDataSetChanged();</span>
-<span class="nc" id="L41">    }</span>
+<span class="fc" id="L38">        data.clear();</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (items != null) data.addAll(items);</span>
+<span class="fc" id="L40">        notifyDataSetChanged();</span>
+<span class="fc" id="L41">    }</span>
 
     @NonNull @Override
     public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-<span class="nc" id="L45">        View row = LayoutInflater.from(parent.getContext())</span>
-<span class="nc" id="L46">                .inflate(R.layout.item_friend_request, parent, false);</span>
-<span class="nc" id="L47">        return new VH(row);</span>
+<span class="fc" id="L45">        View row = LayoutInflater.from(parent.getContext())</span>
+<span class="fc" id="L46">                .inflate(R.layout.item_friend_request, parent, false);</span>
+<span class="fc" id="L47">        return new VH(row);</span>
     }
 
     @Override
     public void onBindViewHolder(@NonNull VH h, int position) {
-<span class="nc" id="L52">        RequestItem item = data.get(position);</span>
+<span class="fc" id="L52">        RequestItem item = data.get(position);</span>
 
         // Determine which name to show (the &quot;other&quot; user)
-<span class="nc bnc" id="L55" title="All 2 branches missed.">        String otherName = (mode == Mode.RECEIVED) ? item.senderName : item.recipientName;</span>
-<span class="nc" id="L56">        h.tvName.setText(otherName);</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        String otherName = (mode == Mode.RECEIVED) ? item.senderName : item.recipientName;</span>
+<span class="fc" id="L56">        h.tvName.setText(otherName);</span>
 
-<span class="nc bnc" id="L58" title="All 2 branches missed.">        if (mode == Mode.RECEIVED) {</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        if (mode == Mode.RECEIVED) {</span>
 <span class="nc" id="L59">            h.btnAccept.setVisibility(View.VISIBLE);</span>
 <span class="nc" id="L60">            h.btnDecline.setText(&quot;Decline&quot;);</span>
         } else { // SENT
-<span class="nc" id="L62">            h.btnAccept.setVisibility(View.GONE);</span>
-<span class="nc" id="L63">            h.btnDecline.setText(&quot;Cancel&quot;);</span>
+<span class="fc" id="L62">            h.btnAccept.setVisibility(View.GONE);</span>
+<span class="fc" id="L63">            h.btnDecline.setText(&quot;Cancel&quot;);</span>
         }
 
-<span class="nc" id="L66">        h.btnAccept.setOnClickListener(v -&gt; {</span>
+<span class="fc" id="L66">        h.btnAccept.setOnClickListener(v -&gt; {</span>
 <span class="nc bnc" id="L67" title="All 2 branches missed.">            if (listener != null) listener.onAccept(item);</span>
 <span class="nc" id="L68">        });</span>
-<span class="nc" id="L69">        h.btnDecline.setOnClickListener(v -&gt; {</span>
+<span class="fc" id="L69">        h.btnDecline.setOnClickListener(v -&gt; {</span>
 <span class="nc bnc" id="L70" title="All 2 branches missed.">            if (listener != null) listener.onDecline(item);</span>
 <span class="nc" id="L71">        });</span>
-<span class="nc" id="L72">    }</span>
+<span class="fc" id="L72">    }</span>
 
     @Override
-<span class="nc" id="L75">    public int getItemCount() { return data.size(); }</span>
+<span class="fc" id="L75">    public int getItemCount() { return data.size(); }</span>
 
     static class VH extends RecyclerView.ViewHolder {
         TextView tvName; Button btnAccept; Button btnDecline;
         VH(@NonNull View itemView) {
-<span class="nc" id="L80">            super(itemView);</span>
-<span class="nc" id="L81">            tvName    = itemView.findViewById(R.id.tvName);</span>
-<span class="nc" id="L82">            btnAccept = itemView.findViewById(R.id.btnAccept);</span>
-<span class="nc" id="L83">            btnDecline= itemView.findViewById(R.id.btnDecline);</span>
-<span class="nc" id="L84">        }</span>
+<span class="fc" id="L80">            super(itemView);</span>
+<span class="fc" id="L81">            tvName    = itemView.findViewById(R.id.tvName);</span>
+<span class="fc" id="L82">            btnAccept = itemView.findViewById(R.id.btnAccept);</span>
+<span class="fc" id="L83">            btnDecline= itemView.findViewById(R.id.btnDecline);</span>
+<span class="fc" id="L84">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>
