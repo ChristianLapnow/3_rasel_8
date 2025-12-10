@@ -1,6 +1,5 @@
 package com.example.androidexample.likedMovies;
 
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Button;
@@ -10,12 +9,13 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.volley.Request;
-import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.VolleyError;
-import com.example.androidexample.movie.Movie;
+import com.android.volley.toolbox.JsonArrayRequest;
 import com.example.androidexample.R;
+import com.example.androidexample.movie.Movie;
 import com.example.androidexample.network.ApiConfig;
 import com.example.androidexample.network.VolleySingleton;
+import com.example.androidexample.userFunctionality.UserSessionManager;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -26,13 +26,13 @@ import java.util.List;
 
 public class LikedMoviesActivity extends AppCompatActivity {
 
+    private static final String TAG = "LikedMoviesActivity";
+
     private ListView likedMoviesList;
     private List<Movie> likedMovies = new ArrayList<>();
     private LikedMoviesAdapter adapter;
     private long userId;
     private Button backBtn;
-
-    private static final String TAG = "LikedMoviesActivity";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,14 +49,19 @@ public class LikedMoviesActivity extends AppCompatActivity {
         adapter = new LikedMoviesAdapter(this, likedMovies);
         likedMoviesList.setAdapter(adapter);
 
-        // Use the same SharedPreferences as SwipeMoviesActivity
-        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
-        userId = Long.parseLong(prefs.getString("USER_ID", "1"));
+        // ✅ Load userId using centralized session manager
+        userId = UserSessionManager.getUserId(this);
 
         Toast.makeText(this, "📱 Logged in as user " + userId, Toast.LENGTH_SHORT).show();
         Log.d(TAG, "Using userId=" + userId);
 
         backBtn.setOnClickListener(v -> finish());
+
+        if (userId == -1) {
+            Toast.makeText(this, "No logged-in user ID found. Please log in again.", Toast.LENGTH_LONG).show();
+            Log.e(TAG, "Cannot fetch liked movies: invalid userId (-1)");
+            return;
+        }
 
         fetchLikedMovies();
     }
@@ -91,16 +96,23 @@ public class LikedMoviesActivity extends AppCompatActivity {
             for (int i = 0; i < response.length(); i++) {
                 JSONObject likedObj = response.getJSONObject(i);
 
-                // ✅ Handle nested movie object (matches your Swagger response)
+                // ✅ Handle nested "movie" object (matches backend)
                 JSONObject movieObj;
                 if (likedObj.has("movie")) {
                     movieObj = likedObj.getJSONObject("movie");
                 } else {
-                    movieObj = likedObj; // fallback if API returns flat objects
+                    // fallback if API returns flat movie JSON directly
+                    movieObj = likedObj;
+                }
+
+                int movieId = movieObj.optInt("id", -1);
+                if (movieId == -1) {
+                    Log.w(TAG, "Skipping liked movie with missing id: " + movieObj);
+                    continue;
                 }
 
                 Movie movie = new Movie();
-                movie.setId(movieObj.optInt("id"));
+                movie.setId(movieId);
                 movie.setTitle(movieObj.optString("title", "Untitled"));
                 movie.setGenre(movieObj.optString("genre", "Unknown"));
                 movie.setDescription(movieObj.optString("description", "No description"));
@@ -113,14 +125,14 @@ public class LikedMoviesActivity extends AppCompatActivity {
             Log.d(TAG, "Loaded " + likedMovies.size() + " liked movies");
 
         } catch (JSONException e) {
-            Log.e(TAG, "JSON parse error: " + e.getMessage());
+            Log.e(TAG, "JSON parse error: " + e.getMessage(), e);
             Toast.makeText(this, "Error parsing movie data", Toast.LENGTH_SHORT).show();
         }
     }
 
     private void handleError(VolleyError error) {
         String message;
-        if (error.networkResponse != null) {
+        if (error.networkResponse != null && error.networkResponse.data != null) {
             String data = new String(error.networkResponse.data);
             message = "Error " + error.networkResponse.statusCode + ": " + data;
         } else {

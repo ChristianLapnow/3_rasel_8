@@ -1,21 +1,56 @@
 package com.example.androidexample;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.util.Log;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.RatingBar;
+import android.widget.TextView;
 
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.filters.LargeTest;
 import androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.example.androidexample.friends.FriendRow;
+import com.example.androidexample.friends.FriendRequestAdapter;
+import com.example.androidexample.friends.FriendsAdapter;
+import com.example.androidexample.friends.FriendsAdd;
+import com.example.androidexample.friends.FriendsList;
+import com.example.androidexample.friends.FriendsListAdapter;
+import com.example.androidexample.friends.FriendsRequests;
+import com.example.androidexample.friends.RequestItem;
+import com.example.androidexample.lobby.ChatAdapter;
+import com.example.androidexample.lobby.GroupCreateActivity;
+import com.example.androidexample.lobby.GroupSelectAdapter;
+import com.example.androidexample.lobby.GroupSession;
 import com.example.androidexample.lobby.LobbyActivity;
+import com.example.androidexample.reviews.ReviewAdapter;
+import com.example.androidexample.reviews.ReviewItem;
 import com.example.androidexample.reviews.UserReviewsActivity;
+import com.example.androidexample.reviews.WriteReviewActivity;
 import com.example.androidexample.userFunctionality.SignupPage;
+import com.example.androidexample.userFunctionality.User;
 
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
@@ -28,131 +63,12 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-
-import androidx.test.core.app.ActivityScenario;
-import android.content.Intent;
-import android.view.View;
-import android.widget.EditText;
-import android.widget.FrameLayout;
-import android.widget.RatingBar;
-import android.widget.TextView;
-
-import com.example.androidexample.reviews.WriteReviewActivity;
-import com.example.androidexample.friends.FriendsAdd;
-import com.example.androidexample.userFunctionality.User;
-
 import static org.junit.Assert.assertNull;
-<<<<<<< HEAD
-import org.junit.Ignore; //Henry comment when testing yours out
-=======
 import static org.junit.Assert.assertTrue;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.List;
-
-import androidx.recyclerview.widget.RecyclerView;
-
-import com.example.androidexample.friends.FriendRow;
-import com.example.androidexample.friends.RequestItem;
-import com.example.androidexample.friends.FriendsAdapter;
-import com.example.androidexample.friends.FriendRequestAdapter;
-import com.example.androidexample.friends.FriendsListAdapter;
-import com.example.androidexample.friends.FriendsRequests;
-import com.example.androidexample.userFunctionality.User;
-
-import java.util.ArrayList;
-
-import com.example.androidexample.friends.FriendsList;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import com.example.androidexample.lobby.ChatAdapter;
-import android.view.ViewGroup;
-import android.widget.TextView;
-import androidx.test.core.app.ApplicationProvider;
-
-import com.example.androidexample.lobby.ChatAdapter;
-
-import android.view.ViewGroup;
-import androidx.test.core.app.ApplicationProvider;
-
-import java.lang.reflect.Field;
-
-import com.example.androidexample.lobby.GroupSession;
-import com.example.androidexample.lobby.GroupSelectAdapter;
-import com.example.androidexample.friends.FriendRow;
-
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.test.core.app.ApplicationProvider;
-
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.CheckBox;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.lang.reflect.Field;
-
-import com.example.androidexample.lobby.GroupCreateActivity;
-import com.example.androidexample.friends.FriendRow;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.util.List;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.lang.reflect.Method;
-import java.lang.reflect.Field;
-
-import androidx.recyclerview.widget.RecyclerView;
-
-import com.example.androidexample.lobby.LobbyActivity;
-import com.example.androidexample.lobby.ChatAdapter;
-
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.test.core.app.ApplicationProvider;
-
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-
-
-import com.example.androidexample.reviews.ReviewAdapter;
-import com.example.androidexample.reviews.ReviewItem;
-
-import androidx.test.core.app.ApplicationProvider;
-import androidx.recyclerview.widget.RecyclerView;
-
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.TextView;
-import android.widget.LinearLayout;
-import android.widget.Button;
-
-import java.util.ArrayList;
-import java.lang.reflect.Field;
-
-
-
-
-
->>>>>>> aefee3e00aff54ca3812bd75332db7c41f39a672
 
 /**
  * System tests for signup + avatar selection + welcome flow.
  */
-@Ignore("Disabled for Christian's individual coverage run")  //Henry comment when testing yours out
 @RunWith(AndroidJUnit4ClassRunner.class)
 @LargeTest
 public class HenrySystemTest {
@@ -574,7 +490,7 @@ public class HenrySystemTest {
                 // Dummy friend row to "delete"
                 FriendRow row = new FriendRow(99L, 2L, "Test Friend");
 
-                java.lang.reflect.Method m =
+                Method m =
                         FriendsList.class.getDeclaredMethod("deleteFriend", FriendRow.class, int.class);
                 m.setAccessible(true);
 
@@ -1155,8 +1071,6 @@ public class HenrySystemTest {
             }
         });
     }
-
-
 
     /** Simple helper to sleep between async steps. */
     private void pause() {
