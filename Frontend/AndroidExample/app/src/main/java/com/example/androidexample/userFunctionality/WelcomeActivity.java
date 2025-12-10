@@ -1,5 +1,6 @@
 package com.example.androidexample.userFunctionality;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -17,11 +18,16 @@ import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+
 import com.example.androidexample.R;
 import com.example.androidexample.friends.FriendsHome;
 import com.example.androidexample.likedMovies.LikedMoviesActivity;
 import com.example.androidexample.lobby.GroupCreateActivity;
 import com.example.androidexample.movie.MovieListActivity;
+import com.example.androidexample.network.ApiConfig;
+import com.example.androidexample.network.VolleySingleton;
 import com.example.androidexample.network.WebSocketManager;
 import com.example.androidexample.reviews.UserReviewsActivity;
 
@@ -65,7 +71,7 @@ public class WelcomeActivity extends AppCompatActivity {
         addMoviesBtn = findViewById(R.id.movies_btn);
         createGroupBtn = findViewById(R.id.movie_group_btn);
 
-        profileMenuBtn = findViewById(R.id.btn_profile_menu); // 🔥 NEW TOP-RIGHT ICON
+        profileMenuBtn = findViewById(R.id.btn_profile_menu);
         avatarImage = findViewById(R.id.welcome_avatar);
         notifBtn = findViewById(R.id.btn_notifications);
 
@@ -99,7 +105,7 @@ public class WelcomeActivity extends AppCompatActivity {
         addMoviesBtn.setOnClickListener(v ->
                 startActivity(new Intent(WelcomeActivity.this, MovieListActivity.class)));
 
-        // 🔥 NEW PROFILE DROPDOWN
+        // PROFILE DROPDOWN
         profileMenuBtn.setOnClickListener(this::showProfileDropdown);
 
         // Notifications
@@ -132,10 +138,9 @@ public class WelcomeActivity extends AppCompatActivity {
         }
     }
 
-    //PROFILE DROPDOWN LOGIC
+    // PROFILE DROPDOWN LOGIC
     private void showProfileDropdown(View anchor) {
 
-        // If popup is already showing, hide it and remove blur
         if (profilePopup != null && profilePopup.isShowing()) {
             profilePopup.dismiss();
             blurBg.setVisibility(View.GONE);
@@ -143,9 +148,8 @@ public class WelcomeActivity extends AppCompatActivity {
         }
 
         blurBg = findViewById(R.id.blur_background);
-        blurBg.setVisibility(View.VISIBLE); // show dim background
+        blurBg.setVisibility(View.VISIBLE);
 
-        // Inflate dropdown
         View popupView = getLayoutInflater().inflate(R.layout.profile_dropdown, null);
 
         profilePopup = new PopupWindow(
@@ -156,25 +160,19 @@ public class WelcomeActivity extends AppCompatActivity {
         );
 
         profilePopup.setElevation(20);
-
-        // Show popup under profile icon
         profilePopup.showAsDropDown(anchor, -40, 12);
 
-        // 🔥 Play animation
         popupView.startAnimation(
                 AnimationUtils.loadAnimation(this, R.anim.profile_dropdown_anim)
         );
 
-        // Hide popup when clicking dimmed background
         blurBg.setOnClickListener(v -> {
             profilePopup.dismiss();
             blurBg.setVisibility(View.GONE);
         });
 
-        // Ensure blur is removed when popup closes
         profilePopup.setOnDismissListener(() -> blurBg.setVisibility(View.GONE));
 
-        // BUTTON HANDLERS
         popupView.findViewById(R.id.drop_view_info).setOnClickListener(v -> {
             startActivity(new Intent(this, AccountInfoActivity.class));
             profilePopup.dismiss();
@@ -206,23 +204,82 @@ public class WelcomeActivity extends AppCompatActivity {
         });
     }
 
-
-    //LOGOUT + DELETE
+    // LOGOUT + DELETE
     private void logoutUser() {
         SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         prefs.edit().clear().apply();
 
+        // Optionally disconnect any sockets
+        WebSocketManager.getInstance().disconnectNotificationSocket();
+
         Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
 
-        startActivity(new Intent(this, MainActivity.class));
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
         finish();
     }
 
+    /**
+     * Show confirm dialog and call backend to delete the account.
+     */
     private void deleteAccount() {
-        Toast.makeText(this, "Account deletion not implemented yet", Toast.LENGTH_SHORT).show();
+        SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+        String userId = prefs.getString("USER_ID", null);
+
+        if (userId == null) {
+            Toast.makeText(this, "No user ID found for deletion.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Delete account?")
+                .setMessage("This will permanently delete your account, liked movies, and reviews. This cannot be undone.")
+                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton("Delete", (dialog, which) -> performAccountDelete(userId))
+                .show();
     }
 
-    //AVATAR + NOTIFICATION LOGIC
+    /**
+     * Actually sends the DELETE request to the server.
+     */
+    private void performAccountDelete(String userId) {
+        String url = ApiConfig.DELETE_USER  + userId;
+
+        Log.d(TAG, "Deleting account with URL: " + url);
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.DELETE,
+                url,
+                null,
+                response -> {
+                    Log.d(TAG, "Account deletion response: " + response);
+
+                    // Clear local session
+                    SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+                    prefs.edit().clear().apply();
+
+                    // Disconnect any sockets
+                    WebSocketManager.getInstance().disconnectNotificationSocket();
+
+                    Toast.makeText(this, "Account deleted.", Toast.LENGTH_LONG).show();
+
+                    // Kick back to login
+                    Intent intent = new Intent(this, MainActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                },
+                error -> {
+                    Log.e(TAG, "Account deletion failed", error);
+                    Toast.makeText(this, "Failed to delete account. Please try again.", Toast.LENGTH_LONG).show();
+                }
+        );
+
+        VolleySingleton.getInstance(this).addToRequestQueue(request);
+    }
+
+    // AVATAR + NOTIFICATION LOGIC
     private void setAvatarImage(String avatar) {
         switch (avatar) {
             case "avatar2":
