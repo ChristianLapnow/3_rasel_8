@@ -22,7 +22,7 @@ public class MovieController {
 
     // Saves a movie to the database
     @PostMapping("/")
-    Movie addMovie(@RequestBody Movie movie){
+    public Movie addMovie(@RequestBody Movie movie){
 
         if(movie == null){
             return null;
@@ -33,37 +33,37 @@ public class MovieController {
 
     // Lists all movies added to the database
     @GetMapping("/")
-    List<Movie> getAllMovies(){
+    public List<Movie> getAllMovies(){
         return MovieRepository.findAll();
     }
 
 
     @GetMapping("/id/{id}")
-    Movie getMovieById(@PathVariable Long id){
+    public Movie getMovieById(@PathVariable Long id){
         return MovieRepository.findById(id).orElse(null);
     }
 
     // Finds a movie by its Title
     @GetMapping("/title/{title}")
-    Movie getMovieByTitle(@PathVariable String title){
+    public Movie getMovieByTitle(@PathVariable String title){
         return MovieRepository.findByTitle(title);
     }
 
     // Finds all movies with the same director
     @GetMapping("/director/{director}")
-    List<Movie> getMovieByDirector(@PathVariable String director){
+    public List<Movie> getMovieByDirector(@PathVariable String director){
         return MovieRepository.findByDirector(director);
     }
 
     // Finds all movies in the same Genre
     @GetMapping("/genre/{genre}")
-    List<Movie> getMovieByGenre(@PathVariable String genre){
+    public List<Movie> getMovieByGenre(@PathVariable String genre){
         return MovieRepository.findByGenre(genre);
     }
 
     // Edits movie fields based on what is provided
     @PutMapping("/editMovie")
-    Movie editMovie(@RequestBody Movie movie){
+    public Movie editMovie(@RequestBody Movie movie){
         return MovieRepository.save(movie);
     }
 
@@ -80,7 +80,7 @@ public class MovieController {
 
     //Deletes movie by title
     @DeleteMapping("/{title}")
-    Movie deleteMovieByTitle(@PathVariable String title){
+    public Movie deleteMovieByTitle(@PathVariable String title){
         Movie movie = MovieRepository.findByTitle(title);
         if(movie == null){
             return null;
