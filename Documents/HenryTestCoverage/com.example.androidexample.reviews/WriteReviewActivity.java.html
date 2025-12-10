@@ -87,19 +87,19 @@ import org.json.JSONObject;
 <span class="fc" id="L87">        movieTitle = getIntent().getStringExtra(&quot;movieTitle&quot;);</span>
 <span class="fc" id="L88">        reviewId = getIntent().getLongExtra(&quot;REVIEW_ID&quot;, -1);</span>
 
-<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        isEditMode = (reviewId != -1);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        isEditMode = (reviewId != -1);</span>
 
 <span class="pc bpc" id="L92" title="1 of 2 branches missed.">        movieTitleText.setText(movieTitle != null ? movieTitle : &quot;Movie&quot;);</span>
 
         // If editing, pre-fill UI fields
-<span class="pc bpc" id="L95" title="1 of 2 branches missed.">        if (isEditMode) {</span>
-<span class="nc" id="L96">            int stars = getIntent().getIntExtra(&quot;STARS&quot;, 0);</span>
-<span class="nc" id="L97">            String comment = getIntent().getStringExtra(&quot;COMMENT&quot;);</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (isEditMode) {</span>
+<span class="fc" id="L96">            int stars = getIntent().getIntExtra(&quot;STARS&quot;, 0);</span>
+<span class="fc" id="L97">            String comment = getIntent().getStringExtra(&quot;COMMENT&quot;);</span>
 
-<span class="nc" id="L99">            ratingBar.setRating(stars);</span>
-<span class="nc bnc" id="L100" title="All 2 branches missed.">            reviewInput.setText(comment != null ? comment : &quot;&quot;);</span>
-<span class="nc" id="L101">            submitButton.setText(&quot;Update Review&quot;);</span>
-<span class="nc" id="L102">        } else {</span>
+<span class="fc" id="L99">            ratingBar.setRating(stars);</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">            reviewInput.setText(comment != null ? comment : &quot;&quot;);</span>
+<span class="fc" id="L101">            submitButton.setText(&quot;Update Review&quot;);</span>
+<span class="fc" id="L102">        } else {</span>
 <span class="fc" id="L103">            submitButton.setText(&quot;Submit Review&quot;);</span>
         }
 
@@ -129,9 +129,9 @@ import org.json.JSONObject;
 <span class="fc" id="L129">        float rating = ratingBar.getRating();</span>
 <span class="fc" id="L130">        String reviewText = reviewInput.getText().toString().trim();</span>
 
-<span class="pc bpc" id="L132" title="2 of 4 branches missed.">        if (rating == 0 || reviewText.isEmpty()) {</span>
-<span class="nc" id="L133">            Toast.makeText(this, &quot;Please rate and write your review.&quot;, Toast.LENGTH_SHORT).show();</span>
-<span class="nc" id="L134">            return;</span>
+<span class="pc bpc" id="L132" title="1 of 4 branches missed.">        if (rating == 0 || reviewText.isEmpty()) {</span>
+<span class="fc" id="L133">            Toast.makeText(this, &quot;Please rate and write your review.&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L134">            return;</span>
         }
 
 <span class="pc bpc" id="L137" title="2 of 4 branches missed.">        if (movieId == -1 || userId == 0) {</span>
@@ -190,48 +190,48 @@ import org.json.JSONObject;
      * @param reviewId the ID of the existing review to update
      */
     private void updateReview(long reviewId) {
-<span class="nc" id="L193">        float rating = ratingBar.getRating();</span>
-<span class="nc" id="L194">        String reviewText = reviewInput.getText().toString().trim();</span>
+<span class="fc" id="L193">        float rating = ratingBar.getRating();</span>
+<span class="fc" id="L194">        String reviewText = reviewInput.getText().toString().trim();</span>
 
-<span class="nc bnc" id="L196" title="All 4 branches missed.">        if (rating == 0 || reviewText.isEmpty()) {</span>
+<span class="pc bpc" id="L196" title="2 of 4 branches missed.">        if (rating == 0 || reviewText.isEmpty()) {</span>
 <span class="nc" id="L197">            Toast.makeText(this, &quot;Please rate and write your review.&quot;, Toast.LENGTH_SHORT).show();</span>
 <span class="nc" id="L198">            return;</span>
         }
 
-<span class="nc" id="L201">        Log.d(&quot;EDIT_REVIEW&quot;, &quot;Editing reviewId=&quot; + reviewId);</span>
+<span class="fc" id="L201">        Log.d(&quot;EDIT_REVIEW&quot;, &quot;Editing reviewId=&quot; + reviewId);</span>
 
         // PATCH request 1: update stars
-<span class="nc" id="L204">        JSONObject starsBody = new JSONObject();</span>
-<span class="nc" id="L205">        JSONObject reviewRef = new JSONObject();</span>
+<span class="fc" id="L204">        JSONObject starsBody = new JSONObject();</span>
+<span class="fc" id="L205">        JSONObject reviewRef = new JSONObject();</span>
         try {
-<span class="nc" id="L207">            reviewRef.put(&quot;id&quot;, reviewId);</span>
-<span class="nc" id="L208">            starsBody.put(&quot;review&quot;, reviewRef);</span>
-<span class="nc" id="L209">            starsBody.put(&quot;newStars&quot;, (int) rating);</span>
+<span class="fc" id="L207">            reviewRef.put(&quot;id&quot;, reviewId);</span>
+<span class="fc" id="L208">            starsBody.put(&quot;review&quot;, reviewRef);</span>
+<span class="fc" id="L209">            starsBody.put(&quot;newStars&quot;, (int) rating);</span>
 <span class="nc" id="L210">        } catch (JSONException e) {</span>
 <span class="nc" id="L211">            e.printStackTrace();</span>
-<span class="nc" id="L212">        }</span>
+<span class="fc" id="L212">        }</span>
 
-<span class="nc" id="L214">        JsonObjectRequest patchStars = new JsonObjectRequest(</span>
+<span class="fc" id="L214">        JsonObjectRequest patchStars = new JsonObjectRequest(</span>
                 Request.Method.PATCH,
                 ApiConfig.SET_REVIEW_STARS,
                 starsBody,
 <span class="nc" id="L218">                response -&gt; Log.d(&quot;EDIT_REVIEW&quot;, &quot;✅ Stars updated&quot;),</span>
                 error -&gt; {
-<span class="nc" id="L220">                    error.printStackTrace();</span>
-<span class="nc" id="L221">                    Log.e(&quot;EDIT_REVIEW&quot;, &quot;❌ Failed to update stars&quot;);</span>
-<span class="nc" id="L222">                }</span>
+<span class="fc" id="L220">                    error.printStackTrace();</span>
+<span class="fc" id="L221">                    Log.e(&quot;EDIT_REVIEW&quot;, &quot;❌ Failed to update stars&quot;);</span>
+<span class="fc" id="L222">                }</span>
         );
 
         // PATCH request 2: update comment
-<span class="nc" id="L226">        JSONObject commentBody = new JSONObject();</span>
+<span class="fc" id="L226">        JSONObject commentBody = new JSONObject();</span>
         try {
-<span class="nc" id="L228">            commentBody.put(&quot;review&quot;, reviewRef);</span>
-<span class="nc" id="L229">            commentBody.put(&quot;newComment&quot;, reviewText);</span>
+<span class="fc" id="L228">            commentBody.put(&quot;review&quot;, reviewRef);</span>
+<span class="fc" id="L229">            commentBody.put(&quot;newComment&quot;, reviewText);</span>
 <span class="nc" id="L230">        } catch (JSONException e) {</span>
 <span class="nc" id="L231">            e.printStackTrace();</span>
-<span class="nc" id="L232">        }</span>
+<span class="fc" id="L232">        }</span>
 
-<span class="nc" id="L234">        JsonObjectRequest patchComment = new JsonObjectRequest(</span>
+<span class="fc" id="L234">        JsonObjectRequest patchComment = new JsonObjectRequest(</span>
                 Request.Method.PATCH,
                 ApiConfig.SET_REVIEW_COMMENT,
                 commentBody,
@@ -241,13 +241,13 @@ import org.json.JSONObject;
 <span class="nc" id="L241">                    finish();</span>
 <span class="nc" id="L242">                },</span>
                 error -&gt; {
-<span class="nc" id="L244">                    error.printStackTrace();</span>
-<span class="nc" id="L245">                    Toast.makeText(this, &quot;❌ Failed to update review&quot;, Toast.LENGTH_SHORT).show();</span>
-<span class="nc" id="L246">                }</span>
+<span class="fc" id="L244">                    error.printStackTrace();</span>
+<span class="fc" id="L245">                    Toast.makeText(this, &quot;❌ Failed to update review&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L246">                }</span>
         );
 
-<span class="nc" id="L249">        VolleySingleton.getInstance(this).addToRequestQueue(patchStars);</span>
-<span class="nc" id="L250">        VolleySingleton.getInstance(this).addToRequestQueue(patchComment);</span>
-<span class="nc" id="L251">    }</span>
+<span class="fc" id="L249">        VolleySingleton.getInstance(this).addToRequestQueue(patchStars);</span>
+<span class="fc" id="L250">        VolleySingleton.getInstance(this).addToRequestQueue(patchComment);</span>
+<span class="fc" id="L251">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.0</div></body></html>

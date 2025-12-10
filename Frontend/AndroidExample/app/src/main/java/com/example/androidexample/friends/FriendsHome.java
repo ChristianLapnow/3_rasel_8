@@ -9,6 +9,7 @@ import android.widget.Button;
 
 import com.example.androidexample.R;
 
+
 public class FriendsHome extends AppCompatActivity implements View.OnClickListener {
 
     // Declare button variables

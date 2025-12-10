@@ -117,60 +117,60 @@ import java.util.List;
 
     /** local filter on already-fetched list */
     private void filter(String query) {
-<span class="nc bnc" id="L120" title="All 2 branches missed.">        if (query == null) query = &quot;&quot;;</span>
-<span class="nc" id="L121">        query = query.trim().toLowerCase();</span>
-<span class="nc bnc" id="L122" title="All 2 branches missed.">        if (query.isEmpty()) {</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        if (query == null) query = &quot;&quot;;</span>
+<span class="fc" id="L121">        query = query.trim().toLowerCase();</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        if (query.isEmpty()) {</span>
 <span class="nc" id="L123">            adapter.setItems(new ArrayList&lt;&gt;());</span>
 <span class="nc" id="L124">            tvEmpty.setVisibility(View.VISIBLE);</span>
 <span class="nc" id="L125">            return;</span>
         }
-<span class="nc" id="L127">        List&lt;User&gt; filtered = new ArrayList&lt;&gt;();</span>
-<span class="nc bnc" id="L128" title="All 2 branches missed.">        for (User u : allUsers) {</span>
-<span class="nc bnc" id="L129" title="All 2 branches missed.">            if (u.name.toLowerCase().contains(query)) filtered.add(u);</span>
-<span class="nc" id="L130">        }</span>
-<span class="nc" id="L131">        adapter.setItems(filtered);</span>
-<span class="nc bnc" id="L132" title="All 2 branches missed.">        tvEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);</span>
-<span class="nc bnc" id="L133" title="All 2 branches missed.">        if (filtered.isEmpty()) tvEmpty.setText(&quot;No users match \&quot;&quot; + query + &quot;\&quot;&quot;);</span>
-<span class="nc" id="L134">        else tvEmpty.setText(&quot;&quot;);</span>
-<span class="nc" id="L135">    }</span>
+<span class="fc" id="L127">        List&lt;User&gt; filtered = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        for (User u : allUsers) {</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">            if (u.name.toLowerCase().contains(query)) filtered.add(u);</span>
+<span class="fc" id="L130">        }</span>
+<span class="fc" id="L131">        adapter.setItems(filtered);</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">        tvEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        if (filtered.isEmpty()) tvEmpty.setText(&quot;No users match \&quot;&quot; + query + &quot;\&quot;&quot;);</span>
+<span class="fc" id="L134">        else tvEmpty.setText(&quot;&quot;);</span>
+<span class="fc" id="L135">    }</span>
 
     /** Sends a friend request via POST /api/friends/requests/create */
     private void sendFriendRequest(User target) {
         try {
-<span class="nc" id="L140">            JSONObject body = new JSONObject();</span>
-<span class="nc" id="L141">            body.put(&quot;friendshipId&quot;, -1);</span>
-<span class="nc" id="L142">            body.put(&quot;senderId&quot;, currentUserId);</span>
-<span class="nc" id="L143">            body.put(&quot;recipientId&quot;, target.id);</span>
+<span class="fc" id="L140">            JSONObject body = new JSONObject();</span>
+<span class="fc" id="L141">            body.put(&quot;friendshipId&quot;, -1);</span>
+<span class="fc" id="L142">            body.put(&quot;senderId&quot;, currentUserId);</span>
+<span class="fc" id="L143">            body.put(&quot;recipientId&quot;, target.id);</span>
 
-<span class="nc" id="L145">            JsonObjectRequest request = new JsonObjectRequest(</span>
+<span class="fc" id="L145">            JsonObjectRequest request = new JsonObjectRequest(</span>
                     Request.Method.POST,
                     ApiConfig.CREATE_FRIEND_REQUEST,
                     body,
                     response -&gt; {
-<span class="nc" id="L150">                        Toast.makeText(this, &quot;Friend request sent to &quot; + target.name, Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L150">                        Toast.makeText(this, &quot;Friend request sent to &quot; + target.name, Toast.LENGTH_SHORT).show();</span>
 
                         // send a WebSocket notification to the recipient
-<span class="nc" id="L153">                        WebSocketManager.getInstance().sendNotification(target.name);</span>
-<span class="nc" id="L154">                    },</span>
+<span class="fc" id="L153">                        WebSocketManager.getInstance().sendNotification(target.name);</span>
+<span class="fc" id="L154">                    },</span>
                     error -&gt; {
 <span class="nc bnc" id="L156" title="All 2 branches missed.">                        String msg = (error.getMessage() != null)</span>
 <span class="nc" id="L157">                                ? error.getMessage()</span>
 <span class="nc" id="L158">                                : &quot;Unknown error&quot;;</span>
 <span class="nc" id="L159">                        Toast.makeText(this, &quot;Failed to send request: &quot; + msg, Toast.LENGTH_LONG).show();</span>
 <span class="nc" id="L160">                    }</span>
-<span class="nc" id="L161">            ) {</span>
+<span class="fc" id="L161">            ) {</span>
                 @Override
                 public String getBodyContentType() {
-<span class="nc" id="L164">                    return &quot;application/json; charset=UTF-8&quot;;</span>
+<span class="fc" id="L164">                    return &quot;application/json; charset=UTF-8&quot;;</span>
                 }
             };
 
-<span class="nc" id="L168">            VolleySingleton.getInstance(this).add(request);</span>
+<span class="fc" id="L168">            VolleySingleton.getInstance(this).add(request);</span>
 
 <span class="nc" id="L170">        } catch (JSONException e) {</span>
 <span class="nc" id="L171">            Toast.makeText(this, &quot;JSON Error: &quot; + e.getMessage(), Toast.LENGTH_LONG).show();</span>
-<span class="nc" id="L172">        }</span>
-<span class="nc" id="L173">    }</span>
+<span class="fc" id="L172">        }</span>
+<span class="fc" id="L173">    }</span>
 
 
 }
